@@ -10,7 +10,8 @@
     "test": "vitest run",
     "seed": "node scripts/seed-demo.mjs",
     "check-feed": "node scripts/check-feed.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

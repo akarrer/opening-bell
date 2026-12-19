@@ -19,7 +19,7 @@ export function AllocationBar({ items, valueFormat, className }: { items: { key:
   const known = positive.every((i) => FIXED[i.key]);
   let parts = known
     ? [...positive].sort((a, b) => FIXED[a.key].order - FIXED[b.key].order).map((i) => ({ ...i, color: FIXED[i.key].color }))
-    : positive.map((i, n) => ({ ...i, color: slot(n) }));
+    : positive.map((i) => ({ ...i, color: i.key === "cash" ? FIXED.cash.color : slot(positive.filter((p) => p.key !== "cash").indexOf(i)) }));
   if (parts.length > 8) {
     const rest = parts.slice(7);
     parts = [...parts.slice(0, 7), { key: "__other", label: "Other", value: rest.reduce((t, i) => t + i.value, 0), color: "var(--chart-benchmark)" }];

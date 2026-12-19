@@ -2,6 +2,7 @@ import { z } from "zod";
 import { blindIndex } from "./crypto";
 import { AppError, badInput, notFound } from "./errors";
 import { countAttempt, type Limit } from "./rate-limit";
+import { runtime } from "./runtime";
 
 interface Call<P> { req: Request; url: URL; params: P }
 type Handler<P> = (call: Call<P>) => Promise<unknown>;
@@ -17,6 +18,7 @@ export function route<P = Record<string, never>>(handler: Handler<P>) {
   return async (req: Request, context: { params: Promise<P> }): Promise<Response> => {
     try {
       if (req.method !== "GET" && req.method !== "HEAD") requireSameOrigin(req);
+      await runtime(); // loads keys and the database before any handler needs them
       const result = await handler({ req, url: new URL(req.url), params: await context.params });
       if (result instanceof Response) return result;
       return result === undefined ? new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } }) : json(result);
