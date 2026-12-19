@@ -1,0 +1,131 @@
+// Shared API contract. The server returns exactly these shapes; the UI consumes them.
+// Money is always integer US cents (`...Cents`). Prices are USD decimals. Returns are
+// fractions (0.05 = +5%). Dates are ISO strings. Share quantities are decimals (6 dp).
+
+export type AssetClass = "stock" | "etf" | "fund" | "crypto";
+export const ASSET_CLASSES: AssetClass[] = ["stock", "etf", "fund", "crypto"];
+export const STARTING_CASH_CENTS = 1_000_000;
+
+// ---------- session & preferences ----------
+export type ThemeId = "light" | "dark" | "midnight" | "chalkboard" | "sunrise" | "contrast";
+export type AccentId = "blue" | "violet" | "teal" | "orange" | "pink";
+export type Density = "comfortable" | "compact";
+export type WidgetId =
+  | "value" | "chart" | "holdings" | "allocation" | "watchlist" | "activity" | "leaderboard" | "movers";
+export interface DashboardWidget { id: WidgetId; visible: boolean; size: "half" | "full" }
+export interface Preferences {
+  theme: ThemeId | "system";
+  accent: AccentId;
+  density: Density;
+  /** Teacher only: replace names with aliases, for projecting. */
+  hideNames: boolean;
+  widgets: DashboardWidget[]; // array order = display order
+}
+export const DEFAULT_PREFERENCES: Preferences = {
+  theme: "system", accent: "blue", density: "comfortable", hideNames: false,
+  widgets: [
+    { id: "value", visible: true, size: "full" },
+    { id: "chart", visible: true, size: "full" },
+    { id: "holdings", visible: true, size: "full" },
+    { id: "allocation", visible: true, size: "half" },
+    { id: "watchlist", visible: true, size: "half" },
+    { id: "leaderboard", visible: true, size: "half" },
+    { id: "movers", visible: true, size: "half" },
+    { id: "activity", visible: false, size: "full" },
+  ],
+};
+export type Session =
+  | { role: "teacher"; id: string; name: string; preferences: Preferences }
+  | { role: "student"; id: string; name: string; alias: string; section: StudentSection; preferences: Preferences };
+export interface StudentSection {
+  name: string; allowedAssets: AssetClass[]; requireReason: boolean; showLeaderboard: boolean; tradingOpen: boolean;
+}
+
+// ---------- market ----------
+export interface SearchResult { symbol: string; name: string; assetClass: AssetClass; exchange: string; sector: string | null }
+export interface Quote {
+  symbol: string; name: string; assetClass: AssetClass; exchange: string;
+  price: number; changeUsd: number; changePct: number; asOf: string;
+  /** True when an order placed now fills immediately. */
+  marketOpen: boolean;
+  nativeCurrency: string;
+}
+export type Range = "1D" | "1W" | "1M" | "3M" | "1Y" | "5Y";
+export interface PricePoint { t: string; price: number }
+export interface AssetDetail {
+  quote: Quote; range: Range; points: PricePoint[];
+  dayLow: number | null; dayHigh: number | null; yearLow: number | null; yearHigh: number | null;
+  volume: number | null; sector: string | null; industry: string | null;
+}
+export interface Movers { gainers: Quote[]; losers: Quote[]; active: Quote[] }
+
+// ---------- trading ----------
+export type Side = "buy" | "sell";
+export type OrderStatus = "filled" | "pending" | "cancelled" | "rejected";
+/** Exactly one of dollarsCents / quantity / sellAll. sellAll only with side "sell". */
+export interface OrderRequest {
+  symbol: string; side: Side; dollarsCents?: number; quantity?: number; sellAll?: boolean; reason?: string;
+  /** Client-generated UUID; a repeat returns the original order (double-click safe). */
+  clientId: string;
+}
+export interface Order {
+  id: string; symbol: string; name: string; assetClass: AssetClass; side: Side; status: OrderStatus;
+  requestedDollarsCents: number | null; requestedQuantity: number | null;
+  quantity: number | null; price: number | null; totalCents: number | null;
+  /** Sells only: gain or loss against average cost. */
+  realizedCents: number | null;
+  reason: string | null; statusNote: string | null; placedAt: string; filledAt: string | null;
+}
+export interface Holding {
+  symbol: string; name: string; assetClass: AssetClass; sector: string | null; quantity: number; price: number;
+  valueCents: number; costCents: number; gainCents: number; gainPct: number; dayChangeCents: number; dayChangePct: number;
+  weight: number; // share of total account value
+}
+export interface Portfolio {
+  totalCents: number; cashCents: number; /** Cash not reserved by pending buys. */ buyingPowerCents: number;
+  investedCents: number; startingCents: number; gainCents: number; gainPct: number; dayChangeCents: number; dayChangePct: number;
+  dividendsCents: number; holdings: Holding[]; pendingOrders: Order[]; pricesAsOf: string; pricesStale: boolean;
+}
+export interface HistoryPoint { date: string; valueCents: number; /** $10,000 in SPY over the same days. */ benchmarkCents: number }
+export interface LeaderboardRow { rank: number; alias: string; gainPct: number; isMe: boolean }
+
+// ---------- teacher ----------
+export interface Section {
+  id: string; name: string; period: string | null; joinCode: string; joinOpen: boolean; tradingOpen: boolean;
+  allowedAssets: AssetClass[]; requireReason: boolean; showLeaderboard: boolean; studentCount: number; createdAt: string; archived: boolean;
+}
+export type SectionInput = Partial<Pick<Section,
+  "name" | "period" | "joinOpen" | "tradingOpen" | "allowedAssets" | "requireReason" | "showLeaderboard" | "archived">>;
+export type FlagId = "not_started" | "inactive" | "concentrated" | "high_turnover" | "mostly_cash";
+export interface StudentRow {
+  id: string; name: string; alias: string; sectionId: string; sectionName: string;
+  totalCents: number; gainPct: number; cashPct: number; holdingsCount: number; tradeCount: number;
+  /** 0-100: 100 * (1 - HHI) over invested positions, looking at each ETF/fund as diversified. */
+  diversification: number; topHolding: { symbol: string; weight: number } | null;
+  volatility: number | null; maxDrawdown: number | null; lastTradeAt: string | null; flags: FlagId[];
+}
+export interface StudentDetail { student: StudentRow; portfolio: Portfolio; history: HistoryPoint[]; orders: Order[] }
+export interface Bucket { label: string; from: number | null; to: number | null; count: number }
+export interface Stats { mean: number; median: number; q1: number; q3: number; min: number; max: number; stdDev: number }
+/** Same shape for one section and for all sections together. */
+export interface Analytics {
+  scope: { kind: "section" | "all"; id: string | null; name: string };
+  studentCount: number; tradedCount: number; activeThisWeek: number; tradeCount: number; totalValueCents: number;
+  returns: Stats | null; benchmarkReturn: number | null; beatBenchmarkCount: number;
+  returnBuckets: Bucket[];
+  medianHistory: { date: string; median: number; q1: number; q3: number; benchmark: number }[];
+  allocation: { key: AssetClass | "cash"; valueCents: number; weight: number }[];
+  sectors: { sector: string; valueCents: number; weight: number }[];
+  topHoldings: { symbol: string; name: string; holders: number; valueCents: number }[];
+  tradesByDay: { date: string; buys: number; sells: number }[];
+  diversificationVsReturn: { studentId: string; alias: string; sectionId: string; diversification: number; gainPct: number }[];
+  flags: { id: FlagId; count: number }[];
+  /** Only for kind "all". */
+  sections: { id: string; name: string; studentCount: number; participation: number; returns: Stats | null; avgTrades: number; avgDiversification: number }[];
+  students: StudentRow[];
+}
+export interface AuditEntry { id: string; at: string; action: string; detail: string }
+
+// ---------- errors ----------
+/** Every non-2xx JSON body. `message` is written for the person using the app. `field` names the bad input. */
+export interface ApiError { error: { code: string; message: string; field?: string } }
