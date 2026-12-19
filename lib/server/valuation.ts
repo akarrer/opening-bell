@@ -1,0 +1,215 @@
+import type { Holding, HistoryPoint, LeaderboardRow, Portfolio } from "@/lib/types";
+import { currentAccounts, freeCash, isTrade, symbolsOf, type Account, type Entry } from "./accounts";
+import { addDays, daysBetween, iso, isWeekend, marketDay } from "./dates";
+import { AppError, notFound, pricesDown } from "./errors";
+import { pooled, SharedCache } from "./market/cache";
+import { indexAtOrBefore, type DailySeries } from "./market/daily";
+import type { MarketService, Price } from "./market/service";
+import { fromMicros, valueCents } from "./money";
+import { ordersFor } from "./orders";
+import { runtime } from "./runtime";
+
+export const BENCHMARK = "SPY";
+
+// ---------- what an account is worth now ----------
+
+export interface Valued { account: Account; totalCents: number; holdings: Holding[]; dayChangeCents: number; stale: boolean; asOf: number | null }
+
+/** Latest prices for everything held, or sold recently enough to count in today's change. */
+export async function pricesForAccounts(accounts: Account[], now: number, extra: string[] = []): Promise<Map<string, Price>> {
+  const { market } = await runtime();
+  const recent = addDays(marketDay(now), -4);
+  const symbols = new Set(extra);
+  for (const a of accounts) {
+    for (const s of a.positions.keys()) symbols.add(s);
+    for (const e of a.entries) if (e.day >= recent) symbols.add(e.symbol);
+  }
+  const prices = await market.pricesFor(symbols);
+  await fillSectors(market, prices);
+  return prices;
+}
+
+async function fillSectors(market: MarketService, prices: Map<string, Price>) {
+  await pooled([...prices.values()].filter((p) => !p.asset.sectorChecked), 6, async (p) => {
+    p.asset = await market.withSector(p.asset);
+  });
+}
+
+const lastPaid = (entries: Entry[], symbol: string) => entries.findLast((e) => e.symbol === symbol && isTrade(e))?.price ?? 0;
+
+/**
+ * Change over the asset's latest trading day: shares held overnight move from yesterday's close,
+ * shares bought that day move from what was paid, and shares sold count what they sold for.
+ */
+function dayChange(account: Account, symbol: string, worthNow: number, price: Price) {
+  const today = account.entries.filter((e) => e.symbol === symbol && e.at >= price.since);
+  const traded = today.filter(isTrade);
+  const overnight = traded.reduce((left, e) => left - e.micros, account.positions.get(symbol)?.micros ?? BigInt(0));
+  const before = overnight > BigInt(0) ? valueCents(overnight, price.prevClose) : 0;
+  const netSpent = traded.reduce((sum, e) => sum - e.cash, 0);
+  const bought = traded.reduce((sum, e) => (e.kind === "buy" ? sum - e.cash : sum), 0);
+  const dividends = today.reduce((sum, e) => (e.kind === "dividend" ? sum + e.cash : sum), 0);
+  return { cents: worthNow - before - netSpent, base: before + bought, dividends };
+}
+
+export function valueAccount(account: Account, prices: Map<string, Price>): Valued {
+  let invested = 0, dayChangeCents = 0, stale = false;
+  let asOf: number | null = null;
+  const holdings: Holding[] = [];
+  for (const [symbol, position] of account.positions) {
+    const p = prices.get(symbol);
+    const price = p?.price ?? lastPaid(account.entries, symbol);
+    const value = valueCents(position.micros, price);
+    const change = p ? dayChange(account, symbol, value, p) : { cents: 0, base: 0, dividends: 0 };
+    if (!p || p.stale) stale = true;
+    if (p) asOf = Math.max(asOf ?? 0, p.asOf);
+    invested += value;
+    dayChangeCents += change.cents + change.dividends;
+    holdings.push({
+      symbol, name: p?.asset.name ?? symbol, assetClass: p?.asset.assetClass ?? "stock", sector: p?.asset.sector ?? null,
+      quantity: fromMicros(position.micros), price, valueCents: value, costCents: position.cost,
+      gainCents: value - position.cost, gainPct: position.cost > 0 ? value / position.cost - 1 : 0,
+      dayChangeCents: change.cents, dayChangePct: change.base > 0 ? change.cents / change.base : 0, weight: 0,
+    });
+  }
+  // Positions closed out during the day still moved the total.
+  for (const symbol of symbolsOf([account])) {
+    const p = prices.get(symbol);
+    if (!p || account.positions.has(symbol)) continue;
+    const change = dayChange(account, symbol, 0, p);
+    dayChangeCents += change.cents + change.dividends;
+  }
+  const totalCents = account.cashCents + invested;
+  for (const h of holdings) h.weight = totalCents > 0 ? h.valueCents / totalCents : 0;
+  holdings.sort((a, b) => b.valueCents - a.valueCents);
+  return { account, totalCents, holdings, dayChangeCents, stale, asOf };
+}
+
+export const gainOf = (v: Valued) => v.totalCents / v.account.startingCents - 1;
+
+async function toPortfolio(v: Valued, now: number): Promise<Portfolio> {
+  const { account, totalCents, holdings, dayChangeCents } = v;
+  const before = totalCents - dayChangeCents;
+  return {
+    totalCents, cashCents: account.cashCents, buyingPowerCents: freeCash(account), investedCents: totalCents - account.cashCents,
+    startingCents: account.startingCents, gainCents: totalCents - account.startingCents, gainPct: gainOf(v),
+    dayChangeCents, dayChangePct: before > 0 ? dayChangeCents / before : 0,
+    dividendsCents: account.entries.reduce((sum, e) => (e.kind === "dividend" ? sum + e.cash : sum), 0),
+    holdings, pendingOrders: await ordersFor(account.id, { pendingOnly: true }),
+    pricesAsOf: iso(v.asOf ?? now), pricesStale: v.stale,
+  };
+}
+
+/** The caller must already have checked that the viewer may see this account. */
+export async function portfolioOf(account: Account): Promise<Portfolio> {
+  const { now } = await runtime();
+  return toPortfolio(valueAccount(account, await pricesForAccounts([account], now())), now());
+}
+
+export async function studentPortfolio(studentId: string): Promise<Portfolio> {
+  const [account] = await currentAccounts({ studentId });
+  if (!account) throw notFound("account");
+  return portfolioOf(account);
+}
+
+// ---------- what it was worth on each day ----------
+
+/**
+ * Replays the ledger over daily closes. `days` must be in order. Markets with different
+ * calendars line up by carrying the last close forward.
+ */
+export function replay(account: Account, days: string[], series: Map<string, DailySeries>): number[] {
+  const entries = [...account.entries].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at));
+  const held = new Map<string, bigint>();
+  const paid = new Map<string, number>();
+  let cash = account.startingCents;
+  let next = 0;
+  return days.map((day) => {
+    for (; next < entries.length && entries[next].day <= day; next++) {
+      const e = entries[next];
+      cash += e.cash;
+      held.set(e.symbol, (held.get(e.symbol) ?? BigInt(0)) + e.micros);
+      if (isTrade(e) && e.price !== null) paid.set(e.symbol, e.price);
+    }
+    let total = cash;
+    for (const [symbol, micros] of held) {
+      if (micros <= BigInt(0)) continue;
+      const bars = series.get(symbol)?.bars ?? [];
+      const i = indexAtOrBefore(bars, day);
+      total += valueCents(micros, i >= 0 ? bars[i].close : paid.get(symbol) ?? 0);
+    }
+    return total;
+  });
+}
+
+/** What $1 in the benchmark grew to since `joined`, with dividends put back in. */
+export function benchmarkGrowth(spy: DailySeries, joined: string, today: string, livePrice: number): (day: string) => number {
+  const closeOn = (day: string) => {
+    if (day >= today) return livePrice;
+    const i = indexAtOrBefore(spy.bars, day);
+    return i >= 0 ? spy.bars[i].close : spy.bars[0]?.close ?? livePrice;
+  };
+  const start = closeOn(joined);
+  return (day) => spy.dividends.reduce(
+    (growth, d) => (d.day > joined && d.day <= day ? growth * (1 + d.amount / closeOn(d.day)) : growth), closeOn(day) / start);
+}
+
+/** Days to plot: every US market day since `from`, plus the first day, today, and weekends when asked. */
+export function calendar(spy: DailySeries, from: string, today: string, weekends: boolean): string[] {
+  const open = new Set(spy.bars.map((b) => b.day));
+  return daysBetween(from, today).filter((d) => d === from || d === today || open.has(d) || (weekends && isWeekend(d)));
+}
+
+/** The caller must already have checked that the viewer may see this account. */
+export async function historyOf(account: Account, prices?: Map<string, Price>): Promise<HistoryPoint[]> {
+  const { market, now } = await runtime();
+  const today = marketDay(now());
+  const joined = marketDay(account.createdAt);
+  const symbols = new Set([...symbolsOf([account]), BENCHMARK]);
+  const [series, latest] = await Promise.all([
+    market.daily(symbols, addDays(joined, -10)),
+    prices?.has(BENCHMARK) ? prices : pricesForAccounts([account], now(), [BENCHMARK]),
+  ]);
+  const spy = series.get(BENCHMARK);
+  const spyNow = latest.get(BENCHMARK)?.price;
+  if (!spy || !spyNow) throw pricesDown();
+  const hasCrypto = [...symbolsOf([account])].some((s) => series.get(s)?.assetClass === "crypto");
+  const days = calendar(spy, joined, today, hasCrypto);
+  const values = replay(account, days, series);
+  values[values.length - 1] = valueAccount(account, latest).totalCents;
+  const growth = benchmarkGrowth(spy, joined, today, spyNow);
+  return days.map((date, i) => ({ date, valueCents: values[i], benchmarkCents: Math.round(account.startingCents * growth(date)) }));
+}
+
+export async function studentHistory(studentId: string): Promise<HistoryPoint[]> {
+  const [account] = await currentAccounts({ studentId });
+  if (!account) throw notFound("account");
+  return historyOf(account);
+}
+
+// ---------- class ranking ----------
+
+const rankings = globalThis as typeof globalThis & { __openingBellRanks?: SharedCache<{ id: string; alias: string; gainPct: number }[]> };
+const RANK_TTL = 15_000;
+
+/** Aliases only: nothing here can reveal a classmate's name or id. */
+export async function leaderboard(studentId: string): Promise<LeaderboardRow[]> {
+  const { db, now } = await runtime();
+  const [section] = await db.query(
+    "SELECT c.id, c.show_leaderboard FROM sections c JOIN students s ON s.section_id = c.id WHERE s.id = $1", [studentId]);
+  if (!section?.show_leaderboard) throw new AppError(403, "leaderboard_off", "Your teacher has turned off the class ranking.");
+  const cache = (rankings.__openingBellRanks ??= new SharedCache(() => Date.now(), 500));
+  const sectionId = section.id as string;
+  // Someone who just joined should see themselves right away.
+  if (cache.peek(sectionId)?.every((r) => r.id !== studentId)) cache.delete(sectionId);
+  const rows = await cache.get(sectionId, RANK_TTL, async () => {
+    const accounts = await currentAccounts({ classOf: studentId });
+    const prices = await pricesForAccounts(accounts, now());
+    return accounts.map((a) => ({ id: a.id, alias: a.alias, gainPct: gainOf(valueAccount(a, prices)) }))
+      .sort((a, b) => b.gainPct - a.gainPct || (a.alias < b.alias ? -1 : 1));
+  });
+  return rows.map((r) => ({
+    rank: 1 + rows.filter((o) => o.gainPct > r.gainPct).length, alias: r.alias, gainPct: r.gainPct, isMe: r.id === studentId,
+  }));
+}
+export const forgetRanking = (sectionId: string) => { rankings.__openingBellRanks?.delete(sectionId); };

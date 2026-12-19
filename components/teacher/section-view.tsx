@@ -1,0 +1,132 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { UserPlus } from "lucide-react";
+import { Badge, Button, Card, Delta, Dialog, EmptyState, LinkButton, Table, Tabs, type Column } from "@/components/ui";
+import { BarList } from "@/components/charts";
+import { api } from "@/lib/api";
+import type { Analytics, Section, StudentRow } from "@/lib/types";
+import { money, share } from "@/lib/format";
+import { useResource } from "@/lib/hooks/use-resource";
+import { useSections, useStudentLabel } from "@/lib/hooks/teacher";
+import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
+import { Reading } from "@/components/shared/reading";
+import { PageHeader } from "@/components/shared/shell";
+import { plural } from "@/components/shared/text";
+import { AnalyticsPanels, TradesOverTime } from "./analytics-panels";
+import { JoinPanel } from "./join-code";
+import { SectionSettings } from "./section-settings";
+import { StudentsPanel } from "./students-panel";
+
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "students", label: "Students" },
+  { id: "trades", label: "Trades & holdings" },
+  { id: "settings", label: "Settings" },
+];
+
+export function SectionView({ id }: { id: string }) {
+  const sections = useSections();
+  return (
+    <ResourceView resource={sections} what="this section" skeleton={<PageSkeleton />}>
+      {(list) => {
+        const section = list.find((s) => s.id === id);
+        return section ? <SectionPage section={section} /> : (
+          <EmptyState title="We can't find this section" body="It may have been deleted." action={<LinkButton href="/teacher">See all sections</LinkButton>} />
+        );
+      }}
+    </ResourceView>
+  );
+}
+
+function SectionPage({ section }: { section: Section }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const wanted = useSearchParams().get("tab");
+  const tab = TABS.some((t) => t.id === wanted) ? wanted! : "overview";
+  const [inviting, setInviting] = useState(false);
+  const analytics = useResource(`analytics:${section.id}:${section.studentCount}`, () => api.sectionAnalytics(section.id), { refreshMs: 60_000, keepPrevious: true });
+
+  return (
+    <>
+      <PageHeader
+        title={section.name}
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {section.period && <span>Period {section.period}</span>}
+            <span>{plural(section.studentCount, "student")}</span>
+            <span>Code <b className="font-num font-semibold text-ink">{section.joinCode}</b></span>
+            {!section.tradingOpen && <Badge tone="warning">Trading paused</Badge>}
+            {!section.joinOpen && <Badge>Joining is off</Badge>}
+            {section.archived && <Badge>Archived</Badge>}
+          </span>
+        }
+        actions={<Button variant="secondary" icon={<UserPlus size={18} aria-hidden />} onClick={() => setInviting(true)}>Show join code</Button>}
+      />
+      <Tabs tabs={TABS} value={tab} onChange={(next) => router.replace(next === "overview" ? pathname : `${pathname}?tab=${next}`, { scroll: false })} />
+      <div role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className="pt-6">
+        {tab === "settings" ? <SectionSettings key={section.id} section={section} />
+          : section.studentCount === 0 ? (
+            <div className="max-w-3xl">
+              <h2 className="mb-1 font-display text-2xl font-semibold text-ink">No students yet</h2>
+              <p className="mb-6 text-ink-2">Put this code on the board. Students show up here as they join.</p>
+              <JoinPanel section={section} />
+            </div>
+          ) : (
+            <ResourceView resource={analytics} what="this section's results" skeleton={<PageSkeleton />}>
+              {(data) =>
+                tab === "students" ? <StudentsPanel section={section} students={data.students} onChanged={analytics.reload} />
+                : tab === "trades" ? <TradesAndHoldings data={data} />
+                : <AnalyticsPanels data={data} />}
+            </ResourceView>
+          )}
+      </div>
+      <Dialog open={inviting} onClose={() => setInviting(false)} title={`Join ${section.name}`}><JoinPanel section={section} /></Dialog>
+    </>
+  );
+}
+
+type TopHolding = Analytics["topHoldings"][number];
+
+function TradesAndHoldings({ data }: { data: Analytics }) {
+  const router = useRouter();
+  const { label, hidden } = useStudentLabel();
+  const holdings: Column<TopHolding>[] = [
+    { key: "name", header: "Investment", sortValue: (h) => h.name, render: (h) => <span className="block"><span className="block font-medium text-ink">{h.name}</span><span className="text-sm text-ink-2">{h.symbol}</span></span> },
+    { key: "holders", header: "Students", align: "right", sortValue: (h) => h.holders, render: (h) => h.holders },
+    { key: "value", header: "Total value", align: "right", sortValue: (h) => h.valueCents, render: (h) => money(h.valueCents) },
+  ];
+  const traders: Column<StudentRow>[] = [
+    { key: "name", header: hidden ? "Nickname" : "Student", sortValue: label, render: (s) => <span className="font-medium text-ink">{label(s)}</span> },
+    { key: "trades", header: "Trades", align: "right", sortValue: (s) => s.tradeCount, render: (s) => s.tradeCount },
+    { key: "owns", header: "Owns", align: "right", hideBelow: "sm", sortValue: (s) => s.holdingsCount, render: (s) => s.holdingsCount },
+    { key: "top", header: "Biggest holding", sortValue: (s) => s.topHolding?.weight ?? NaN, render: (s) => (s.topHolding ? `${s.topHolding.symbol}, ${share(s.topHolding.weight)}` : "None") },
+    { key: "return", header: "Return", align: "right", sortValue: (s) => s.gainPct, render: (s) => <Delta value={s.gainPct} size="sm" /> },
+  ];
+  const sectors = data.sectors.filter((s) => s.valueCents > 0);
+  return (
+    <div className="grid gap-gap">
+      <TradesOverTime data={data} />
+      <div className="grid items-start gap-gap xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Card title="What the class owns" padded={false}>
+          <Table columns={holdings} rows={data.topHoldings} rowKey={(h) => h.symbol} caption="Most-held investments" initialSort={{ key: "holders", dir: "desc" }} empty="No one owns anything yet." />
+        </Card>
+        <Card title="Parts of the economy">
+          {sectors.length === 0 ? <p className="text-ink-2">Nothing to show until students own investments.</p> : (
+            <>
+              <Reading>{sectors.reduce((a, b) => (b.valueCents > a.valueCents ? b : a)).sector} has the most money in it.</Reading>
+              <BarList items={sectors.map((s) => ({ key: s.sector, label: s.sector, sub: share(s.weight), value: s.valueCents }))} valueFormat={money} />
+            </>
+          )}
+        </Card>
+      </div>
+      <Card title="Trading by student" description="Open a student to read each trade and the reason for it." padded={false}>
+        <Table
+          columns={traders} rows={data.students} rowKey={(s) => s.id} caption="Trading by student" initialSort={{ key: "trades", dir: "desc" }}
+          onRowClick={(s) => router.push(`/teacher/students/${s.id}`)}
+        />
+      </Card>
+    </div>
+  );
+}

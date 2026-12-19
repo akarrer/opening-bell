@@ -1,0 +1,51 @@
+/** Round tick values that cover [lo, hi]. Flat data gets room on both sides so the line sits mid-chart. */
+export function ticks(lo: number, hi: number, target: number, integer = false): number[] {
+  if (!(hi > lo)) {
+    const pad = Math.abs(lo) * 0.01 || 0.05;
+    [lo, hi] = [lo - pad, hi + pad];
+  }
+  const raw = (hi - lo) / Math.max(1, target);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  let step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw * 0.999) ?? 10) * mag;
+  if (integer) step = Math.max(1, Math.ceil(step));
+  const first = Math.floor(lo / step + 1e-9), last = Math.ceil(hi / step - 1e-9);
+  const out: number[] = [];
+  // Multiplying (not adding) and trimming keeps 0.1 + 0.2 noise out of labels, and avoids -0.
+  for (let i = first; i <= last; i++) out.push(Number((i * step).toPrecision(12)) + 0);
+  return out;
+}
+
+/** Linear map from data to pixels. */
+export const linear = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
+  d1 === d0 ? (r0 + r1) / 2 : r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+
+/** Estimated pixel width of a 12px axis label. */
+export const textWidth = (s: string) => s.length * 6.9;
+
+/** Indexes to label on an axis `span` pixels wide: an even stride back from the newest point, so labels never touch. */
+export function axisPicks(labels: string[], span: number): number[] {
+  const n = labels.length;
+  if (n <= 1) return n ? [0] : [];
+  // The end labels hang inward by half their width, so leave room for one and a half.
+  const pitch = Math.max(...labels.map(textWidth)) * 1.5 + 12;
+  const stride = Math.max(1, Math.ceil(pitch / (span / (n - 1))));
+  const out: number[] = [];
+  for (let i = n - 1; i >= 0; i -= stride) out.unshift(i);
+  return out;
+}
+export const anchorFor = (i: number, n: number) => (n === 1 ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle");
+
+export const extent = (values: number[]): [number, number] => {
+  let lo = Infinity, hi = -Infinity;
+  for (const v of values) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  return lo === Infinity ? [0, 0] : [lo, hi];
+};
+
+export const slot = (i: number) => `var(--chart-${(i % 8) + 1})`;
+export const AXIS_TEXT = { fontSize: 12, fill: "var(--ink-2)", className: "font-num" } as const;
+/** A column with a rounded top and a square foot. */
+export const column = (x: number, y: number, w: number, h: number, r = 4) => {
+  const k = Math.max(0, Math.min(r, w / 2, h));
+  return `M${x} ${y + h}V${y + k}q0 ${-k} ${k} ${-k}h${w - 2 * k}q${k} 0 ${k} ${k}V${y + h}z`;
+};
+export const plural = (n: number, unit: string) => `${n} ${n === 1 && /[^s]s$/.test(unit) ? unit.slice(0, -1) : unit}`;

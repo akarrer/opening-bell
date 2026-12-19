@@ -1,26 +1,193 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Opening Bell tokens. Names are public API: see docs/DESIGN.md.
+   Colors were solved by script; after any change run
+   `node components/theme/contrast-check.mjs`. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-gain: var(--gain);
+  --color-gain-soft: var(--gain-soft);
+  --color-loss: var(--loss);
+  --color-loss-soft: var(--loss-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-board: var(--board);
+  --color-board-ink: var(--board-ink);
+
+  --radius-card: var(--r-card);
+  --radius-control: var(--r-control);
+  --shadow-raised: var(--elevation);
+
+  --spacing-card: var(--pad-card);
+  --spacing-row: var(--row-h);
+  --spacing-gap: var(--gap);
+
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-board), ui-sans-serif, system-ui, sans-serif;
+  --font-display--font-variation-settings: "wdth" 108;
+  --font-num: var(--font-board), ui-sans-serif, system-ui, sans-serif;
+  --font-num--font-feature-settings: "tnum", "lnum";
+  --font-num--font-variation-settings: "wdth" 92;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #edf1ef; --surface: #ffffff; --raised: #ffffff; --sunken: #e3e9e6;
+  --line: #ccd6d1; --line-strong: #74827b;
+  --ink: #12201b; --ink-2: #394a42; --ink-3: #51605a;
+  --gain: #047554; --gain-soft: #e6f1ee; --loss: #b71c0e; --loss-soft: #f8e8e7; --warn: #7d5e07; --warn-soft: #f2efe6;
+}
+:root, [data-theme="light"], [data-theme="light"][data-accent="blue"] { --accent: #0b64c6; --on-accent: #ffffff; --accent-soft: #e7f0f9; }
+[data-theme="light"][data-accent="violet"] { --accent: #794acb; --on-accent: #ffffff; --accent-soft: #f2edfa; }
+[data-theme="light"][data-accent="teal"] { --accent: #08726f; --on-accent: #ffffff; --accent-soft: #e6f1f1; }
+[data-theme="light"][data-accent="orange"] { --accent: #a54b00; --on-accent: #ffffff; --accent-soft: #f6ede6; }
+[data-theme="light"][data-accent="pink"] { --accent: #ba2973; --on-accent: #ffffff; --accent-soft: #f8eaf1; }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #161614; --surface: #1f1f1c; --raised: #2a2a26; --sunken: #0f0f0e;
+  --line: #3a3a34; --line-strong: #8b8b7f;
+  --ink: #f3f1e7; --ink-2: #cdcabd; --ink-3: #a9a698;
+  --gain: #51daa7; --gain-soft: #273d32; --loss: #ff6d59; --loss-soft: #432b26; --warn: #eebc4a; --warn-soft: #403823;
+}
+[data-theme="dark"], [data-theme="dark"][data-accent="blue"] { --accent: #70adfe; --on-accent: #0f0f0e; --accent-soft: #2c3640; }
+[data-theme="dark"][data-accent="violet"] { --accent: #b495fe; --on-accent: #0f0f0e; --accent-soft: #373240; }
+[data-theme="dark"][data-accent="teal"] { --accent: #28c2be; --on-accent: #0f0f0e; --accent-soft: #203936; }
+[data-theme="dark"][data-accent="orange"] { --accent: #fd8537; --on-accent: #0f0f0e; --accent-soft: #432f20; }
+[data-theme="dark"][data-accent="pink"] { --accent: #fe74b0; --on-accent: #0f0f0e; --accent-soft: #432d34; }
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --canvas: #0a1029; --surface: #121a3d; --raised: #1c2652; --sunken: #070b1f;
+  --line: #2b3769; --line-strong: #7c8ac6;
+  --ink: #e9edff; --ink-2: #bfc8ec; --ink-3: #a0abd8;
+  --gain: #51daa7; --gain-soft: #1f4052; --loss: #ff705c; --loss-soft: #412b43; --warn: #eebc4a; --warn-soft: #3e3a40;
+}
+[data-theme="midnight"], [data-theme="midnight"][data-accent="blue"] { --accent: #70adfe; --on-accent: #070b1f; --accent-soft: #253764; }
+[data-theme="midnight"][data-accent="violet"] { --accent: #b495fe; --on-accent: #070b1f; --accent-soft: #323364; }
+[data-theme="midnight"][data-accent="teal"] { --accent: #28c2be; --on-accent: #070b1f; --accent-soft: #163c57; }
+[data-theme="midnight"][data-accent="orange"] { --accent: #fd8537; --on-accent: #070b1f; --accent-soft: #412f3c; }
+[data-theme="midnight"][data-accent="pink"] { --accent: #fe74b0; --on-accent: #070b1f; --accent-soft: #412c54; }
+[data-theme="chalkboard"] {
+  color-scheme: dark;
+  --canvas: #1d352c; --surface: #254136; --raised: #2f4d40; --sunken: #172b24;
+  --line: #4b6b5b; --line-strong: #a3bcae;
+  --ink: #f7f8ef; --ink-2: #dde5d8; --ink-3: #c0cfc3;
+  --gain: #79fdd7; --gain-soft: #315b4d; --loss: #feaa9b; --loss-soft: #435044; --warn: #eebc4a; --warn-soft: #415239;
+}
+[data-theme="chalkboard"], [data-theme="chalkboard"][data-accent="blue"] { --accent: #99c4fd; --on-accent: #172b24; --accent-soft: #355352; }
+[data-theme="chalkboard"][data-accent="violet"] { --accent: #c9b7fd; --on-accent: #172b24; --accent-soft: #3c5252; }
+[data-theme="chalkboard"][data-accent="teal"] { --accent: #46d6d1; --on-accent: #172b24; --accent-soft: #2a564c; }
+[data-theme="chalkboard"][data-accent="orange"] { --accent: #feac7e; --on-accent: #172b24; --accent-soft: #435040; }
+[data-theme="chalkboard"][data-accent="pink"] { --accent: #ffa5c8; --on-accent: #172b24; --accent-soft: #444f4a; }
+[data-theme="sunrise"] {
+  color-scheme: light;
+  --canvas: #fde6e4; --surface: #fffafa; --raised: #ffffff; --sunken: #f9d8d8;
+  --line: #edc6ca; --line-strong: #a3677c;
+  --ink: #35122f; --ink-2: #5c3151; --ink-3: #6f4460;
+  --gain: #036f4f; --gain-soft: #e6ece9; --loss: #b71c0e; --loss-soft: #f8e4e2; --warn: #7c5c04; --warn-soft: #f2eae1;
+}
+[data-theme="sunrise"], [data-theme="sunrise"][data-accent="blue"] { --accent: #055fbd; --on-accent: #ffffff; --accent-soft: #e6ebf4; }
+[data-theme="sunrise"][data-accent="violet"] { --accent: #7445c5; --on-accent: #ffffff; --accent-soft: #f1e8f5; }
+[data-theme="sunrise"][data-accent="teal"] { --accent: #0e6d6b; --on-accent: #ffffff; --accent-soft: #e7ecec; }
+[data-theme="sunrise"][data-accent="orange"] { --accent: #9f4800; --on-accent: #ffffff; --accent-soft: #f5e8e1; }
+[data-theme="sunrise"][data-accent="pink"] { --accent: #b3216d; --on-accent: #ffffff; --accent-soft: #f7e4ec; }
+[data-theme="contrast"] {
+  color-scheme: dark;
+  --canvas: #000000; --surface: #000000; --raised: #161616; --sunken: #000000;
+  --line: #ffffff; --line-strong: #ffffff;
+  --ink: #ffffff; --ink-2: #ffffff; --ink-3: #e4e4e4;
+  --gain: #72f7d1; --gain-soft: #17312a; --loss: #fe9280; --loss-soft: #331d1a; --warn: #eebc4a; --warn-soft: #30260f;
+}
+[data-theme="contrast"], [data-theme="contrast"][data-accent="blue"] { --accent: #79b2fe; --on-accent: #000000; --accent-soft: #182433; }
+[data-theme="contrast"][data-accent="violet"] { --accent: #baa0fe; --on-accent: #000000; --accent-soft: #252033; }
+[data-theme="contrast"][data-accent="teal"] { --accent: #28c2be; --on-accent: #000000; --accent-soft: #082726; }
+[data-theme="contrast"][data-accent="orange"] { --accent: #ff9250; --on-accent: #000000; --accent-soft: #331d10; }
+[data-theme="contrast"][data-accent="pink"] { --accent: #ff8abb; --on-accent: #000000; --accent-soft: #331c25; }
+
+
+/* ---------- character: what makes each theme more than a recolor ---------- */
+:root, [data-theme] {
+  --r-card: 6px; --r-control: 4px; --card-border: 1px solid var(--line);
+  --card-head: 2px solid var(--ink); --elevation: 0 10px 30px -12px rgb(10 30 22 / .35), 0 2px 6px rgb(10 30 22 / .1);
+  --board: #15241e; --board-ink: #f4f6ef; --page-bg: none;
+}
+/* Quote board: square panels, no soft shadows. */
+[data-theme="dark"] { --r-card: 3px; --r-control: 3px; --card-head: 1px solid var(--line-strong); --elevation: 0 0 0 1px var(--line-strong), 0 16px 32px rgb(0 0 0 / .6); --board: #0f0f0e; --board-ink: #f3f1e7; }
+/* After hours: tonal panels with no outlines, rounder. */
+[data-theme="midnight"] { --r-card: 14px; --r-control: 8px; --card-border: 1px solid transparent; --card-head: 1px solid var(--line); --elevation: 0 18px 40px rgb(2 4 16 / .7); --board: #070b1f; --board-ink: #e9edff; }
+/* Slate: chalk outlines, double-ruled headings, faint eraser marks. */
+[data-theme="chalkboard"] { --r-card: 2px; --r-control: 2px; --card-border: 1.5px solid var(--line); --card-head: 4px double var(--line-strong); --elevation: 0 0 0 1.5px var(--line-strong), 0 14px 28px rgb(5 18 12 / .5); --board: #172b24; --board-ink: #f7f8ef;
+  --page-bg: linear-gradient(102deg, transparent 20%, rgb(255 255 255 / .025) 32%, transparent 46%, rgb(255 255 255 / .02) 70%, transparent 84%); }
+/* Early bus: sky behind the page, big soft corners. */
+[data-theme="sunrise"] { --r-card: 18px; --r-control: 10px; --card-border: 1px solid transparent; --card-head: 1px solid var(--line); --elevation: 0 14px 34px -10px rgb(120 30 70 / .3); --board: #35122f; --board-ink: #fffafa;
+  --page-bg: linear-gradient(180deg, var(--sunken) 0, var(--canvas) 22rem); }
+/* High contrast: no shadows, no tints doing a border's job. */
+[data-theme="contrast"] { --r-card: 0px; --r-control: 0px; --card-border: 2px solid #fff; --card-head: 2px solid #fff; --elevation: 0 0 0 2px #fff; --board: #000; --board-ink: #fff; }
+
+/* ---------- chart palette: 8 slots in a fixed, CVD-checked order ---------- */
+:root, [data-theme="light"], [data-theme="sunrise"] {
+  --chart-1: #257de0; --chart-2: #f47230; --chart-3: #00b894; --chart-4: #f2a600;
+  --chart-5: #ee7fac; --chart-6: #008a17; --chart-7: #6a4ce2; --chart-8: #ec4647;
+}
+[data-theme="dark"], [data-theme="midnight"], [data-theme="chalkboard"], [data-theme="contrast"] {
+  --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05;
+  --chart-5: #e24d8b; --chart-6: #0aac23; --chart-7: #9887ef; --chart-8: #eb6263;
+}
+:root, [data-theme] { --chart-benchmark: var(--ink-3); --chart-grid: var(--line); --chart-surface: var(--surface); }
+[data-theme="contrast"] { --chart-grid: #555555; }
+
+/* ---------- density ---------- */
+:root, [data-density="comfortable"] { --pad-card: 1.25rem; --row-h: 3.25rem; --gap: 1.25rem; }
+[data-density="compact"] { --pad-card: .8rem; --row-h: 2.75rem; --gap: .75rem; }
+@media (max-width: 480px) {
+  :root, [data-density="comfortable"] { --pad-card: 1rem; --gap: 1rem; }
+  [data-density="compact"] { --pad-card: .75rem; --gap: .625rem; }
+}
+
+@layer base {
+  *, ::before, ::after { border-color: var(--line); }
+  html { background: var(--canvas); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { min-height: 100dvh; background: var(--page-bg) no-repeat; font-family: var(--font-text), ui-sans-serif, system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), [role="button"], summary, label:has(input), select { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [data-theme="contrast"] :focus-visible, [data-theme="contrast"]:focus-visible { outline-color: #ffe600; }
+  ::selection { background: var(--accent); color: var(--on-accent); }
+  dialog { color: inherit; }
+}
+
+/* A clickable table row shows the focus of the hidden button inside it. */
+tr:has(.row-open:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
+.row-open:focus-visible { outline: none; }
+/* Printed, projected and forced-color charts keep their fills. */
+.chart-mark { forced-color-adjust: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  :root, [data-theme], [data-theme][data-accent] {
+    --canvas: Canvas; --surface: Canvas; --raised: Canvas; --sunken: Canvas; --line: CanvasText; --line-strong: ButtonBorder;
+    --ink: CanvasText; --ink-2: CanvasText; --ink-3: CanvasText; --accent: Highlight; --on-accent: HighlightText; --accent-soft: Canvas;
+    --gain: CanvasText; --loss: CanvasText; --warn: CanvasText; --gain-soft: Canvas; --loss-soft: Canvas; --warn-soft: Canvas;
+    --chart-grid: GrayText; --chart-1: LinkText; --chart-2: CanvasText; --chart-3: VisitedText; --chart-4: GrayText;
+    --chart-5: Highlight; --chart-6: LinkText; --chart-7: CanvasText; --chart-8: VisitedText;
+    --card-border: 1px solid CanvasText; --board: Canvas; --board-ink: CanvasText;
   }
+  :focus-visible { outline-color: Highlight; }
+  .chart-mark { outline: 1px solid CanvasText; }
+  .on-mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+@media print { body { background: none; } }

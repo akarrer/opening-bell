@@ -1,0 +1,51 @@
+# Design
+
+## The idea
+At 9:30 a.m. a bell rings in New York and the market opens. A bell rings in school, too. Opening Bell sits where
+those meet, so it borrows from two real objects: the **quote board** and the **hall clock**.
+- The logo is a round wall bell that is also a clock at 9:30.
+- The class code is typed into six flaps of a quote board. `bg-board` is kept for that moment. Don't use it for cards.
+- Everything else is a ledger: ruled rows, strong headings, numbers that line up.
+
+Numbers are the loudest thing on a screen. If two things compete, make the one that isn't a number quieter.
+
+## Type
+| Utility | Face | Use |
+|---|---|---|
+| `font-sans` (default) | Public Sans | All reading text and controls |
+| `font-display` | Archivo, slightly wide | Page and card titles |
+| `font-num` | Archivo, slightly narrow, tabular | Every amount, price, percent, count and ticker |
+
+Both cover Latin, Latin Extended and Vietnamese. They are served by our own server. Body text is 16px. Nothing is under 12px
+except long symbols inside a `TickerMark`.
+
+## Tokens (Tailwind utilities)
+- Surfaces: `canvas` (page), `surface` (cards), `raised` (dialogs, tooltips), `sunken` (wells, hover).
+- Lines: `line` for dividers, `line-strong` for control edges (at least 3:1).
+- Text: `ink`, `ink-2` (supporting), `ink-3` (quiet). All pass AA on all four surfaces.
+- `accent`, `on-accent`, `accent-soft`; `gain`, `loss`, `warn`, each with `-soft`.
+- Shape: `rounded-card`, `rounded-control`, `shadow-raised` (floating things only).
+- Density: `p-card`, `h-row`, `gap-gap`. Use these for cards, rows and grids so the Spacing setting works.
+- Charts: `var(--chart-1)` to `var(--chart-8)`, in that order. `var(--chart-benchmark)` is always the market.
+
+## Themes
+`data-theme`, `data-accent` and `data-density` sit on `<html>`, set before first paint. Any element may carry
+`data-theme` to preview a theme. Themes change shape as well as color: light is ruled paper, dark is a square-edged board,
+midnight has no outlines, chalkboard has chalk outlines and double rules, sunrise is round and warm, contrast is
+black and white with 2px borders and 7:1 text.
+
+After any color change run `node components/theme/contrast-check.mjs`. It reads `globals.css` and checks all 30 theme and
+accent pairs, plus gain against loss for color-blind readers.
+
+## Rules
+1. Never show gain or loss by color alone. Use `Delta`: arrow, sign and color.
+2. One primary button per view. `danger` only for things that can't be undone.
+3. Use `Badge` for a status that can change, not as decoration. Use `AssetBadge` for asset types.
+4. Text never wears a chart color. Put a key beside it.
+5. One y-axis per chart. The market is dashed, so it reads without color.
+6. Use `md` or `lg` controls for students. `sm` is under 44px; keep it for dense teacher tools.
+7. Pages never scroll sideways. `Table` scrolls inside itself; use `hideBelow` first.
+8. Copy: plain words, short sentences, sentence case. Say what happened and what to do next.
+9. Give a `Tabs` panel `role="tabpanel"` and `aria-labelledby="tab-<id>"`.
+
+`/styleguide` shows every component and chart in its states.

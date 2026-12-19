@@ -1,0 +1,79 @@
+import type { AssetClass } from "./types";
+
+// One locale and one minus sign everywhere, so columns line up and server and browser agree.
+const LOCALE = "en-US";
+const MINUS = "\u2212";
+const DASH = "\u2014";
+
+export const ASSET_LABEL: Record<AssetClass, string> = { stock: "Stock", etf: "ETF", fund: "Mutual fund", crypto: "Crypto" };
+
+const usd = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD" });
+const usdWhole = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const usdCompact = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+const usd4 = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const usdTiny = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 12 });
+const percent = new Intl.NumberFormat(LOCALE, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const percent1 = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 1 });
+const shares = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 });
+
+/** Formats the size, then adds a sign only if something is left after rounding (so never "-$0.00"). */
+function signed(n: number, f: (abs: number) => string, plus = false): string {
+  if (!Number.isFinite(n)) return DASH;
+  const body = f(Math.abs(n));
+  if (n === 0 || !/[1-9]/.test(body)) return body;
+  return n < 0 ? MINUS + body : plus ? `+${body}` : body;
+}
+
+/** 1000000 -> "$10,000.00" */
+export const money = (cents: number) => signed(cents / 100, (v) => usd.format(v));
+/** Whole dollars under $100,000, then "$1.2M". Keeps $9,980 and $10,020 apart on an axis. */
+export const moneyCompact = (cents: number) => signed(cents / 100, (v) => (v < 100_000 ? usdWhole : usdCompact).format(v));
+/** USD price. More digits for cheap coins: 0.5432 -> "$0.5432", 0.00001234 -> "$0.00001234". */
+export const price = (value: number) =>
+  signed(value, (v) => {
+    if (v === 0 || v >= 1) return usd.format(v);
+    if (v >= 0.01) return usd4.format(v);
+    return usdTiny.format(Number(v.toPrecision(4)));
+  });
+/** Signed: 0.05 -> "+5.00%" */
+export const pct = (fraction: number) => signed(fraction, (v) => percent.format(v), true);
+/** Unsigned share of a whole: 0.254 -> "25.4%" */
+export const share = (fraction: number) =>
+  fraction > 0 && fraction < 0.001 ? "<0.1%" : signed(fraction, (v) => percent1.format(v));
+export const qty = (n: number) => signed(n, (v) => (v > 0 && v < 0.000001 ? "<0.000001" : shares.format(v)));
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const shortLocal = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric" });
+const shortUtc = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric", timeZone: "UTC" });
+const shortYearLocal = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric", year: "numeric" });
+const shortYearUtc = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const full = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const fullYear = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** "Jan 5", with the year when it is not this year. "2026-01-05" is a calendar day and never shifts by time zone. */
+export function dateShort(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return DASH;
+  const day = DATE_ONLY.test(iso);
+  const thisYear = (day ? d.getUTCFullYear() : d.getFullYear()) === new Date().getFullYear();
+  return (thisYear ? (day ? shortUtc : shortLocal) : day ? shortYearUtc : shortYearLocal).format(d);
+}
+/** "Jan 5, 9:30 AM" */
+export function dateTime(iso: string): string {
+  if (DATE_ONLY.test(iso)) return dateShort(iso);
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return DASH;
+  return (d.getFullYear() === new Date().getFullYear() ? full : fullYear).format(d);
+}
+/** "just now", "5 minutes ago", "yesterday", then a date after a week. */
+export function timeAgo(iso: string): string {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return DASH;
+  const min = Math.floor((Date.now() - t) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} minute${min === 1 ? "" : "s"} ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "1 day ago" : d < 7 ? `${d} days ago` : dateShort(iso);
+}

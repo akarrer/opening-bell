@@ -1,0 +1,77 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { Button, useToast } from "@/components/ui";
+import { useSession } from "@/lib/hooks/session";
+
+const AnnounceContext = createContext<(message: string) => void>(() => {});
+/** Reads a message aloud to screen readers without moving focus. */
+export const useAnnounce = () => useContext(AnnounceContext);
+
+export function Announcer({ children }: { children: ReactNode }) {
+  const [message, setMessage] = useState({ text: "", id: 0 });
+  const announce = useCallback((text: string) => setMessage((m) => ({ text, id: m.id + 1 })), []);
+  return (
+    <AnnounceContext.Provider value={announce}>
+      {children}
+      <div className="sr-only" role="status" aria-live="polite"><span key={message.id}>{message.text}</span></div>
+    </AnnounceContext.Provider>
+  );
+}
+
+export function SkipLink() {
+  return (
+    <a href="#main" className="sr-only rounded-control bg-accent px-4 py-3 font-medium text-on-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50">
+      Skip to main content
+    </a>
+  );
+}
+
+/** The page's main landmark. Takes focus after a route change, so keyboard users start at the new page. */
+export function Main({ className = "", children }: { className?: string; children: ReactNode }) {
+  const pathname = usePathname();
+  const ref = useRef<HTMLElement>(null);
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    ref.current?.focus({ preventScroll: true });
+  }, [pathname]);
+  return <main id="main" ref={ref} tabIndex={-1} className={`outline-none ${className}`}>{children}</main>;
+}
+
+export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0">
+        <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1 max-w-prose text-ink-2">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+export function SignOutButton({ className }: { className?: string }) {
+  const { signOut } = useSession();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      variant="secondary" className={className} loading={busy} icon={<LogOut size={18} aria-hidden />}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await signOut();
+        } catch {
+          setBusy(false);
+          toast({ tone: "danger", title: "You're still signed in", body: "We couldn't reach Opening Bell. Check your connection and sign out again." });
+        }
+      }}
+    >
+      Sign out
+    </Button>
+  );
+}

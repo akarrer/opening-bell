@@ -1,0 +1,187 @@
+import type { Analytics, FlagId, StudentRow } from "@/lib/types";
+import { currentAccounts, isTrade, symbolsOf, type Account } from "./accounts";
+import { studentName } from "./names";
+import { addDays, DAY, daysBetween, iso, marketDay } from "./dates";
+import { notFound } from "./errors";
+import type { DailySeries } from "./market/daily";
+import type { Price } from "./market/service";
+import { runtime } from "./runtime";
+import { diversification, maxDrawdown, mean, quantile, returnBuckets, summarize, volatility } from "./stats";
+import { BENCHMARK, benchmarkGrowth, calendar, gainOf, pricesForAccounts, replay, valueAccount, type Valued } from "./valuation";
+
+const FLAGS: FlagId[] = ["not_started", "inactive", "concentrated", "high_turnover", "mostly_cash"];
+const TRADE_CHART_DAYS = 90;
+
+/** One student with everything the reports need. `values` lines up with the shared calendar. */
+export interface Measured {
+  row: StudentRow; valued: Valued; hasTraded: boolean;
+  joined: string; firstDay: number; values: number[]; growth: ((day: string) => number) | null;
+}
+export interface Measurement { students: Measured[]; days: string[]; today: string; prices: Map<string, Price> }
+
+/** Loads prices and history once per symbol, then works every student out from memory. */
+export async function measure(accounts: Account[]): Promise<Measurement> {
+  const { market, now } = await runtime();
+  const at = now();
+  const today = marketDay(at);
+  const earliest = accounts.reduce((d, a) => { const j = marketDay(a.createdAt); return j < d ? j : d; }, today);
+  const [prices, series] = await Promise.all([
+    pricesForAccounts(accounts, at, [BENCHMARK]),
+    market.daily(new Set([...symbolsOf(accounts), BENCHMARK]), addDays(earliest, -10)),
+  ]);
+  const spy = series.get(BENCHMARK);
+  const days = spy ? calendar(spy, earliest, today, false) : [today];
+  const students = accounts.map((a) => measureOne(a, prices, series, days, today, at));
+  return { students, days, today, prices };
+}
+
+function measureOne(account: Account, prices: Map<string, Price>, series: Map<string, DailySeries>, days: string[], today: string, now: number): Measured {
+  const valued = valueAccount(account, prices);
+  const trades = account.entries.filter(isTrade);
+  const hasTraded = trades.length > 0;
+  const joined = marketDay(account.createdAt);
+  const firstDay = Math.max(0, days.findIndex((d) => d >= joined));
+  const values = hasTraded ? replay(account, days.slice(firstDay), series) : [];
+  if (values.length) values[values.length - 1] = valued.totalCents;
+
+  const { totalCents, holdings } = valued;
+  const top = holdings[0];
+  const cashPct = totalCents > 0 ? account.cashCents / totalCents : 0;
+  const lastTrade = trades.reduce((latest, e) => Math.max(latest, e.at), 0);
+  const flags: FlagId[] = [];
+  if (!hasTraded && !account.pending.length) flags.push("not_started");
+  if (hasTraded && !account.pending.length && now - lastTrade > 14 * DAY) flags.push("inactive");
+  if (holdings.some((h) => (h.assetClass === "stock" || h.assetClass === "crypto") && h.weight > 0.5)) flags.push("concentrated");
+  if (trades.filter((e) => now - e.at <= 7 * DAY).length > 20) flags.push("high_turnover");
+  if (hasTraded && cashPct > 0.8) flags.push("mostly_cash");
+
+  const spy = series.get(BENCHMARK);
+  const spyNow = prices.get(BENCHMARK)?.price;
+  return {
+    valued, hasTraded, joined, firstDay, values,
+    growth: spy && spyNow ? benchmarkGrowth(spy, joined, today, spyNow) : null,
+    row: {
+      id: account.id, name: studentName(account.id, account.nameEnc), alias: account.alias,
+      sectionId: account.sectionId, sectionName: account.sectionName,
+      totalCents, gainPct: gainOf(valued), cashPct, holdingsCount: holdings.length, tradeCount: trades.length,
+      diversification: diversification(holdings), topHolding: top ? { symbol: top.symbol, weight: top.weight } : null,
+      volatility: volatility(values), maxDrawdown: maxDrawdown(values),
+      lastTradeAt: lastTrade ? iso(lastTrade) : null, flags,
+    },
+  };
+}
+
+/**
+ * Class results cover students who have traded; someone who never started has a 0% return that
+ * would only blur the picture. Counts, totals, allocation and flags cover everyone.
+ */
+export function summarizeClass(scope: Analytics["scope"], m: Measurement, sections: { id: string; name: string }[], now: number): Analytics {
+  const everyone = m.students;
+  const traders = everyone.filter((s) => s.hasTraded);
+  const returns = traders.map((s) => s.row.gainPct);
+  const benchmarks = traders.flatMap((s) => (s.growth ? [s.growth(m.today) - 1] : []));
+  const total = sum(everyone, (s) => s.row.totalCents);
+  const trades = everyone.flatMap((s) => s.valued.account.entries.filter(isTrade));
+  const weekAgo = now - 7 * DAY;
+
+  return {
+    scope,
+    studentCount: everyone.length,
+    tradedCount: traders.length,
+    activeThisWeek: everyone.filter((s) => s.valued.account.entries.some((e) => isTrade(e) && e.at >= weekAgo)).length,
+    tradeCount: trades.length,
+    totalValueCents: total,
+    returns: summarize(returns),
+    benchmarkReturn: benchmarks.length ? mean(benchmarks) : null,
+    beatBenchmarkCount: traders.filter((s) => s.growth && s.row.gainPct > s.growth(m.today) - 1).length,
+    returnBuckets: returnBuckets(returns),
+    medianHistory: medianHistory(traders, m.days),
+    ...breakdown(everyone, m.prices, total),
+    tradesByDay: tradesByDay(trades, m.today),
+    diversificationVsReturn: traders.filter((s) => s.row.holdingsCount > 0).map(({ row }) => ({
+      studentId: row.id, alias: row.alias, sectionId: row.sectionId, diversification: row.diversification, gainPct: row.gainPct,
+    })),
+    flags: FLAGS.map((id) => ({ id, count: everyone.filter((s) => s.row.flags.includes(id)).length })),
+    sections: scope.kind === "section" ? [] : sections.map(({ id, name }) => {
+      const inside = everyone.filter((s) => s.row.sectionId === id);
+      const active = inside.filter((s) => s.hasTraded);
+      const invested = inside.filter((s) => s.row.holdingsCount > 0);
+      return {
+        id, name, studentCount: inside.length, participation: inside.length ? active.length / inside.length : 0,
+        returns: summarize(active.map((s) => s.row.gainPct)),
+        avgTrades: inside.length ? sum(inside, (s) => s.row.tradeCount) / inside.length : 0,
+        avgDiversification: invested.length ? sum(invested, (s) => s.row.diversification) / invested.length : 0,
+      };
+    }),
+    students: everyone.map((s) => s.row),
+  };
+}
+
+const sum = <T,>(items: T[], of: (item: T) => number) => items.reduce((total, item) => total + of(item), 0);
+
+/** Returns as fractions. Each day covers the traders who had joined by then. */
+function medianHistory(traders: Measured[], days: string[]): Analytics["medianHistory"] {
+  return days.flatMap((date, i) => {
+    const here = traders.filter((s) => i >= s.firstDay);
+    if (!here.length) return [];
+    const r = here.map((s) => s.values[i - s.firstDay] / s.valued.account.startingCents - 1).sort((a, b) => a - b);
+    const growth = here.flatMap((s) => (s.growth ? [s.growth(date) - 1] : []));
+    return [{ date, median: quantile(r, 0.5), q1: quantile(r, 0.25), q3: quantile(r, 0.75), benchmark: growth.length ? mean(growth) : 0 }];
+  });
+}
+
+function breakdown(students: Measured[], prices: Map<string, Price>, total: number): Pick<Analytics, "allocation" | "sectors" | "topHoldings"> {
+  const classes = new Map<Analytics["allocation"][number]["key"], number>([["stock", 0], ["etf", 0], ["fund", 0], ["crypto", 0], ["cash", 0]]);
+  const sectors = new Map<string, number>();
+  const symbols = new Map<string, Analytics["topHoldings"][number]>();
+  const add = <K,>(map: Map<K, number>, key: K, cents: number) => map.set(key, (map.get(key) ?? 0) + cents);
+  for (const { valued } of students) {
+    add(classes, "cash", valued.account.cashCents);
+    for (const h of valued.holdings) {
+      add(classes, h.assetClass, h.valueCents);
+      add(sectors, h.assetClass === "stock" ? h.sector ?? "Other" : h.assetClass === "crypto" ? "Crypto" : "ETFs and funds", h.valueCents);
+      const row = symbols.get(h.symbol) ?? { symbol: h.symbol, name: prices.get(h.symbol)?.asset.name ?? h.name, holders: 0, valueCents: 0 };
+      symbols.set(h.symbol, { ...row, holders: row.holders + 1, valueCents: row.valueCents + h.valueCents });
+    }
+  }
+  const invested = [...sectors.values()].reduce((a, b) => a + b, 0);
+  const weight = (cents: number, of: number) => (of > 0 ? cents / of : 0);
+  return {
+    allocation: [...classes].map(([key, valueCents]) => ({ key, valueCents, weight: weight(valueCents, total) })),
+    sectors: [...sectors].map(([sector, valueCents]) => ({ sector, valueCents, weight: weight(valueCents, invested) }))
+      .sort((a, b) => b.valueCents - a.valueCents),
+    topHoldings: [...symbols.values()].sort((a, b) => b.holders - a.holders || b.valueCents - a.valueCents).slice(0, 15),
+  };
+}
+
+/** One row per weekday (and any weekend day with trades), for up to the last 90 days. */
+function tradesByDay(trades: { day: string; kind: string }[], today: string): Analytics["tradesByDay"] {
+  if (!trades.length) return [];
+  const counts = new Map<string, { buys: number; sells: number }>();
+  for (const t of trades) {
+    const row = counts.get(t.day) ?? { buys: 0, sells: 0 };
+    if (t.kind === "buy") row.buys++; else row.sells++;
+    counts.set(t.day, row);
+  }
+  const first = [...counts.keys()].reduce((a, b) => (a < b ? a : b));
+  const from = first > addDays(today, -TRADE_CHART_DAYS) ? first : addDays(today, -TRADE_CHART_DAYS);
+  return daysBetween(from, today)
+    .filter((d) => counts.has(d) || ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()))
+    .map((date) => ({ date, ...(counts.get(date) ?? { buys: 0, sells: 0 }) }));
+}
+
+export async function sectionAnalytics(teacherId: string, sectionId: string): Promise<Analytics> {
+  const { db, now } = await runtime();
+  const [section] = await db.query<{ id: string; name: string }>("SELECT id, name FROM sections WHERE id = $1 AND teacher_id = $2", [sectionId, teacherId]);
+  if (!section) throw notFound("class");
+  const m = await measure(await currentAccounts({ teacherId, sectionId }));
+  return summarizeClass({ kind: "section", id: section.id, name: section.name }, m, [section], now());
+}
+
+export async function overallAnalytics(teacherId: string): Promise<Analytics> {
+  const { db, now } = await runtime();
+  const sections = await db.query<{ id: string; name: string }>(
+    "SELECT id, name FROM sections WHERE teacher_id = $1 AND NOT archived ORDER BY created_at, id", [teacherId]);
+  const m = await measure(await currentAccounts({ teacherId, allActive: true }));
+  return summarizeClass({ kind: "all", id: null, name: "All classes" }, m, sections, now());
+}

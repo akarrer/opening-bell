@@ -1,0 +1,200 @@
+"use client";
+import { useState } from "react";
+import type { Bucket } from "@/lib/types";
+import { dateShort, share } from "@/lib/format";
+import { cx } from "../ui/cx";
+import { ChartFrame, PlotArea, Tip, useWidth } from "./frame";
+import { anchorFor, AXIS_TEXT, axisPicks, column, linear, plural, slot, textWidth, ticks } from "./scale";
+
+// Asset classes keep one color and one place everywhere. Cash is neutral and sits before crypto,
+// which keeps look-alike hues apart for color-blind students.
+const FIXED: Record<string, { order: number; color: string }> = {
+  stock: { order: 0, color: slot(0) }, etf: { order: 1, color: slot(1) }, fund: { order: 2, color: slot(2) },
+  cash: { order: 3, color: "var(--chart-benchmark)" }, crypto: { order: 4, color: slot(6) },
+};
+
+export function AllocationBar({ items, valueFormat, className }: { items: { key: string; label: string; value: number }[]; valueFormat(n: number): string; className?: string }) {
+  const [hot, setHot] = useState<string | null>(null);
+  const positive = items.filter((i) => i.value > 0);
+  const known = positive.every((i) => FIXED[i.key]);
+  let parts = known
+    ? [...positive].sort((a, b) => FIXED[a.key].order - FIXED[b.key].order).map((i) => ({ ...i, color: FIXED[i.key].color }))
+    : positive.map((i, n) => ({ ...i, color: slot(n) }));
+  if (parts.length > 8) {
+    const rest = parts.slice(7);
+    parts = [...parts.slice(0, 7), { key: "__other", label: "Other", value: rest.reduce((t, i) => t + i.value, 0), color: "var(--chart-benchmark)" }];
+  }
+  const total = parts.reduce((t, i) => t + i.value, 0);
+  if (!total) return <p className={cx("text-ink-2", className)}>Nothing to show yet.</p>;
+  return (
+    <div className={className} onPointerLeave={() => setHot(null)}>
+      <div className="flex h-7 gap-0.5" aria-hidden="true">
+        {parts.map((p) => (
+          <div key={p.key} title={`${p.label}: ${valueFormat(p.value)}`} onPointerEnter={() => setHot(p.key)}
+            className={cx("chart-mark min-w-1 rounded-[4px] transition-opacity", hot && hot !== p.key && "opacity-40")} style={{ flexGrow: p.value, flexBasis: 0, background: p.color }} />
+        ))}
+      </div>
+      <ul className="mt-3">
+        {parts.map((p) => (
+          <li key={p.key} onPointerEnter={() => setHot(p.key)} className={cx("flex items-center gap-2.5 border-b border-line px-1 py-1.5 last:border-b-0", hot === p.key && "bg-sunken")}>
+            <span aria-hidden="true" className="chart-mark size-3 shrink-0 rounded-[2px]" style={{ background: p.color }} />
+            <span className="min-w-0 flex-1 truncate">{p.label}</span>
+            <span className="font-num text-ink-2">{valueFormat(p.value)}</span>
+            <span className="w-14 text-right font-num font-semibold">{share(p.value / total)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function BarList({ items, valueFormat, onSelect, className }: { items: { key: string; label: string; sub?: string; value: number }[]; valueFormat(n: number): string; onSelect?(key: string): void; className?: string }) {
+  if (!items.length) return <p className={cx("text-ink-2", className)}>Nothing to show yet.</p>;
+  const lo = Math.min(0, ...items.map((i) => i.value)), hi = Math.max(0, ...items.map((i) => i.value));
+  const span = hi - lo || 1;
+  return (
+    <ul className={cx("flex flex-col", className)}>
+      {items.map((i) => {
+        const body = (
+          <>
+            <span className="flex w-full items-baseline gap-2">
+              <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{i.label}</span>{i.sub && <span className="ml-2 text-sm text-ink-2">{i.sub}</span>}</span>
+              <span className="font-num font-semibold">{valueFormat(i.value)}</span>
+            </span>
+            <span className="relative mt-1.5 block h-2 w-full" aria-hidden="true">
+              <span className={cx("chart-mark absolute inset-y-0", i.value < 0 ? "rounded-l-[4px] bg-loss" : "rounded-r-[4px] bg-accent")}
+                style={{ left: `${((Math.min(0, i.value) - lo) / span) * 100}%`, width: `${(Math.abs(i.value) / span) * 100}%`, minWidth: i.value ? 2 : 0 }} />
+            </span>
+          </>
+        );
+        const row = "flex w-full flex-col rounded-control px-2 py-2 text-left";
+        return <li key={i.key}>{onSelect ? <button type="button" onClick={() => onSelect(i.key)} className={cx(row, "min-h-11 hover:bg-sunken")}>{body}</button> : <div className={row}>{body}</div>}</li>;
+      })}
+    </ul>
+  );
+}
+
+const HEIGHT = 240;
+
+/** Splits "-10% to -5%" over two lines when one is too wide. */
+function labelLines(label: string, width: number): string[] | null {
+  if (textWidth(label) <= width) return [label];
+  const m = label.match(/^(.+?)\s*(to|–|—)\s*(.+)$/);
+  const lines = m ? [m[1], `${m[2]} ${m[3]}`] : label.split(" ");
+  return lines.length <= 2 && lines.every((l) => textWidth(l) <= width) ? lines : null;
+}
+
+export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buckets: Bucket[]; unit: string; marker?: { value: number; label: string }; ariaLabel: string; className?: string }) {
+  const [ref, width] = useWidth();
+  const [active, setActive] = useState<number | null>(null);
+  const n = buckets.length;
+  const total = buckets.reduce((t, b) => t + b.count, 0);
+  const current = active === null || active >= n ? null : active;
+  const yTicks = ticks(0, Math.max(1, ...buckets.map((b) => b.count)), 4, true);
+  const left = textWidth(String(yTicks[yTicks.length - 1])) + 12, right = Math.max(left + 1, width - 6);
+  const band = (right - left) / Math.max(1, n);
+  const barWidth = Math.min(96, band - 2);
+  const lines = buckets.map((b) => labelLines(b.label, band - 6));
+  // If some labels don't fit even on two lines, show every second, third... one in full.
+  const every = lines.every(Boolean) ? 1 : Math.max(1, Math.ceil(Math.max(...buckets.map((b) => textWidth(b.label) + 12)) / band));
+  const top = marker ? 30 : 18, bottom = HEIGHT - 36;
+  const y = linear(0, yTicks[yTicks.length - 1], bottom, top);
+
+  let markerX: number | null = null;
+  if (marker) {
+    // Open-ended first and last buckets have no width to place the marker in, so it sits at their middle.
+    const i = buckets.findIndex((b) => (b.from === null || marker.value >= b.from) && (b.to === null || marker.value < b.to));
+    const k = i < 0 && n && buckets[n - 1].to === marker.value ? n - 1 : i;
+    if (k >= 0) {
+      const { from, to } = buckets[k];
+      markerX = left + band * (k + (from !== null && to !== null && to > from ? (marker.value - from) / (to - from) : 0.5));
+    }
+  }
+  return (
+    <ChartFrame label={ariaLabel} height={HEIGHT} empty={total === 0} className={className}
+      table={{ columns: ["Range", unit.charAt(0).toUpperCase() + unit.slice(1)], rows: [...buckets.map((b) => [b.label, b.count]), ...(marker ? [[marker.label, "marked on chart"]] : [])] }}>
+      <div ref={ref} style={{ height: HEIGHT }}>
+        {width > 0 && (
+          <PlotArea label={ariaLabel} height={HEIGHT} count={n} active={current} setActive={setActive} text={(i) => `${buckets[i].label}: ${plural(buckets[i].count, unit)}`}
+            pick={(px) => Math.min(n - 1, Math.max(0, Math.floor((px - left) / band)))}>
+            <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
+              {yTicks.map((t) => <g key={t}><line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t ? "var(--chart-grid)" : "var(--line-strong)"} /><text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{t}</text></g>)}
+              {buckets.map((b, i) => {
+                const cx0 = left + band * (i + 0.5);
+                const text = every === 1 ? lines[i] : i % every === 0 ? [b.label] : null;
+                return (
+                  <g key={b.label}>
+                    {b.count > 0 && <path d={column(cx0 - barWidth / 2, y(b.count), barWidth, bottom - y(b.count))} fill="var(--accent)" opacity={current === null || current === i ? 1 : 0.5} />}
+                    {b.count > 0 && n <= 12 && <text x={cx0} y={y(b.count) - 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="var(--ink)" className="font-num">{b.count}</text>}
+                    {text?.map((line, k) => <text key={k} {...AXIS_TEXT} x={every > 1 && i === 0 ? left : cx0} y={bottom + 16 + k * 14} textAnchor={every > 1 && i === 0 ? "start" : "middle"}>{line}</text>)}
+                  </g>
+                );
+              })}
+              {marker && markerX !== null && (
+                <g>
+                  <line x1={markerX} x2={markerX} y1={18} y2={bottom} stroke="var(--ink-2)" strokeWidth="1.5" strokeDasharray="6 4" />
+                  <text x={Math.min(right, Math.max(left, markerX))} y={12} fontSize="12" fontWeight="600" fill="var(--ink-2)" textAnchor={markerX > (left + right) / 2 ? "end" : "start"}>{marker.label}</text>
+                </g>
+              )}
+            </svg>
+            {current !== null && <Tip x={left + band * (current + 0.5)} y={top} width={width} title={buckets[current].label} rows={[{ label: plural(buckets[current].count, unit).replace(/^\d+ /, ""), value: String(buckets[current].count) }]} />}
+          </PlotArea>
+        )}
+      </div>
+    </ChartFrame>
+  );
+}
+
+const asDate = (x: string) => (/^\d{4}-\d{2}-\d{2}/.test(x) ? dateShort(x) : x);
+
+export function StackedColumns({ data, series, ariaLabel, className }: { data: { x: string; values: Record<string, number> }[]; series: { key: string; label: string }[]; ariaLabel: string; className?: string }) {
+  const [ref, width] = useWidth();
+  const [active, setActive] = useState<number | null>(null);
+  const n = data.length;
+  const value = (i: number, key: string) => Math.max(0, data[i].values[key] ?? 0);
+  const sums = data.map((_, i) => series.reduce((t, s) => t + value(i, s.key), 0));
+  const current = active === null || active >= n ? null : active;
+  const whole = data.every((d) => series.every((s) => Number.isInteger(d.values[s.key] ?? 0)));
+  const yTicks = ticks(0, Math.max(whole ? 1 : 0, ...sums), 4, whole);
+  const fmt = (v: number) => v.toLocaleString("en-US");
+  const left = Math.max(...yTicks.map((t) => textWidth(fmt(t)))) + 12, right = Math.max(left + 1, width - 6);
+  const band = (right - left) / Math.max(1, n);
+  const barWidth = Math.max(1, Math.min(24, band > 6 ? band - 2 : band));
+  const top = 10, bottom = HEIGHT - 26;
+  const y = linear(0, yTicks[yTicks.length - 1], bottom, top);
+  const mid = (i: number) => left + band * (i + 0.5);
+  const xLabels = data.map((d) => asDate(d.x));
+  const xTicks = axisPicks(xLabels, right - left);
+  return (
+    <ChartFrame label={ariaLabel} height={HEIGHT} empty={!sums.some((s) => s > 0)} className={className}
+      legend={series.length > 1 ? series.map((s, i) => ({ label: s.label, color: slot(i) })) : undefined}
+      table={{ columns: ["Date", ...series.map((s) => s.label)], rows: data.map((d, i) => [asDate(d.x), ...series.map((s) => fmt(value(i, s.key)))]).reverse() }}>
+      <div ref={ref} style={{ height: HEIGHT }}>
+        {width > 0 && (
+          <PlotArea label={ariaLabel} height={HEIGHT} count={n} active={current} setActive={setActive} text={(i) => `${asDate(data[i].x)}: ${series.map((s) => `${s.label} ${fmt(value(i, s.key))}`).join(", ")}`}
+            pick={(px) => Math.min(n - 1, Math.max(0, Math.floor((px - left) / band)))}>
+            <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
+              {yTicks.map((t) => <g key={t}><line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t ? "var(--chart-grid)" : "var(--line-strong)"} /><text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{fmt(t)}</text></g>)}
+              {data.map((d, i) => {
+                const shown = series.map((s, k) => ({ k, v: value(i, s.key) })).filter((s) => s.v > 0);
+                return (
+                  <g key={d.x} opacity={current === null || current === i ? 1 : 0.5}>
+                    {shown.map((s, j) => {
+                      const under = shown.slice(0, j).reduce((t, o) => t + o.v, 0);
+                      const isTop = j === shown.length - 1;
+                      const y1 = y(under + s.v) + (isTop ? 0 : 2);
+                      const h = Math.max(1, y(under) - y1);
+                      return <path key={s.k} d={column(mid(i) - barWidth / 2, y1, barWidth, h, isTop ? 4 : 0)} fill={slot(s.k)} />;
+                    })}
+                  </g>
+                );
+              })}
+              {xTicks.map((i) => <text key={i} {...AXIS_TEXT} x={n === 1 ? mid(i) : i === 0 ? left : i === n - 1 ? right : mid(i)} y={HEIGHT - 6} textAnchor={anchorFor(i, n)}>{xLabels[i]}</text>)}
+            </svg>
+            {current !== null && <Tip x={mid(current)} y={top} width={width} title={asDate(data[current].x)} rows={series.map((s, i) => ({ label: s.label, value: fmt(value(current, s.key)), color: slot(i), kind: "box" as const }))} />}
+          </PlotArea>
+        )}
+      </div>
+    </ChartFrame>
+  );
+}

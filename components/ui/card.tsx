@@ -1,0 +1,53 @@
+import type { ReactNode } from "react";
+import { cx } from "./cx";
+import { money, pct } from "@/lib/format";
+
+export function Card({ title, description, actions, padded = true, children, className }: { title?: string; description?: string; actions?: ReactNode; padded?: boolean; children?: ReactNode; className?: string }) {
+  return (
+    <section className={cx("min-w-0 rounded-card bg-surface text-ink [border:var(--card-border)]", className)}>
+      {(title || actions) && (
+        <header className="mx-card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 [border-bottom:var(--card-head)]">
+          <div className="min-w-0">
+            {title && <h2 className="font-display text-lg leading-tight font-bold">{title}</h2>}
+            {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </header>
+      )}
+      <div className={padded ? "p-card" : undefined}>{children}</div>
+    </section>
+  );
+}
+
+export function Delta({ value, format = "percent", size = "md", className }: { value: number; format?: "percent" | "cents"; size?: "sm" | "md"; className?: string }) {
+  const raw = format === "percent" ? pct(value) : money(value);
+  const flat = !Number.isFinite(value) || !/[1-9]/.test(raw);
+  const up = value > 0;
+  const text = format === "cents" && up && !flat ? `+${raw}` : raw;
+  return (
+    <span className={cx("inline-flex items-center gap-1 font-num font-semibold whitespace-nowrap", size === "sm" ? "text-sm" : "text-base", flat ? "text-ink-2" : up ? "text-gain" : "text-loss", className)}>
+      <svg viewBox="0 0 10 10" className="size-[.65em] shrink-0" aria-hidden="true" fill="currentColor">
+        <path d={flat ? "M1 4h8v2H1z" : up ? "M5 .5 10 9.5H0z" : "M5 9.5 0 .5h10z"} />
+      </svg>
+      {!flat && <span className="sr-only">{up ? "Up " : "Down "}</span>}
+      {text}
+    </span>
+  );
+}
+
+export function Stat({ label, value, delta, deltaLabel, hint, size = "md", className }: { label: string; value: ReactNode; delta?: number; deltaLabel?: string; hint?: string; size?: "md" | "hero"; className?: string }) {
+  const hero = size === "hero";
+  return (
+    <div className={cx("min-w-0", className)}>
+      <p className={cx("font-medium text-ink-2", !hero && "text-sm")}>{label}</p>
+      <div className={cx("font-num font-bold text-ink [overflow-wrap:anywhere]", hero ? "mt-1 text-5xl leading-none tracking-tight sm:text-6xl" : "text-2xl leading-tight")}>{value}</div>
+      {(delta !== undefined || deltaLabel) && (
+        <p className={cx("flex flex-wrap items-baseline gap-x-2", hero ? "mt-2" : "mt-0.5")}>
+          {delta !== undefined && <Delta value={delta} size={hero ? "md" : "sm"} />}
+          {deltaLabel && <span className="text-sm text-ink-3">{deltaLabel}</span>}
+        </p>
+      )}
+      {hint && <p className="mt-1 text-sm text-ink-3">{hint}</p>}
+    </div>
+  );
+}
