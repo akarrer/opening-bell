@@ -1,3 +1,4 @@
+import { familiar, isFamiliar } from "./familiar";
 import type { AssetClass, AssetDetail, Movers, Quote, Range, SearchResult } from "@/lib/types";
 import type { Db } from "../db";
 import { DAY, dayIn, iso, marketDay, MARKET_TZ, MINUTE } from "../dates";
@@ -309,12 +310,25 @@ export class MarketService {
   }
 
   async search(query: string): Promise<SearchResult[]> {
-    const rows = await this.searchRaw(query);
-    return rows.flatMap((r) => {
+    const [known, rows] = await Promise.all([
+      Promise.all(familiar(query).map(async ({ symbol, note }) => {
+        const a = await this.asset(symbol).catch(() => null);
+        return a ? { symbol, name: a.name, assetClass: a.assetClass, exchange: a.exchange, sector: a.sector, ...(note ? { note } : {}) } : null;
+      })).then((list) => list.filter((r) => r !== null)),
+      this.searchRaw(query).catch((e: unknown) => e as Error),
+    ]);
+    if (rows instanceof Error) {
+      if (known.length) return known;
+      throw rows;
+    }
+    const listed: SearchResult[] = rows.flatMap((r) => {
       const assetClass = assetClassOf(r.type);
-      return assetClass && isSymbol(r.symbol)
-        ? [{ symbol: r.symbol, name: r.name, assetClass, exchange: r.exchange, sector: r.sector }] : [];
+      if (!assetClass || !isSymbol(r.symbol) || known.some((k) => k.symbol === r.symbol)) return [];
+      const lookalike = assetClass === "crypto" && !isFamiliar(r.symbol);
+      return [{ symbol: r.symbol, name: r.name, assetClass, exchange: r.exchange, sector: r.sector, ...(lookalike ? { note: "A coin, not a company" } : {}) }];
     });
+    // Anyone can name a coin after a brand, so little-known coins go last.
+    return [...known, ...listed.filter((r) => !r.note), ...listed.filter((r) => r.note)];
   }
 
   /** Quotes in the order asked for. Unknown symbols are left out. */

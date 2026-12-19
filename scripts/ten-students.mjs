@@ -1,0 +1,188 @@
+// Ten made-up students use the real app at the same time, each in their own browser with their own
+// device and habits. They join a throwaway class that is deleted at the end.
+// Usage: node scripts/ten-students.mjs [http://localhost:3010] [folder for screenshots]
+// These are scripts, not children. They find broken steps and dead ends. They can't tell you what's confusing.
+import { randomBytes } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { chromium } from "playwright-core";
+
+const base = process.argv[2] ?? "http://localhost:3010";
+if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("Local servers only.");
+const shots = process.argv[3] ?? ".data/ten-students";
+mkdirSync(shots, { recursive: true });
+
+async function call(cookie, method, path, body) {
+  const res = await fetch(`${base}/api${path}`, { method, headers: { Origin: base, cookie, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body && JSON.stringify(body) });
+  if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`);
+  const set = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  return { cookie: set || cookie, data: res.status === 204 ? null : await res.json() };
+}
+const password = randomBytes(12).toString("base64url");
+const teacher = (await call("", "POST", "/auth/teacher/signup", { name: "Test Teacher", email: `ten-${randomBytes(4).toString("hex")}@example.test`, password })).cookie;
+const section = (await call(teacher, "POST", "/teacher/sections", { name: "Ten Student Test" })).data;
+
+const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch({ channel: "msedge" }));
+const chromebook = { viewport: { width: 1366, height: 768 } };
+const phone = { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const PIN = "482615";
+const problems = [], passed = [];
+
+async function student(id, name, options, run) {
+  const context = await browser.newContext({ timezoneId: "America/Denver", ...options });
+  const page = await context.newPage();
+  page.setDefaultTimeout(25_000);
+  let at = "start", n = 0;
+  const fail = (what) => problems.push(`${id} (${at}): ${what}`);
+  page.on("pageerror", (e) => fail(`page error: ${e.message.slice(0, 160)}`));
+  page.on("response", (r) => { if (r.status() >= 500) fail(`server error ${r.status()} ${new URL(r.url()).pathname}`); });
+  /** Checks that hold on every screen, then a picture. */
+  const look = async (label) => {
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .animate-pulse.bg-sunken') && !document.body.innerText.includes("Loading your account"), null, { timeout: 15_000 }).catch(() => fail(`${label}: still loading after 15 seconds`));
+    const bad = await page.evaluate(() => {
+      const out = [], w = document.documentElement;
+      if (w.scrollWidth > w.clientWidth + 1) out.push(`page scrolls sideways (${w.scrollWidth} > ${w.clientWidth})`);
+      const hit = new Set();
+      for (const el of document.querySelectorAll("main button, main a, nav a, header button")) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2 || el.closest("p, dt, span.relative")) continue;
+        if (r.height < 40 || r.width < 40) hit.add(`"${(el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+      for (const el of document.querySelectorAll("main fieldset label")) { const r = el.getBoundingClientRect(); if (r.height && r.height < 40) hit.add(`choice "${el.textContent.trim()}" ${Math.round(r.height)} tall`); }
+      if (hit.size) out.push(`hard to tap: ${[...hit].slice(0, 8).join(", ")}`);
+      for (const svg of document.querySelectorAll("svg.lucide-clock, svg[aria-label*='clock']")) if (svg) out.push("shows an analog clock");
+      return out;
+    });
+    bad.forEach((b) => fail(`${label}: ${b}`));
+    await page.screenshot({ path: join(shots, `${id}-${++n}-${label}.png`), fullPage: true });
+  };
+  const tools = {
+    page, context, look, fail,
+    step: (s) => { at = s; },
+    expect: async (text, why) => { try { await page.getByText(text).first().waitFor({ timeout: 12_000 }); return true; } catch { fail(why ?? `never saw ${text}`); return false; } },
+    join: async () => {
+      await page.goto(`${base}/join?code=${section.joinCode}`, { waitUntil: "networkidle" });
+      await page.getByLabel("Your name").fill(name);
+      await page.getByLabel("Make a 6-digit PIN").fill(PIN);
+      await page.getByLabel("Type your PIN again").fill(PIN);
+      await page.getByRole("button", { name: "Join class" }).click();
+      await page.getByText("You're in").waitFor();
+    },
+    open: async (symbol) => { await page.goto(`${base}/trade/${symbol}`); await page.locator("#ticket input[inputmode=decimal]").waitFor(); },
+    amount: () => page.locator("#ticket input[inputmode=decimal]"),
+    review: () => page.getByRole("button", { name: /^Next/ }).click(),
+    // The review buttons ignore the first half second, so wait like a person would.
+    confirm: async () => { await page.waitForTimeout(700); await page.locator("#ticket").getByRole("button", { name: /^(Buy|Sell) / }).click(); },
+  };
+  const started = Date.now();
+  try { await run(tools); } catch (e) { fail(`got stuck: ${e.message.split("\n")[0]}`); await page.screenshot({ path: join(shots, `${id}-stuck.png`) }).catch(() => {}); }
+  passed.push(`${id} finished in ${Math.round((Date.now() - started) / 1000)}s`);
+  await context.close();
+}
+
+const everyone = [
+  // 1. Clicks everything twice.
+  student("01-double-clicker", "Ana Uno", chromebook, async (s) => {
+    s.step("landing"); await s.page.goto(base, { waitUntil: "networkidle" }); await s.look("landing");
+    await s.page.keyboard.press("Tab");
+    await s.page.getByLabel(/class code/i).first().click(); await s.page.keyboard.type(section.joinCode.toLowerCase());
+    await s.page.getByRole("button", { name: "Join class" }).dblclick();
+    s.step("join"); await s.page.waitForURL(/join/); await s.join(); await s.look("welcome");
+    s.step("buy twice"); await s.open("BTC-USD"); await s.page.getByRole("button", { name: "$500", exact: true }).dblclick();
+    await s.page.getByRole("button", { name: /^Next/ }).dblclick();
+    await s.page.waitForTimeout(700);
+    const buy = s.page.locator("#ticket").getByRole("button", { name: /^Buy / }); if (await buy.isVisible()) await buy.dblclick({ timeout: 5000 }).catch(() => {}); else s.fail("the second click of a double-click skipped or left the review");
+    await s.expect(/^Bought/); await s.look("bought");
+    await s.page.goto(`${base}/activity`); await s.look("activity");
+    const count = await s.page.getByText(/^Bought/).count(); if (count !== 1) s.fail(`double-clicking made ${count} orders`);
+  }),
+  // 2. Doesn't read. Presses the biggest button on each screen.
+  student("02-skips-reading", "Beto Dos", chromebook, async (s) => {
+    s.step("join"); await s.join(); await s.page.getByRole("link", { name: /first investment/ }).click(); await s.page.waitForURL(/trade/);
+    s.step("trade page"); await s.look("trade");
+    await s.page.getByRole("button", { name: "Nike" }).click(); await s.page.getByRole("option").first().click(); await s.page.waitForURL(/trade\/.+/);
+    s.step("order form"); await s.amount().waitFor(); await s.look("asset");
+    await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.page.waitForTimeout(200);
+    const box = await s.page.getByRole("button", { name: /^Next/ }).boundingBox();
+    if (!box || box.y + box.height > 650) s.fail(`the button to go on ends at ${Math.round((box?.y ?? 0) + (box?.height ?? 0))}, below the 650 a Chromebook shows under its tabs`);
+    await s.amount().fill(""); await s.review(); await s.expect("Enter an amount"); await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.review(); await s.look("review"); await s.confirm();
+    await s.expect(/Order placed|^Bought/); await s.expect(/You have \$9,900\.00 to spend/, "cash after ordering is wrong or never updates"); await s.look("placed");
+  }),
+  // 3. On a phone.
+  student("03-phone", "Cami Tres", phone, async (s) => {
+    s.step("landing"); await s.page.goto(base, { waitUntil: "networkidle" }); await s.look("landing");
+    s.step("join"); await s.join(); await s.look("welcome");
+    s.step("buy"); await s.open("ETH-USD"); await s.look("asset"); await s.page.getByRole("button", { name: "$50", exact: true }).tap(); await s.review(); await s.look("review"); await s.confirm(); await s.expect(/^Bought/);
+    s.step("home"); await s.page.goto(`${base}/home`); await s.look("home"); await s.page.goto(`${base}/ranks`); await s.look("ranks"); await s.page.goto(`${base}/trade`); await s.look("trade");
+  }),
+  // 4. Keyboard only.
+  student("04-keyboard", "Dara Cuatro", chromebook, async (s) => {
+    s.step("join"); await s.join(); await s.page.goto(`${base}/trade`, { waitUntil: "networkidle" });
+    const focused = () => s.page.evaluate(() => { const e = document.activeElement; return `${e?.tagName} ${e?.getAttribute("aria-label") ?? e?.textContent?.trim().slice(0, 30) ?? ""}`; });
+    const tabTo = async (pattern, max) => { for (let i = 0; i < max; i++) { await s.page.keyboard.press("Tab"); if (pattern.test(await focused())) return true; } s.fail(`couldn't reach ${pattern} in ${max} tabs`); return false; };
+    s.step("search by keyboard"); await tabTo(/^INPUT/, 20); await s.page.keyboard.type("bitcoin"); await s.page.getByRole("option").first().waitFor(); await s.page.waitForTimeout(600);
+    await s.page.keyboard.press("ArrowDown"); await s.page.keyboard.press("Enter"); await s.page.waitForURL(/trade\/.+/); await s.amount().waitFor();
+    s.step("order by keyboard"); await tabTo(/^BUTTON \$100$/, 45); await s.page.keyboard.press("Enter"); await tabTo(/Next: check/, 10); await s.page.keyboard.press("Enter");
+    await s.page.getByRole("heading", { name: "Check your order" }).waitFor(); await tabTo(/Buy /, 8); await s.page.waitForTimeout(600); await s.page.keyboard.press("Enter"); await s.expect(/^Bought/); await s.look("bought");
+  }),
+  // 5. Browser in Spanish, name with accents, looks up brands as friends say them.
+  student("05-spanish-browser", "José Ángel Núñez", { ...chromebook, locale: "es-US" }, async (s) => {
+    s.step("join"); await s.join(); await s.page.goto(`${base}/trade`, { waitUntil: "networkidle" });
+    for (const [q, want] of [["mcdonalds", "MCD"], ["coca cola", "KO"], ["jordan", "NKE"], ["instagram", "META"], ["youtube", "GOOGL"], ["playstation", "SONY"], ["hot cheetos", "PEP"]]) {
+      s.step(`search "${q}"`); await s.page.getByRole("combobox").fill(q); await s.page.waitForTimeout(1800);
+      const first = await s.page.getByRole("option").first().textContent().catch(() => null).then((t) => t?.trim()); passed.push(`   search ${q} -> ${(first ?? "NOTHING").slice(0, 60)}`);
+      if (!first?.startsWith(want)) s.fail(`first result isn't ${want}`);
+    }
+    s.step("sign in again without accents"); await s.context.clearCookies(); await s.page.goto(`${base}/join?code=${section.joinCode}`, { waitUntil: "networkidle" });
+    await s.page.getByText("I've been here before").click(); await s.page.getByLabel("Your name").fill("jose angel nunez"); await s.page.getByLabel("Your 6-digit PIN").fill(PIN);
+    await s.page.getByRole("button", { name: "Sign in", exact: true }).click(); await s.page.waitForURL(/home/, { timeout: 8000 }).catch(async () => { s.fail("can't sign in without typing accents"); await s.look("accent-login"); });
+  }),
+  // 6. Low vision: 200% zoom, high contrast.
+  student("06-zoomed-in", "Eli Seis", { viewport: { width: 683, height: 384 }, deviceScaleFactor: 2, contrast: "more" }, async (s) => {
+    s.step("join"); await s.join(); await s.page.goto(`${base}/home`); await s.look("first-home");
+    s.step("contrast theme"); await s.page.getByRole("button", { name: /account and colors/ }).click(); await s.page.getByRole("radio", { name: /High contrast/ }).check({ force: true }); await s.page.waitForTimeout(800); await s.look("colors"); await s.page.keyboard.press("Escape");
+    s.step("buy"); await s.open("BTC-USD"); await s.look("asset"); await s.page.getByRole("button", { name: "$1,000" }).click(); await s.review(); await s.confirm(); await s.expect(/^Bought/); await s.page.goto(`${base}/home`); await s.look("home");
+  }),
+  // 7. Spells things wrong.
+  student("07-misspells", "Finn Siete", chromebook, async (s) => {
+    s.step("join"); await s.join(); await s.page.goto(`${base}/trade`, { waitUntil: "networkidle" });
+    for (const [q, want] of [["appel", "AAPL"], ["nkie", "NKE"], ["tesler", "TSLA"], ["amazn", "AMZN"], ["robolox", "RBLX"], ["bitcon", "BTC"], ["mcdonals", "MCD"], ["dinsey", "DIS"]]) {
+      s.step(`search "${q}"`); await s.page.getByRole("combobox").fill(q); await s.page.waitForTimeout(1800);
+      const n = await s.page.getByRole("option").count(); const first = n ? (await s.page.getByRole("option").first().textContent()).trim() : "NOTHING"; passed.push(`   search ${q} -> ${first.slice(0, 60)}`);
+      if (!first.startsWith(want)) s.fail(`first result isn't ${want}`);
+    }
+    await s.look("search");
+  }),
+  // 8. Forgets things: wrong PIN, joins again instead of signing in, mixes up the name.
+  student("08-forgets", "Gabe Ocho", chromebook, async (s) => {
+    s.step("join"); await s.join(); await s.context.clearCookies();
+    s.step("joins a second time"); await s.page.goto(`${base}/join?code=${section.joinCode}`, { waitUntil: "networkidle" });
+    await s.page.getByLabel("Your name").fill("gabe ocho"); await s.page.getByLabel("Make a 6-digit PIN").fill(PIN); await s.page.getByLabel("Type your PIN again").fill(PIN); await s.page.getByRole("button", { name: "Join class" }).click(); await s.page.waitForTimeout(1500); await s.look("joined-twice"); await s.page.getByRole("button", { name: /Sign me in/ }).click(); await s.page.getByLabel("Your 6-digit PIN").waitFor();
+    s.step("wrong PIN"); await s.page.getByLabel("Your name").fill("Gabe Ocho"); await s.page.getByLabel("Your 6-digit PIN").fill("111222"); await s.page.getByRole("button", { name: "Sign in", exact: true }).click(); await s.page.waitForTimeout(1500); await s.look("wrong-pin");
+    await s.page.getByLabel("Your 6-digit PIN").fill(PIN); await s.page.getByRole("button", { name: "Sign in", exact: true }).click(); await s.page.waitForURL(/home/);
+  }),
+  // 9. Wants to bet everything, types amounts every which way, then sells.
+  student("09-all-in", "Hugo Nueve", chromebook, async (s) => {
+    s.step("join"); await s.join(); await s.open("BTC-USD");
+    for (const [typed, shouldWork] of [["$1,000", true], ["20000", false], ["1 000", true], ["all", false], ["-5", false], ["0", false]]) {
+      s.step(`types "${typed}"`); await s.amount().fill(typed); await s.review(); await s.page.waitForTimeout(250);
+      const ok = await s.page.getByRole("heading", { name: "Check your order" }).isVisible(); if (ok !== shouldWork) s.fail(ok ? "went on to review" : "was refused");
+      if (ok) { await s.page.waitForTimeout(700); await s.page.getByRole("button", { name: "Change order" }).click(); await s.page.waitForTimeout(300); if (!(await s.amount().isVisible())) s.fail("Change order left the form"); } else if (typed === "20000") await s.look("too-much");
+    }
+    s.step("everything in one coin"); await s.amount().fill("9999"); await s.look("heavy"); await s.review(); await s.confirm(); await s.expect(/^Bought/);
+    s.step("sell half"); await s.page.getByRole("button", { name: "Make another trade" }).click(); await s.page.locator("#ticket").getByText("Sell", { exact: true }).click(); await s.page.getByRole("button", { name: "Half" }).click(); await s.look("sell"); await s.review(); await s.confirm(); await s.expect(/^Sold/); await s.look("sold");
+  }),
+  // 10. Wanders: Back, reload in the middle, then hands a shared Chromebook to someone else.
+  student("10-shared-chromebook", "Iris Diez", chromebook, async (s) => {
+    s.step("join"); await s.join(); await s.open("SPY"); await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.review();
+    s.step("Back from review"); await s.page.goBack(); await s.page.waitForTimeout(800); if (!/trade\/SPY/.test(s.page.url()) || !(await s.amount().isVisible())) s.fail("Back from the review left the order form"); await s.look("after-back");
+    s.step("order"); await s.open("SPY"); await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.review(); await s.confirm(); await s.expect(/Order placed|^Bought/); await s.look("placed");
+    s.step("home with a waiting order"); await s.page.goto(`${base}/home`); await s.look("home");
+    s.step("sign out"); await s.page.getByRole("button", { name: /account and colors/ }).click(); await s.page.getByRole("button", { name: /sign out/i }).click(); await s.page.waitForURL((u) => !/home/.test(u.pathname));
+    await s.page.goBack().catch(() => {}); await s.page.waitForTimeout(2500); const text = await s.page.locator("body").innerText(); if (/Iris|\$9,/.test(text)) s.fail("the next person can see Iris's account with the Back button"); await s.look("next-person");
+  }),
+];
+await Promise.all(everyone);
+await browser.close();
+await call(teacher, "POST", "/teacher/delete-account", { password });
+console.log(passed.join("\n")); console.log(problems.length ? `\n${problems.length} problems\n${problems.join("\n")}` : "\nNo problems found"); process.exit(problems.length ? 1 : 0);

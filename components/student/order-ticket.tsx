@@ -9,8 +9,9 @@ import { money, price, qty, share } from "@/lib/format";
 import { toApiError, useSession, useStudentSession } from "@/lib/hooks/session";
 import { usePortfolio } from "@/lib/hooks/student";
 import { useAnnounce } from "@/components/shared/shell";
-import { orderTitle, pendingWhen, shares as sharesText } from "@/components/shared/portfolio-parts";
-import { ASSET_PLURAL, shortName } from "@/components/shared/text";
+import { orderTitle, pendingWhen, shares, unit } from "@/components/shared/portfolio-parts";
+import { ASSET_PLURAL, isUsListing, shortName } from "@/components/shared/text";
+import { clockTime, dayWord, marketStatus } from "@/lib/market-hours";
 import { estimateOrder, floorShares, newClientId, sharesToSell, type AmountMode } from "./order-math";
 
 const REASON_MAX = 500;
@@ -23,7 +24,10 @@ type Step = "edit" | "review" | "done";
 function whenItFills(quote: Quote): string {
   if (quote.assetClass === "fund") return "This fund has one price a day. Your order fills at its next daily price.";
   if (quote.marketOpen) return "The market is open. Your order fills right away.";
-  return "The market is closed. Your order fills when it next opens, at the opening price.";
+  if (!isUsListing(quote.symbol)) return "Its market is closed. Your order fills when it next opens, at the opening price.";
+  const now = Date.now(), { open, opens } = marketStatus(now);
+  if (open) return "Your order fills at the next price we get.";
+  return `The market is closed. Your order fills ${dayWord(opens, now)} at ${clockTime(opens)}, at the opening price.`;
 }
 
 export function OrderTicket({ quote }: { quote: Quote }) {
@@ -41,20 +45,39 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   const [text, setText] = useState("");
   const [sellAll, setSellAll] = useState(false);
   const [reason, setReason] = useState("");
-  /** "Review order" was pressed, so it's time to point out what's missing. */
+  /** The "Next" button was pressed, so it's time to point out what's missing. */
   const [checked, setChecked] = useState(false);
   const [step, setStep] = useState<Step>("edit");
   const [clientId, setClientId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; unsure: boolean } | null>(null);
   const [result, setResult] = useState<Order | null>(null);
+  /** When the cash on screen was loaded, as of the last order. Until it reloads, it doesn't count that order. */
+  const [orderedAt, setOrderedAt] = useState(0);
+  /** The review step has its own history entry, so Back returns to the form and not to the last page. */
+  const historyEntry = useRef(false);
+  /** When "Next" was pressed. The second half of a double-click must not land on a button in the review step. */
+  const nextPressedAt = useRef(0);
+  const onPurpose = (e: { timeStamp: number }) => e.timeStamp - nextPressedAt.current > 500;
 
   useEffect(() => {
     if (stepped.current) headingRef.current?.focus();
   }, [step]);
+  useEffect(() => {
+    const onBack = () => {
+      if (!historyEntry.current) return;
+      historyEntry.current = false;
+      setStep((s) => (s === "review" ? "edit" : s));
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
+  const leaveReview = () => { if (historyEntry.current) window.history.back(); };
   const goTo = (next: Step) => { stepped.current = true; setStep(next); };
 
   const name = shortName(quote);
+  const units = unit(quote.assetClass, 2);
+  const sharesText = (n: number) => shares(n, quote.assetClass);
   const account = portfolio.data;
   if (!account) {
     return (
@@ -83,11 +106,11 @@ export function OrderTicket({ quote }: { quote: Quote }) {
         </h2>
         <div className="mt-2 grid gap-1 text-ink-2">
           {result.status === "filled" && result.totalCents !== null && result.price !== null && (
-            <p>{result.side === "buy" ? "You paid" : "You got"} <b className="font-num font-semibold text-ink">{money(result.totalCents)}</b>, at {price(result.price)} a share.</p>
+            <p>{result.side === "buy" ? "You paid" : "You got"} <b className="font-num font-semibold text-ink">{money(result.totalCents)}</b>, at {price(result.price)} a {unit(quote.assetClass)}.</p>
           )}
           {result.status === "pending" && <p>{orderTitle(result)}. {pendingWhen(result)}. You can cancel it in Activity before then.</p>}
           {result.statusNote && result.status !== "pending" && <p>{result.statusNote}</p>}
-          <p>You have <b className="font-num font-semibold text-ink">{money(account.buyingPowerCents)}</b> to spend.</p>
+          {portfolio.updatedAt > orderedAt && <p>You have <b className="font-num font-semibold text-ink">{money(account.buyingPowerCents)}</b> to spend.</p>}
         </div>
         <div className="mt-6 grid gap-2">
           <LinkButton href="/home">See my account</LinkButton>
@@ -122,7 +145,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   const estimate = estimateOrder({ side: activeSide, mode, text, sellAll, quote, portfolio: account, available });
   const amountProblem = (() => {
     if (!estimate) {
-      if (text.trim()) return mode === "dollars" ? "Enter dollars and cents, like 25.50." : "Enter a number of shares, like 2 or 0.5.";
+      if (text.trim()) return mode === "dollars" ? "Enter dollars and cents, like 25.50." : `Enter a number of ${units}, like 2 or 0.5.`;
       return checked ? "Enter an amount." : undefined;
     }
     if (estimate.problem === "cash") return `That's ${money(estimate.cents)}, but you have ${money(account.buyingPowerCents)} to spend. Enter a smaller amount.`;
@@ -131,7 +154,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   })();
   const reasonMissing = section.requireReason && !reason.trim();
   const reasonError = checked && reasonMissing;
-  const aboutShares = estimate ? sharesText(Number(estimate.shares.toPrecision(6))) : "0 shares";
+  const aboutShares = estimate ? sharesText(Number(estimate.shares.toPrecision(6))) : `0 ${units}`;
   const action = sellAll
     ? `Sell all your ${name}`
     : `${buying ? "Buy" : "Sell"} ${mode === "dollars" ? money(estimate?.cents ?? 0) : aboutShares} of ${name}`;
@@ -155,6 +178,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
     // One id per attempt. Retrying the same order reuses it, so it can't fill twice.
     setClientId(newClientId());
     setError(null);
+    if (!historyEntry.current) { window.history.pushState(null, "", window.location.href); historyEntry.current = true; }
     goTo("review");
   };
 
@@ -169,8 +193,10 @@ export function OrderTicket({ quote }: { quote: Quote }) {
     if (reason.trim()) request.reason = reason.trim();
     try {
       const order = await api.placeOrder(request);
+      setOrderedAt(portfolio.updatedAt);
       setResult(order);
       goTo("done");
+      leaveReview();
       announce(order.status === "filled" ? `${orderTitle(order)}.` : order.status === "pending" ? `Order placed. ${pendingWhen(order)}.` : "Your order didn't go through.");
     } catch (e) {
       const err = toApiError(e);
@@ -196,7 +222,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
         </dl>
         <p className="mt-4 text-ink">{whenItFills(quote)}</p>
         <p className="mt-1 text-sm text-ink-2">
-          {mode === "dollars" && !sellAll ? "The number of shares may change a little if the price moves first." : "The total may change a little if the price moves first."}
+          {mode === "dollars" && !sellAll ? `The number of ${units} may change a little if the price moves first.` : "The total may change a little if the price moves first."}
         </p>
         {reason.trim() && (
           <p className="mt-4 break-words rounded-control bg-sunken px-3 py-2 text-sm text-ink"><span className="text-ink-2">Why: </span>{reason.trim()}</p>
@@ -210,10 +236,10 @@ export function OrderTicket({ quote }: { quote: Quote }) {
           </div>
         )}
         <div className="mt-6 grid gap-2">
-          <Button size="lg" loading={busy} disabled={blocked} onClick={submit}>{action}</Button>
+          <Button size="lg" loading={busy} disabled={blocked} onClick={(e) => { if (onPurpose(e)) void submit(); }}>{action}</Button>
           {error?.unsure
             ? <LinkButton variant="ghost" href="/activity">See if it&apos;s in Activity</LinkButton>
-            : <Button variant="ghost" disabled={busy} onClick={() => { setError(null); goTo("edit"); }}>Change order</Button>}
+            : <Button variant="ghost" disabled={busy} onClick={(e) => { if (!onPurpose(e)) return; setError(null); goTo("edit"); leaveReview(); }}>Change order</Button>}
         </div>
       </TicketFrame>
     );
@@ -221,8 +247,8 @@ export function OrderTicket({ quote }: { quote: Quote }) {
 
   return (
     <TicketFrame>
-      <h2 ref={headingRef} tabIndex={-1} className={`mb-4 ${HEADING}`}>Trade {name}</h2>
-      <form ref={form} className="grid gap-5" noValidate onSubmit={(e) => { e.preventDefault(); review(); }}>
+      <h2 ref={headingRef} tabIndex={-1} className={`mb-3 ${HEADING}`}>Trade {name}</h2>
+      <form ref={form} className="grid gap-3" noValidate onSubmit={(e) => { e.preventDefault(); nextPressedAt.current = e.timeStamp; review(); }}>
         {!allowed && <Alert tone="info">Your class can&apos;t buy {ASSET_PLURAL[quote.assetClass]} right now. You can sell what you own.</Alert>}
         {allowed && owns && (
           <Segmented<Side>
@@ -237,12 +263,12 @@ export function OrderTicket({ quote }: { quote: Quote }) {
             <div className="grid gap-3">
               <Segmented<AmountMode>
                 size="sm" label="Enter the amount in" value={mode} onChange={(m) => { setMode(m); clearAmount(); }}
-                options={[{ value: "dollars", label: "Dollars" }, { value: "shares", label: "Shares" }]}
+                options={[{ value: "dollars", label: "Dollars" }, { value: "shares", label: units === "coins" ? "Coins" : "Shares" }]}
               />
               <Input
-                label={`How ${mode === "dollars" ? "much" : "many shares"} do you want to ${activeSide}?`}
+                label={`How ${mode === "dollars" ? "much" : `many ${units}`} do you want to ${activeSide}?`}
                 inputMode="decimal" autoComplete="off" placeholder="0" maxLength={14} error={amountProblem}
-                prefix={mode === "dollars" ? "$" : undefined} suffix={mode === "shares" ? "shares" : undefined}
+                prefix={mode === "dollars" ? "$" : undefined} suffix={mode === "shares" ? units : undefined}
                 value={sellAll ? (mode === "dollars" ? (available * quote.price).toFixed(2) : qty(available)) : text}
                 onChange={(e) => pickAmount(e.target.value)}
               />
@@ -261,12 +287,11 @@ export function OrderTicket({ quote }: { quote: Quote }) {
               </div>
             </div>
 
-            <dl className="divide-y divide-line border-y border-line">
-              {mode === "dollars"
-                ? <Row label="About how many shares" value={aboutShares} />
-                : <Row label={buying ? "About what it costs" : "About what you get"} value={money(estimate?.cents ?? 0)} />}
-              <Row label="Cash to spend after" value={estimate?.problem === "cash" ? "Not enough" : money(estimate?.cashAfterCents ?? account.buyingPowerCents)} strong />
-            </dl>
+            <p className="rounded-control bg-sunken px-3 py-2 text-ink" aria-live="polite">
+              {estimate && (!estimate.problem || estimate.problem === "small")
+                ? <>{mode === "dollars" ? `About ${aboutShares}` : `About ${money(estimate.cents)}`}. <b className="font-num font-semibold">{money(estimate.cashAfterCents)}</b> left.</>
+                : <>You have <b className="font-num font-semibold">{money(account.buyingPowerCents)}</b> to spend.</>}
+            </p>
 
             {heavy && (
               <Alert tone="info">
@@ -279,7 +304,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
                 Why are you making this trade?{!section.requireReason && <span className="font-normal text-ink-2"> (optional)</span>}
               </label>
               <textarea
-                id={reasonId} rows={3} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)}
+                id={reasonId} rows={2} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)}
                 required={section.requireReason} aria-invalid={reasonError} aria-describedby={`${reasonId}-hint`}
                 className={`w-full rounded-control border bg-surface px-3 py-2 text-ink ${reasonError ? "border-loss" : "border-line-strong"}`}
               />
@@ -288,8 +313,8 @@ export function OrderTicket({ quote }: { quote: Quote }) {
               </p>
             </div>
 
+            <Button type="submit" size="lg">Next: check your order</Button>
             <p className="text-sm text-ink-2">{whenItFills(quote)}</p>
-            <Button type="submit" size="lg">Review order</Button>
           </>
         )}
       </form>

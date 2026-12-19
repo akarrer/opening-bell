@@ -26,7 +26,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
         <div className="min-h-dvh bg-canvas text-ink">
           <SkipLink />
           <Header />
-          <Main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 md:px-6 md:pb-12">
+          <Main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-4 md:px-6 md:pb-12">
             <PausedNotice />
             {children}
           </Main>

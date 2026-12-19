@@ -17,6 +17,8 @@ Or double-click `start-dev.cmd`, then open http://localhost:3010.
 | `npm run seed` | Fills an empty database with a made-up demo school. Stop the app first. Sign-in details go to `.data/demo-login.json`. |
 | `npm test` | Trading, privacy and analytics tests |
 | `npm run smoke` | Checks a running local app end to end with throwaway accounts |
+| `npm run ten-students` | Ten made-up students use a running local app in real browsers at once, each with their own habits. Needs Chrome or Edge |
+| `npm run check-names` | Checks that every well-known name in search still trades |
 | `npm run check-feed` | Checks that live prices still load |
 
 `.data/` holds the database **and the key that decrypts names**. Back both up together. Never share or commit them.

@@ -31,6 +31,7 @@ export function JoinForm() {
   const [showPin, setShowPin] = useState(false);
   const [check, setCheck] = useState<CodeCheck | null>(null);
   const [errors, setErrors] = useState<Partial<Record<Field | "form", string>>>({});
+  const [taken, setTaken] = useState(false);
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState<Extract<Session, { role: "student" }> | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -80,6 +81,7 @@ export function JoinForm() {
       else router.replace("/home");
     } catch (e) {
       const err = toApiError(e);
+      setTaken(err.code === "name_taken");
       const field = (["code", "name", "pin"] as Field[]).find((f) => f === err.field);
       fail({ [field ?? "form"]: err.message });
     }
@@ -139,11 +141,16 @@ export function JoinForm() {
           autoComplete="off" spellCheck={false} maxLength={60} error={errors.name}
           hint={mode === "new" ? "Use the name your teacher knows. Only you and your teacher can see it. Classmates see a nickname we make for you." : "Type it the same way you did when you joined."}
         />
+        {taken && errors.name && mode === "new" && (
+          <Button variant="secondary" onClick={() => { setMode("returning"); setErrors({}); setPin(""); setConfirm(""); form.current?.querySelector<HTMLInputElement>("#join-pin")?.focus(); }}>
+            That&apos;s me. Sign me in
+          </Button>
+        )}
         <Input
           id="join-pin" label={mode === "new" ? "Make a 6-digit PIN" : "Your 6-digit PIN"} value={pin}
           onChange={(e) => { setPin(cleanPin(e.target.value)); setErrors((x) => ({ ...x, pin: undefined })); }} error={errors.pin} {...pinProps}
           hint={mode === "new" ? "Pick one you'll remember. Don't use your birthday or lunch number." : "Forgot it? Your teacher can give you a new one."}
-          suffix={<button type="button" onClick={() => setShowPin((v) => !v)} className="min-h-9 px-1 font-medium text-accent" aria-pressed={showPin}>{showPin ? "Hide" : "Show"}<span className="sr-only"> PIN</span></button>}
+          suffix={<button type="button" onClick={() => setShowPin((v) => !v)} className="min-h-10 px-1 font-medium text-accent" aria-pressed={showPin}>{showPin ? "Hide" : "Show"}<span className="sr-only"> PIN</span></button>}
         />
         {mode === "new" && (
           <Input

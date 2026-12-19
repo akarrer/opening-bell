@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Clock, SlidersHorizontal } from "lucide-react";
+import { Hourglass, SlidersHorizontal } from "lucide-react";
 import { Alert, Button, Card, Delta, EmptyState, LinkButton, Skeleton, Stat } from "@/components/ui";
 import { useTheme } from "@/components/theme";
 import { api } from "@/lib/api";
@@ -14,6 +14,7 @@ import { useResource } from "@/lib/hooks/use-resource";
 import { usePortfolio } from "@/lib/hooks/student";
 import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
 import { PageHeader } from "@/components/shared/shell";
+import { MarketLine } from "@/components/shared/market-time";
 import { AllocationSummary, HistoryChart, HoldingsTable, OrderList, orderTitle, pendingWhen } from "@/components/shared/portfolio-parts";
 import { assetHref, plural } from "@/components/shared/text";
 import { AssetSearch } from "./asset-search";
@@ -61,7 +62,7 @@ function FirstTrade() {
         </ol>
       </section>
       <div className="mt-8 grid items-start gap-gap lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Card title="In the market today">
+        <Card title="In the market">
           <ResourceView resource={movers} what="today's market">{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
         </Card>
         <div className="px-1 text-ink-2">
@@ -85,7 +86,7 @@ function Dashboard({ portfolio }: { portfolio: Portfolio }) {
   return (
     <>
       <PageHeader
-        title="Your account"
+        title="Your account" description={<MarketLine crypto={section.allowedAssets.includes("crypto")} />}
         actions={<Button variant="secondary" icon={<SlidersHorizontal size={18} aria-hidden />} onClick={() => setEditing(true)}>Edit layout</Button>}
       />
       {portfolio.pricesStale && (
@@ -113,8 +114,8 @@ function PendingOrders({ portfolio }: { portfolio: Portfolio }) {
   return (
     <section aria-labelledby="waiting" className="mb-6 rounded-card bg-warn-soft px-card py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="waiting" className="flex items-center gap-2 font-semibold text-ink"><Clock size={18} aria-hidden className="text-warn" /> {plural(orders.length, "order")} waiting</h2>
-        <Link href="/activity?show=pending" className="font-medium text-ink underline">See or cancel</Link>
+        <h2 id="waiting" className="flex items-center gap-2 font-semibold text-ink"><Hourglass size={18} aria-hidden className="text-warn" /> {plural(orders.length, "order")} waiting</h2>
+        <Link href="/activity?show=pending" className="inline-flex min-h-11 items-center font-medium text-ink underline">See or cancel</Link>
       </div>
       <ul className="mt-2 grid gap-1 text-ink">
         {orders.slice(0, 3).map((o) => <li key={o.id}>{orderTitle(o)}. <span className="text-ink-2">{pendingWhen(o)}.</span></li>)}
@@ -199,7 +200,7 @@ function WatchlistWidget() {
 function LeaderboardWidget() {
   const ranks = useResource<LeaderboardRow[]>("leaderboard", api.leaderboard, { refreshMs: 60_000 });
   return (
-    <Card title={WIDGET_INFO.leaderboard.title} actions={<Link href="/ranks" className="text-sm text-accent underline">See everyone</Link>}>
+    <Card title={WIDGET_INFO.leaderboard.title} actions={<Link href="/ranks" className="inline-flex min-h-11 items-center text-accent underline">See everyone</Link>}>
       <ResourceView resource={ranks} what="the ranks">{(rows) => <RankList rows={nearMe(rows)} />}</ResourceView>
     </Card>
   );
@@ -225,7 +226,7 @@ function MoversWidget() {
 function ActivityWidget() {
   const orders = useResource("orders", api.orders, { refreshMs: 60_000 });
   return (
-    <Card title={WIDGET_INFO.activity.title} actions={<Link href="/activity" className="text-sm text-accent underline">See all</Link>}>
+    <Card title={WIDGET_INFO.activity.title} actions={<Link href="/activity" className="inline-flex min-h-11 items-center text-accent underline">See all</Link>}>
       <ResourceView resource={orders} what="your orders">
         {(data) => (data.length ? <OrderList orders={data.slice(0, 5)} linkAssets /> : <EmptyState title="No orders yet" />)}
       </ResourceView>

@@ -42,7 +42,10 @@ export interface StudentSection {
 }
 
 // ---------- market ----------
-export interface SearchResult { symbol: string; name: string; assetClass: AssetClass; exchange: string; sector: string | null }
+export interface SearchResult { symbol: string; name: string; assetClass: AssetClass; exchange: string; sector: string | null;
+  /** Why this came up, when the name alone doesn't say: "Owns YouTube". */
+  note?: string;
+}
 export interface Quote {
   symbol: string; name: string; assetClass: AssetClass; exchange: string;
   price: number; changeUsd: number; changePct: number; asOf: string;

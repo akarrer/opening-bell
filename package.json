@@ -11,7 +11,9 @@
     "seed": "node scripts/seed-demo.mjs",
     "check-feed": "node scripts/check-feed.mjs",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "ten-students": "node scripts/ten-students.mjs",
+    "check-names": "node scripts/check-names.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
@@ -30,6 +32,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "playwright-core": "^1.66.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

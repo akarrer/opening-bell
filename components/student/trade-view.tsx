@@ -9,6 +9,7 @@ import { useStudentSession } from "@/lib/hooks/session";
 import { useResource } from "@/lib/hooks/use-resource";
 import { ResourceView } from "@/components/shared/feedback";
 import { PageHeader } from "@/components/shared/shell";
+import { MarketLine } from "@/components/shared/market-time";
 import { AssetSearch } from "./asset-search";
 import { MoversList } from "./quote-list";
 
@@ -40,7 +41,7 @@ export function TradeView() {
 
   return (
     <>
-      <PageHeader title="Trade" description="Look up a company or fund, see its price, then decide." />
+      <PageHeader title="Trade" description={<MarketLine crypto={allowed.includes("crypto")} />} />
       <div className="mb-8 max-w-3xl">
         <div ref={searchBox}><AssetSearch allowed={allowed} query={query} onQuery={setQuery} showFilter /></div>
         <div className="mt-5 grid gap-2">
@@ -48,7 +49,7 @@ export function TradeView() {
             <div key={s.label} className="flex flex-wrap items-center gap-2">
               <span className="w-24 text-sm text-ink-2">{s.label}</span>
               {s.terms.map((term) => (
-                <button key={term} type="button" onClick={() => searchFor(term)} className="min-h-9 rounded-control border border-line bg-surface px-3 text-sm text-ink hover:border-line-strong hover:bg-sunken">
+                <button key={term} type="button" onClick={() => searchFor(term)} className="min-h-11 rounded-control border border-line bg-surface px-3 text-sm text-ink hover:border-line-strong hover:bg-sunken">
                   {term}
                 </button>
               ))}
@@ -58,7 +59,7 @@ export function TradeView() {
         </div>
       </div>
       <div className="grid items-start gap-gap lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card title="In the market today">
+        <Card title="In the market">
           <ResourceView resource={movers} what="today's market">{(data) => <MoversList movers={data} allowed={allowed} limit={8} />}</ResourceView>
         </Card>
         <section aria-labelledby="what-is" className="px-1">

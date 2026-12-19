@@ -35,7 +35,7 @@ export function RanksView() {
           if (!rows.length) return <EmptyState title="No one is ranked yet" body="Ranks show up when the class starts trading." action={<LinkButton href="/trade">Find something to trade</LinkButton>} />;
           return (
             <div className="max-w-3xl">
-              {me && <p className="mb-5 font-display text-2xl text-ink">You&apos;re <b className="font-semibold">{ordinal(me.rank)}</b> of {rows.length}.</p>}
+              {me && <p className="mb-5 font-display text-2xl text-ink">You&apos;re {rows.filter((r) => r.rank === me.rank).length > 1 && "tied for "}<b className="font-semibold">{ordinal(me.rank)}</b> of {rows.length}.</p>}
               <Card><RankList rows={rows} /></Card>
               <p className="mt-4 text-sm text-ink-2">A short time at the top can be luck. Good reasons for your trades matter more than your place.</p>
             </div>

@@ -3,8 +3,10 @@ import type { AssetClass } from "@/lib/types";
 /** "Apple Inc." reads better as "Apple". For lists, where a long name can be cut off. */
 export function plainName(asset: { name: string; symbol: string }): string {
   const name = asset.name
-    .replace(/,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Ltd\.?|Limited|plc|N\.V\.|S\.A\.|AG|SE)$/i, "")
+    .replace(/,?\s+(Class [A-C] )?(Common Stock|Ordinary Shares?)$/i, "")
+    .replace(/,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Ltd\.?|Limited|plc|N\.V\.|S\.A\.|AG|SE|PBC)$/i, "")
     .replace(/ USD$/, "")
+    .replace(/^The /, "")
     .trim();
   return name || asset.symbol;
 }
@@ -40,3 +42,6 @@ export const ASSET_PLURAL: Record<AssetClass, string> = { stock: "stocks", etf: 
 export function listWords(words: string[]): string {
   return words.length < 3 ? words.join(" and ") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }
+
+/** Only U.S. listings follow New York hours. Foreign symbols carry a suffix, like SHEL.L. */
+export const isUsListing = (symbol: string) => !symbol.includes(".");

@@ -4,22 +4,25 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Alert, Badge, Button, Delta, Dialog, EmptyState, Table, TickerMark, type Column } from "@/components/ui";
 import { AllocationBar, LineChart } from "@/components/charts";
-import { STARTING_CASH_CENTS, type HistoryPoint, type Holding, type Order, type Portfolio } from "@/lib/types";
-import { ASSET_LABEL, dateShort, dateTime, money, moneyCompact, pct, price, qty, share } from "@/lib/format";
-import { assetHref, plainName, shortName } from "./text";
+import { STARTING_CASH_CENTS, type AssetClass, type HistoryPoint, type Holding, type Order, type Portfolio } from "@/lib/types";
+import { ASSET_LABEL, dateShort, dateTime, money, moneyCompact, pct, price, qty, share, wentWords } from "@/lib/format";
+import { clockTime, dayWord, marketStatus } from "@/lib/market-hours";
+import { assetHref, isUsListing, plainName, shortName } from "./text";
 import { Reading } from "./reading";
 import { Define } from "./define";
 
-export const shares = (n: number) => `${qty(n)} ${n === 1 ? "share" : "shares"}`;
+/** Stocks and funds come in shares. Crypto comes in coins. */
+export const unit = (kind: AssetClass, n = 1) => `${kind === "crypto" ? "coin" : "share"}${n === 1 ? "" : "s"}`;
+export const shares = (n: number, kind: AssetClass) => `${qty(n)} ${unit(kind, n)}`;
 
 /** What an order asked for, or did, in words: "Buy $200.00 of Apple", "Sold 3 shares of Apple". */
 export function orderTitle(o: Order): string {
   const verb = o.side === "buy" ? "Buy" : "Sell";
   const name = shortName(o);
-  if (o.status === "filled" && o.quantity !== null) return `${o.side === "buy" ? "Bought" : "Sold"} ${shares(o.quantity)} of ${name}`;
+  if (o.status === "filled" && o.quantity !== null) return `${o.side === "buy" ? "Bought" : "Sold"} ${shares(o.quantity, o.assetClass)} of ${name}`;
   if (o.requestedDollarsCents !== null) return `${verb} ${money(o.requestedDollarsCents)} of ${name}`;
-  if (o.requestedQuantity !== null) return `${verb} ${shares(o.requestedQuantity)} of ${name}`;
-  return `${verb} all shares of ${name}`;
+  if (o.requestedQuantity !== null) return `${verb} ${shares(o.requestedQuantity, o.assetClass)} of ${name}`;
+  return `${verb} all ${unit(o.assetClass, 2)} of ${name}`;
 }
 
 const STATUS: Record<Order["status"], { label: string; tone: "neutral" | "good" | "warning" | "danger" }> = {
@@ -29,10 +32,12 @@ const STATUS: Record<Order["status"], { label: string; tone: "neutral" | "good" 
   rejected: { label: "Not filled", tone: "danger" },
 };
 
-export function pendingWhen(o: Pick<Order, "assetClass">): string {
+export function pendingWhen(o: Pick<Order, "assetClass" | "symbol">): string {
   if (o.assetClass === "fund") return "Fills at the fund's next daily price";
   if (o.assetClass === "crypto") return "Fills at the next price we get";
-  return "Fills when the market next opens";
+  if (!isUsListing(o.symbol)) return "Fills when its market next opens";
+  const now = Date.now(), { open, opens } = marketStatus(now);
+  return open ? "Fills at the next price we get" : `Fills ${dayWord(opens, now)} at ${clockTime(opens)}, when the market opens`;
 }
 
 export function OrderList({ orders, onCancel, linkAssets = false }: {
@@ -128,7 +133,7 @@ export function HoldingsTable({ holdings, onSelect, empty }: {
         </span>
       ),
     },
-    { key: "shares", header: "Shares", align: "right", hideBelow: "md", sortValue: (h) => h.quantity, render: (h) => <span className="font-num">{qty(h.quantity)}</span> },
+    { key: "shares", header: "Amount", align: "right", hideBelow: "md", sortValue: (h) => h.quantity, render: (h) => <span className="font-num">{shares(h.quantity, h.assetClass)}</span> },
     { key: "price", header: "Price", align: "right", hideBelow: "md", sortValue: (h) => h.price, render: (h) => <span className="font-num">{price(h.price)}</span> },
     { key: "today", header: "Today", align: "right", hideBelow: "sm", sortValue: (h) => h.dayChangePct, render: (h) => <Delta value={h.dayChangePct} size="sm" /> },
     { key: "value", header: "Value", align: "right", sortValue: (h) => h.valueCents, render: (h) => <><span className="block font-num">{money(h.valueCents)}</span><Delta value={h.gainCents} format="cents" size="sm" className="sm:hidden" /></> },
@@ -185,9 +190,9 @@ export function HistoryChart({ history, who, height = 300 }: { history: HistoryP
   return (
     <>
       <div className="mb-4 max-w-prose text-ink-2">
-        Since {dateShort(history[0].date)}, {you ? "your" : "this"} account changed {pct(mine)}. The same $10,000 in the{" "}
+        Since {dateShort(history[0].date)}, {you ? "your" : "this"} account {wentWords(mine)}. The same $10,000 in the{" "}
         <Define term="S&P 500">A list of about 500 large U.S. companies. People use it to see how the stock market is doing overall.</Define>{" "}
-        changed {pct(market)}.{" "}
+        {wentWords(market)}.{" "}
         {gap === 0 ? "They're even." : `${you ? "You're" : "This account is"} ${money(Math.abs(gap))} ${gap > 0 ? "ahead" : "behind"}.`}
       </div>
       <LineChart

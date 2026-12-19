@@ -26,9 +26,10 @@ export function Delta({ value, format = "percent", size = "md", className }: { v
   const text = format === "cents" && up && !flat ? `+${raw}` : raw;
   return (
     <span className={cx("inline-flex items-center gap-1 font-num font-semibold whitespace-nowrap", size === "sm" ? "text-sm" : "text-base", flat ? "text-ink-2" : up ? "text-gain" : "text-loss", className)}>
-      <svg viewBox="0 0 10 10" className="size-[.65em] shrink-0" aria-hidden="true" fill="currentColor">
-        <path d={flat ? "M1 4h8v2H1z" : up ? "M5 .5 10 9.5H0z" : "M5 9.5 0 .5h10z"} />
-      </svg>
+      {/* No mark for zero: a dash there reads as a minus sign. */}
+      {!flat && <svg viewBox="0 0 10 10" className="size-[.65em] shrink-0" aria-hidden="true" fill="currentColor">
+        <path d={up ? "M5 .5 10 9.5H0z" : "M5 9.5 0 .5h10z"} />
+      </svg>}
       {!flat && <span className="sr-only">{up ? "Up " : "Down "}</span>}
       {text}
     </span>

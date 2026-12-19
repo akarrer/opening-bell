@@ -27,14 +27,13 @@ export function AssetBadge({ assetClass, className }: { assetClass: AssetClass; 
   return <span className={cx("inline-block border-l-2 border-line-strong pl-1.5 text-sm whitespace-nowrap text-ink-2", className)}>{ASSET_LABEL[assetClass]}</span>;
 }
 
-/** A school wall bell that is also a clock at 9:30, when the market opens. */
+/** A hand bell. Never a clock face: many students can't read one. */
 export function BellMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <circle cx="15" cy="15" r="13" fill="var(--accent)" />
-      <circle cx="15" cy="15" r="9.5" fill="var(--on-accent)" />
-      <path d="M15 22V15L9.7 13.6" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="28" cy="28" r="3" fill="currentColor" />
+      <circle cx="16" cy="4.5" r="2.75" fill="currentColor" />
+      <path d="M16 6c-5.6 0-9 4.1-9 9.6 0 4.6-1.2 6.6-3.2 8.2-.9.7-.4 2.2.8 2.2h22.8c1.2 0 1.7-1.5.8-2.2-2-1.6-3.2-3.6-3.2-8.2C25 10.1 21.6 6 16 6Z" fill="var(--accent)" />
+      <path d="M12.4 27.8a3.7 3.7 0 0 0 7.2 0Z" fill="currentColor" />
     </svg>
   );
 }

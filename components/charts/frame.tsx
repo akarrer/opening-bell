@@ -42,7 +42,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText = "N
             ))}
           </ul>
         )}
-        <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className="ml-auto min-h-9 rounded-control px-2 text-sm font-medium text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
+        <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className="ml-auto min-h-11 rounded-control px-2 text-sm font-medium text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
           {asTable ? "View as chart" : "View as table"}
         </button>
       </div>

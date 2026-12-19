@@ -10,7 +10,7 @@ export function RankList({ rows }: { rows: LeaderboardRow[] }) {
           className={`flex min-h-row items-center gap-4 px-3 py-2 ${r.isMe ? "rounded-control bg-accent-soft font-semibold" : ""}`}
         >
           <span className="w-8 shrink-0 text-right font-num text-ink-2"><span className="sr-only">Place </span>{r.rank}</span>
-          <span className="min-w-0 flex-1 truncate text-ink">{r.alias}</span>
+          <span className="min-w-0 flex-1 text-ink">{r.alias}</span>
           {r.isMe && <Badge tone="accent">You</Badge>}
           <Delta value={r.gainPct} />
         </li>

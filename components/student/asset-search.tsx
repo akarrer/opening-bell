@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import type { AssetClass, SearchResult } from "@/lib/types";
 import { useResource } from "@/lib/hooks/use-resource";
 import { useDebounced } from "@/lib/hooks/use-debounced";
-import { assetHref, ASSET_PLURAL, plural } from "@/components/shared/text";
+import { assetHref, ASSET_PLURAL, plainName, plural } from "@/components/shared/text";
 
 type Filter = AssetClass | "all";
 const FILTER_LABEL: Record<AssetClass, string> = { stock: "Stocks", etf: "ETFs", fund: "Funds", crypto: "Crypto" };
@@ -47,7 +47,7 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
     <div>
       <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
         <Input
-          label="Find something to trade" placeholder="Company, fund or symbol" type="text" inputMode="search" enterKeyHint="search"
+          label="Find something to trade" placeholder="Try a brand you know" type="text" inputMode="search" enterKeyHint="search"
           prefix={<Search size={20} aria-hidden />} suffix={waiting ? <Spinner /> : undefined}
           autoComplete="off" spellCheck={false} maxLength={60} value={query}
           role="combobox" aria-expanded={show} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={activeId}
@@ -76,8 +76,8 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
               >
                 <TickerMark symbol={r.symbol} assetClass={r.assetClass} size="sm" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-ink">{r.name}</span>
-                  <span className="block truncate text-sm text-ink-2">{r.symbol} · {r.exchange}</span>
+                  <span className="block truncate font-medium text-ink">{plainName(r)}</span>
+                  <span className="block truncate text-sm text-ink-2">{r.note ? `${r.note} · ${r.symbol}` : `${r.symbol} · ${r.exchange}`}</span>
                 </span>
                 <AssetBadge assetClass={r.assetClass} />
               </li>

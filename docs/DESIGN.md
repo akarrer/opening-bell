@@ -2,8 +2,9 @@
 
 ## The idea
 At 9:30 a.m. a bell rings in New York and the market opens. A bell rings in school, too. Opening Bell sits where
-those meet, so it borrows from two real objects: the **quote board** and the **hall clock**.
-- The logo is a round wall bell that is also a clock at 9:30.
+those meet, so it borrows from two real objects: the **quote board** and the **school bell**.
+- The logo is a bell. **Never draw a clock face**, in art or icons: most of these students can't read one.
+- Show time as digits in the student's own time zone ("Opens Monday at 7:30 AM"), using `lib/market-hours.ts`.
 - The class code is typed into six flaps of a quote board. `bg-board` is kept for that moment. Don't use it for cards.
 - Everything else is a ledger: ruled rows, strong headings, numbers that line up.
 

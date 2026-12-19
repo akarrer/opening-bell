@@ -73,7 +73,7 @@ export function Segmented<V extends string>({ label, options, value, onChange, s
       {options.map((o) => (
         <label key={o.value} className={cx(
           "relative flex flex-1 items-center justify-center gap-1.5 rounded-[calc(var(--r-control)-1px)] font-semibold whitespace-nowrap transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent [&_svg]:size-4",
-          size === "sm" ? "min-h-8 px-2.5 text-sm" : "min-h-10 px-3.5",
+          size === "sm" ? "min-h-10 px-2.5 text-sm" : "min-h-10 px-3.5",
           value === o.value ? "on-mark bg-ink text-surface" : "text-ink-2 hover:text-ink",
         )}>
           <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />

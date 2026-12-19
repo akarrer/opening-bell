@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { howLong, marketStatus, sessionOn } from "@/lib/market-hours";
+
+const at = (iso: string) => marketStatus(Date.parse(iso));
+const opens = (iso: string) => new Date(at(iso).opens).toISOString();
+
+describe("market hours", () => {
+  it("opens at 9:30 AM New York time in winter and summer", () => {
+    expect(opens("2026-12-19T22:00:00Z")).toBe("2026-12-21T14:30:00.000Z"); // Saturday -> Monday, 7:30 AM in Denver
+    expect(opens("2026-07-08T05:00:00Z")).toBe("2026-07-08T13:30:00.000Z");
+    expect(opens("2026-03-07T12:00:00Z")).toBe("2026-03-09T13:30:00.000Z"); // clocks change that Sunday
+  });
+  it("knows open from closed, to the minute", () => {
+    expect(at("2026-12-21T14:29:59Z").open).toBe(false);
+    expect(at("2026-12-21T14:30:00Z").open).toBe(true);
+    expect(at("2026-12-21T20:59:59Z").open).toBe(true);
+    expect(opens("2026-12-21T21:00:00Z")).toBe("2026-12-22T14:30:00.000Z");
+  });
+  it("skips the exchange's 2026 and 2027 holidays", () => {
+    for (const day of ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+      "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]) {
+      const [y, m, d] = day.split("-").map(Number);
+      expect(sessionOn(y, m, d), day).toBeNull();
+    }
+    expect(sessionOn(2027, 12, 31)).not.toBeNull(); // New Year's 2028 is a Saturday
+  });
+  it("closes early on Christmas Eve and after Thanksgiving", () => {
+    expect(new Date(sessionOn(2026, 12, 24)!.closes).toISOString()).toBe("2026-12-24T18:00:00.000Z");
+    expect(new Date(sessionOn(2026, 11, 27)!.closes).toISOString()).toBe("2026-11-27T18:00:00.000Z");
+  });
+  it("says how long in words", () => {
+    expect(howLong(45 * 60_000)).toBe("45 minutes");
+    expect(howLong(40.5 * 3_600_000)).toBe("1 day and 16 hours");
+    expect(howLong(1)).toBe("1 minute");
+  });
+});

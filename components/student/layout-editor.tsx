@@ -14,7 +14,7 @@ export const WIDGET_INFO: Record<WidgetId, { title: string; about: string }> = {
   allocation: { title: "Where your money is", about: "How your money is split up" },
   watchlist: { title: "Watchlist", about: "Prices you're following" },
   leaderboard: { title: "Class ranks", about: "Top of the class and your place" },
-  movers: { title: "In the market today", about: "What's trading the most, rising and dropping" },
+  movers: { title: "In the market", about: "What's trading the most, rising and dropping" },
   activity: { title: "Recent orders", about: "Your last five orders" },
 };
 

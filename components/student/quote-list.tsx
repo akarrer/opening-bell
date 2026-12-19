@@ -32,8 +32,8 @@ export function QuoteList({ quotes }: { quotes: Quote[] }) {
 type MoverList = keyof Movers;
 const LISTS: { value: MoverList; label: string }[] = [
   { value: "active", label: "Most traded" },
-  { value: "gainers", label: "Biggest rise" },
-  { value: "losers", label: "Biggest drop" },
+  { value: "gainers", label: "Up most" },
+  { value: "losers", label: "Down most" },
 ];
 
 export function MoversList({ movers, allowed, limit = 5 }: { movers: Movers; allowed: AssetClass[]; limit?: number }) {
@@ -47,7 +47,7 @@ export function MoversList({ movers, allowed, limit = 5 }: { movers: Movers; all
       {quotes.length > 0
         ? <QuoteList quotes={quotes} />
         : <p className="py-4 text-ink-2">Nothing here that your class can trade right now. Try another list.</p>}
-      <p className="mt-3 text-sm text-ink-2">These are today&apos;s moves. They don&apos;t show what happens next.</p>
+      <p className="mt-3 text-sm text-ink-2">These are moves from the latest trading day. They don&apos;t show what happens next.</p>
     </>
   );
 }

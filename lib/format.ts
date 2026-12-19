@@ -37,6 +37,9 @@ export const price = (value: number) =>
   });
 /** Signed: 0.05 -> "+5.00%" */
 export const pct = (fraction: number) => signed(fraction, (v) => percent.format(v), true);
+/** "went up 5.00%", for sentences, so nobody has to read a minus sign. */
+export const wentWords = (fraction: number) =>
+  Math.abs(fraction) < 0.00005 ? "didn't change" : `went ${fraction > 0 ? "up" : "down"} ${percent.format(Math.abs(fraction))}`;
 /** Unsigned share of a whole: 0.254 -> "25.4%" */
 export const share = (fraction: number) =>
   fraction > 0 && fraction < 0.001 ? "<0.1%" : signed(fraction, (v) => percent1.format(v));

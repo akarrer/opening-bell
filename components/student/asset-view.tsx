@@ -7,7 +7,7 @@ import { Alert, AssetBadge, Button, Delta, LinkButton, Segmented, TickerMark, us
 import { LineChart } from "@/components/charts";
 import { api } from "@/lib/api";
 import type { AssetDetail, Range } from "@/lib/types";
-import { dateShort, dateTime, money, pct, price, share } from "@/lib/format";
+import { dateShort, dateTime, money, price, share, wentWords } from "@/lib/format";
 import { toApiError } from "@/lib/hooks/session";
 import { useResource } from "@/lib/hooks/use-resource";
 import { usePortfolio } from "@/lib/hooks/student";
@@ -15,7 +15,7 @@ import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
 import { Define } from "@/components/shared/define";
 import { useAnnounce } from "@/components/shared/shell";
 import { shares } from "@/components/shared/portfolio-parts";
-import { shortName } from "@/components/shared/text";
+import { plainName, shortName } from "@/components/shared/text";
 import { OrderTicket } from "./order-ticket";
 import { WHAT_IS } from "./trade-view";
 
@@ -23,7 +23,8 @@ const RANGE_WORDS: Record<Range, string> = {
   "1D": "today", "1W": "over the past week", "1M": "over the past month",
   "3M": "over the past 3 months", "1Y": "over the past year", "5Y": "over the past 5 years",
 };
-const RANGES = (Object.keys(RANGE_WORDS) as Range[]).map((r) => ({ value: r, label: r }));
+const RANGE_LABEL: Record<Range, string> = { "1D": "1 day", "1W": "1 week", "1M": "1 month", "3M": "3 months", "1Y": "1 year", "5Y": "5 years" };
+const RANGES = (Object.keys(RANGE_LABEL) as Range[]).map((r) => ({ value: r, label: RANGE_LABEL[r] }));
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
@@ -44,7 +45,7 @@ export function AssetView({ symbol }: { symbol: string }) {
   }
   return (
     <>
-      <Link href="/trade" className="mb-4 inline-flex min-h-9 items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
+      <Link href="/trade" className="mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
         <ArrowLeft size={16} aria-hidden /> Back to search
       </Link>
       <ResourceView resource={asset} what={symbol} skeleton={<PageSkeleton />}>
@@ -77,14 +78,14 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
       <div className="flex items-start gap-4">
         <TickerMark symbol={quote.symbol} assetClass={quote.assetClass} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl font-semibold leading-tight text-ink">{quote.name}</h1>
+          <h1 className="font-display text-2xl font-semibold leading-tight text-ink">{plainName(quote)}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-2">{quote.symbol} · {quote.exchange} <AssetBadge assetClass={quote.assetClass} /></p>
         </div>
         <WatchButton detail={detail} />
       </div>
       <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="font-num text-4xl font-semibold text-ink sm:text-5xl">{price(quote.price)}</span>
-        <span className="flex items-baseline gap-2"><Delta value={quote.changePct} /><span className="text-ink-2">today</span></span>
+        <span className="flex items-baseline gap-2"><Delta value={quote.changePct} /><span className="text-ink-2">{dateShort(quote.asOf) === dateShort(new Date(updatedAt).toISOString()) ? "today" : `on ${dateShort(quote.asOf)}`}</span></span>
       </div>
       <p className="mt-1 text-sm text-ink-2">
         {quote.assetClass === "fund" ? "One price a day." : quote.marketOpen ? "Market open." : "Market closed."} Price from {dateTime(quote.asOf)}.
@@ -138,7 +139,7 @@ function PriceChart({ detail, range, onRange, switching }: {
     <section aria-labelledby="price-chart" className="mt-6" aria-busy={switching}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 id="price-chart" className="text-ink-2">
-          {change === null ? "Price over time" : <>The price changed <span className="font-num font-medium text-ink">{pct(change)}</span> {words}.</>}
+          {change === null ? "Price over time" : <>The price <span className="font-medium text-ink">{wentWords(change)}</span> {words}.</>}
         </h2>
         <Segmented<Range> size="sm" label="How far back to look" value={range} onChange={onRange} options={RANGES} />
       </div>
@@ -164,7 +165,7 @@ function Position({ symbol }: { symbol: string }) {
       {holding ? (
         <>
           <p className="text-ink-2">
-            {shares(holding.quantity)}, worth <span className="font-num font-medium text-ink">{money(holding.valueCents)}</span>. That&apos;s {share(holding.weight)} of your account.
+            {shares(holding.quantity, holding.assetClass)}, worth <span className="font-num font-medium text-ink">{money(holding.valueCents)}</span>. That&apos;s {share(holding.weight)} of your account.
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-ink-2">Total gain or loss <Delta value={holding.gainCents} format="cents" size="sm" /></p>
         </>
@@ -181,8 +182,8 @@ function Position({ symbol }: { symbol: string }) {
 function KeyFacts({ detail }: { detail: AssetDetail }) {
   const { quote, dayLow, dayHigh, yearLow, yearHigh, volume, sector, industry } = detail;
   const facts: { term: string; meaning: string; value: string }[] = [];
-  if (dayLow !== null && dayHigh !== null) facts.push({ term: "Today's range", meaning: "The lowest and highest price so far today.", value: `${price(dayLow)} to ${price(dayHigh)}` });
-  if (volume) facts.push({ term: "Volume", meaning: "How much of this was traded today by everyone.", value: compact.format(volume) });
+  if (dayLow !== null && dayHigh !== null) facts.push({ term: "Day's range", meaning: "The lowest and highest price on the latest trading day.", value: `${price(dayLow)} to ${price(dayHigh)}` });
+  if (volume) facts.push({ term: "Volume", meaning: "How much of this was traded by everyone on the latest trading day.", value: compact.format(volume) });
   if (sector) facts.push({ term: "Sector", meaning: "The part of the economy this company works in.", value: sector });
   if (industry) facts.push({ term: "Industry", meaning: "The kind of business it is, inside its sector.", value: industry });
   return (

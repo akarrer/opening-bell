@@ -104,7 +104,7 @@ export function Guide() {
       </Section>
 
       <Section title="Messages">
-        <Alert tone="info" title="The market is closed">Your order will wait until 9:30 a.m. New York time.</Alert>
+        <Alert tone="info" title="The market is closed">Your order will wait until Monday at 7:30 AM.</Alert>
         <Alert tone="good">You bought 2 shares of SPY.</Alert>
         <Alert tone="warning" title="This is most of your money" action={<Button size="sm" variant="secondary">Change it</Button>}>One stock would be 80% of your account.</Alert>
         <Alert tone="danger" title="Order not placed">You do not have enough cash.</Alert>
