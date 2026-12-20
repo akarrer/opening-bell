@@ -43,7 +43,7 @@ export default async function PrivacyPage() {
           </Section>
 
           <Section id="who" title={t("Who can see it")}>
-            <dl className="border-t border-line-strong">
+            <dl className="border-t border-line">
               {WHO_SEES.map(({ what, who }) => (
                 <div key={what} className="grid gap-x-6 border-b border-line py-3 sm:grid-cols-[1fr_1.2fr]">
                   <dt className="font-semibold">{t(what)}</dt>

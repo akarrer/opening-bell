@@ -70,7 +70,7 @@ function FirstTrade() {
           <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
         </Card>
         <div className="text-ink-2 lg:px-1">
-          <h2 className="mt-px flex items-center font-display text-lg leading-tight font-bold text-ink lg:min-h-16">{t("Your nickname is {alias}", { alias })}</h2>
+          <h2 className="mt-px flex items-center font-display text-lg leading-tight font-semibold text-ink lg:min-h-16">{t("Your nickname is {alias}", { alias })}</h2>
           <p className="mt-1">{t("That's what classmates see instead of your name.")}</p>
           <p className="mt-4">{t("Your dashboard opens after your first trade. You'll be able to move things around and hide what you don't need.")}</p>
         </div>
@@ -119,17 +119,17 @@ function PendingOrders({ portfolio }: { portfolio: Portfolio }) {
   if (!orders.length) return null;
   const setAside = portfolio.cashCents - portfolio.buyingPowerCents;
   return (
-    <section aria-labelledby="waiting" className="mb-6 rounded-card bg-warn-soft px-card py-4">
+    <section aria-labelledby="waiting" className="mb-gap rounded-card border border-warn/30 bg-warn-soft px-card py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="waiting" className="flex items-center gap-2 font-semibold text-ink"><Hourglass size={18} aria-hidden className="text-warn" /> {t(orders.length === 1 ? "{n} order waiting" : "{n} orders waiting", { n: orders.length })}</h2>
-        <Link href="/activity?show=pending" className="inline-flex min-h-11 items-center font-medium text-ink underline">{t("See or cancel")}</Link>
+        <Link href="/activity?show=pending" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">{t("See or cancel")}</Link>
       </div>
-      <ul className="mt-2 grid gap-1 text-ink">
+      <ul className="grid gap-1 text-ink">
         {orders.slice(0, 3).map((o) => <li key={o.id}>{orderTitle(o, lang)}. <span className="text-ink-2">{pendingWhen(o, lang)}.</span></li>)}
         {orders.length > 3 && <li className="text-ink-2">{t("And {n} more.", { n: orders.length - 3 })}</li>}
       </ul>
       {/* Without this, the cash below and "Cash to spend" at the top look like they disagree. */}
-      {setAside > 0 && <p className="mt-2 text-ink-2">{t("{amount} of your cash is set aside for this. You have {left} left to spend.", { amount: money(setAside), left: money(portfolio.buyingPowerCents) })}</p>}
+      {setAside > 0 && <p className="mt-1 text-ink-2">{t("{amount} of your cash is set aside for this. You have {left} left to spend.", { amount: money(setAside), left: money(portfolio.buyingPowerCents) })}</p>}
     </section>
   );
 }
@@ -148,7 +148,7 @@ function Widget({ id, wide, portfolio }: { id: WidgetId; wide: boolean; portfoli
   }
 }
 
-/** The one number that leads the page, so it sits on the canvas instead of in a card. */
+/** The one number that leads the page. */
 function ValueWidget({ portfolio: p, wide }: { portfolio: Portfolio; wide: boolean }) {
   const { t } = useLang();
   const day = useDayLabel(p);
@@ -159,7 +159,7 @@ function ValueWidget({ portfolio: p, wide }: { portfolio: Portfolio; wide: boole
     [t("Cash"), money(p.cashCents)],
   ];
   return (
-    <section aria-label={t("Account value")} className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 pb-2 ${wide ? "[align-items:last_baseline]" : "flex-col !items-start"}`}>
+    <section aria-label={t("Account value")} className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 rounded-card bg-surface p-card shadow-card [border:var(--card-border)] ${wide ? "[align-items:last_baseline] sm:px-6 sm:py-6" : "flex-col !items-start"}`}>
       <Stat size="hero" label={t("Total value")} value={money(p.totalCents)} delta={p.gainPct} deltaLabel={t("since you started with $10,000")} />
       <Facts items={facts} />
     </section>
@@ -209,17 +209,17 @@ function LeaderboardWidget() {
   const { t } = useLang();
   const ranks = useResource<LeaderboardRow[]>("leaderboard", api.leaderboard, { refreshMs: 60_000 });
   return (
-    <Card title={t(WIDGET_INFO.leaderboard.title)} actions={<Link href="/ranks" className="inline-flex min-h-11 items-center text-accent underline">{t("See everyone")}</Link>}>
+    <Card title={t(WIDGET_INFO.leaderboard.title)} actions={<Link href="/ranks" className="inline-flex min-h-11 items-center font-medium text-accent underline-offset-4 hover:underline">{t("See everyone")}</Link>}>
       <ResourceView resource={ranks} what={t("the ranks")}>{(rows) => <RankList rows={nearMe(rows)} />}</ResourceView>
     </Card>
   );
 }
 
-/** The top three, plus your own row if it isn't there. */
+/** The top of the class, plus your own row if it isn't there. */
 function nearMe(rows: LeaderboardRow[]): LeaderboardRow[] {
-  const top = rows.slice(0, 3);
+  const top = rows.slice(0, 6);
   const me = rows.find((r) => r.isMe);
-  return me && !top.includes(me) ? [...top, me] : rows.slice(0, 4);
+  return me && !top.includes(me) ? [...top, me] : rows.slice(0, 7);
 }
 
 function MoversWidget() {
@@ -237,7 +237,7 @@ function ActivityWidget() {
   const { t } = useLang();
   const orders = useResource("orders", api.orders, { refreshMs: 60_000 });
   return (
-    <Card title={t(WIDGET_INFO.activity.title)} actions={<Link href="/activity" className="inline-flex min-h-11 items-center text-accent underline">{t("See all")}</Link>}>
+    <Card title={t(WIDGET_INFO.activity.title)} actions={<Link href="/activity" className="inline-flex min-h-11 items-center font-medium text-accent underline-offset-4 hover:underline">{t("See all")}</Link>}>
       <ResourceView resource={orders} what={t("your orders")}>
         {(data) => (data.length ? <OrderList orders={data.slice(0, 5)} linkAssets /> : <EmptyState title={t("No orders yet")} />)}
       </ResourceView>

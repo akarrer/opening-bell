@@ -19,7 +19,7 @@ export function QuoteList({ quotes }: { quotes: Quote[] }) {
             <TickerMark symbol={q.symbol} assetClass={q.assetClass} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-ink">{plainName(q)}</span>
-              <span className="block text-sm text-ink-2">{q.symbol} · {t(ASSET_LABEL[q.assetClass])}</span>
+              <span className="block text-sm text-ink-2">{t(ASSET_LABEL[q.assetClass])}</span>
             </span>
             <span className="flex flex-col items-end">
               <span className="font-num text-ink">{price(q.price)}</span>
@@ -46,7 +46,7 @@ export function MoversList({ movers, allowed, limit = 5 }: { movers: Movers; all
   return (
     <>
       <div className="mb-3 overflow-x-auto">
-        <Segmented<MoverList> size="sm" label={t("Which list to show")} options={LISTS.map((l) => ({ value: l.value, label: t(l.label) }))} value={list} onChange={setList} />
+        <Segmented<MoverList> size="sm" className="max-sm:w-full max-sm:flex-nowrap" label={t("Which list to show")} options={LISTS.map((l) => ({ value: l.value, label: t(l.label) }))} value={list} onChange={setList} />
       </div>
       {quotes.length > 0
         ? <QuoteList quotes={quotes} />

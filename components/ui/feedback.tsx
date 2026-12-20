@@ -20,11 +20,11 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function EmptyState({ icon, title, body, action, className }: { icon?: ReactNode; title: string; body?: string; action?: ReactNode; className?: string }) {
   return (
-    <div className={cx("flex flex-col items-start gap-3 py-2", className)}>
-      {icon && <span className="text-ink-3" aria-hidden="true">{icon}</span>}
+    <div data-empty className={cx("mx-auto flex max-w-lg flex-col items-center gap-4 py-8 text-center", className)}>
+      {icon && <span className="grid size-12 place-items-center rounded-full bg-sunken text-ink-2" aria-hidden="true">{icon}</span>}
       <div>
-        <p className="font-display text-lg font-bold text-ink">{title}</p>
-        {body && <p className="mt-1 max-w-prose text-ink-2">{body}</p>}
+        <p className="font-display text-lg font-semibold text-ink">{title}</p>
+        {body && <p className="mt-1 text-ink-2">{body}</p>}
       </div>
       {action}
     </div>
@@ -32,17 +32,17 @@ export function EmptyState({ icon, title, body, action, className }: { icon?: Re
 }
 
 const TONE = {
-  info: { box: "bg-accent-soft border-accent", ink: "text-accent", Icon: Info, word: "Note" },
-  good: { box: "bg-gain-soft border-gain", ink: "text-gain", Icon: CircleCheck, word: "Done" },
-  warning: { box: "bg-warn-soft border-warn", ink: "text-warn", Icon: TriangleAlert, word: "Heads up" },
-  danger: { box: "bg-loss-soft border-loss", ink: "text-loss", Icon: CircleAlert, word: "Problem" },
+  info: { box: "bg-accent-soft border-accent/30", ink: "text-accent", Icon: Info, word: "Note" },
+  good: { box: "bg-gain-soft border-gain/30", ink: "text-gain", Icon: CircleCheck, word: "Done" },
+  warning: { box: "bg-warn-soft border-warn/30", ink: "text-warn", Icon: TriangleAlert, word: "Heads up" },
+  danger: { box: "bg-loss-soft border-loss/40", ink: "text-loss", Icon: CircleAlert, word: "Problem" },
 } as const;
 
 export function Alert({ tone, title, children, action, className }: { tone: keyof typeof TONE; title?: string; children?: ReactNode; action?: ReactNode; className?: string }) {
   const { t } = useLang();
   const { box, ink, word, Icon } = TONE[tone];
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cx("flex flex-wrap items-start gap-x-3 gap-y-2 rounded-control border px-4 py-3 text-ink", box, className)}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("flex flex-wrap items-start gap-x-3 gap-y-2 rounded-card border px-4 py-3 text-ink", box, className)}>
       <Icon className={cx("mt-0.5 size-5 shrink-0", ink)} role="img" aria-label={t(word)} />
       <div className="min-w-0 flex-1 basis-48">
         {title && <p className="font-semibold">{title}</p>}
@@ -60,7 +60,7 @@ const BADGE = {
 
 export function Badge({ tone = "neutral", icon, children, className }: { tone?: keyof typeof BADGE; icon?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded-[3px] px-1.5 py-0.5 text-sm font-semibold whitespace-nowrap [&_svg]:size-3.5 forced-colors:border", BADGE[tone], className)}>
+    <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap [&_svg]:size-3.5 forced-colors:border", BADGE[tone], className)}>
       {icon}{children}
     </span>
   );

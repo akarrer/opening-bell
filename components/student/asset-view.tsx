@@ -99,7 +99,7 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
       {stale && (
         <div className="mt-3"><Alert tone="warning">{t("This price is older than usual. Your order fills at the newest price we can get.")}</Alert></div>
       )}
-      <a href="#ticket" className="mt-4 flex min-h-11 items-center justify-center rounded-control border border-line-strong bg-surface px-4 font-semibold text-ink lg:hidden">{t("Go to the order form")}</a>
+      <a href="#ticket" className="mt-4 flex min-h-11 items-center justify-center rounded-control border border-edge bg-surface px-4 font-semibold text-ink lg:hidden">{t("Go to the order form")}</a>
     </header>
   );
 }
@@ -170,7 +170,7 @@ function Position({ symbol }: { symbol: string }) {
   const waiting = data?.pendingOrders.filter((o) => o.symbol === symbol).length ?? 0;
   if (!holding && !waiting) return null;
   return (
-    <section aria-labelledby="position" className="rounded-card bg-sunken p-card lg:mt-8">
+    <section aria-labelledby="position" className="rounded-card bg-surface p-card shadow-card [border:var(--card-border)] lg:mt-8">
       <h2 id="position" className="mb-1 font-semibold text-ink">{t("What you own")}</h2>
       {holding ? (
         <>

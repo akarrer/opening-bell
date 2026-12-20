@@ -24,9 +24,9 @@ export function CodeForm() {
     ? t("A class code has {length} letters and numbers. You have {n} so far.", { length: CODE_LENGTH, n: code.length })
     : t("Type the class code from your teacher.");
   return (
-    <form action="/join" method="get" onSubmit={submit} noValidate className="flex flex-col items-start gap-5">
+    <form action="/join" method="get" onSubmit={submit} noValidate className="flex max-w-sm flex-col gap-5">
       <CodeInput label={t("Type your class code")} hint={t("Your teacher will give it to you.")} value={code} error={error} onChange={(c) => { setCode(c); setPressed(false); }} />
-      <button type="submit" className="inline-flex min-h-13 items-center gap-2.5 rounded-control border-2 border-board-ink bg-board-ink px-7 text-lg font-bold text-board hover:bg-transparent hover:text-board-ink focus-visible:outline-board-ink">
+      <button type="submit" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-control border border-board-ink bg-board-ink px-6 font-semibold text-board hover:bg-transparent hover:text-board-ink focus-visible:outline-board-ink">
         {t("Join class")}<ArrowRight className="size-5" aria-hidden="true" />
       </button>
     </form>

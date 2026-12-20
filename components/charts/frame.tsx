@@ -45,7 +45,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
             ))}
           </ul>
         )}
-        <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className="ml-auto min-h-11 rounded-control text-sm font-medium text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
+        <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className="ml-auto min-h-11 rounded-control text-sm font-medium text-accent underline-offset-4 hover:underline">
           {t(asTable ? "View as chart" : "View as table")}
         </button>
       </div>
@@ -55,7 +55,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
             <table className="w-full text-sm">
               <caption className="sr-only">{label}</caption>
               <thead className="sticky top-0 bg-surface text-ink-2">
-                <tr>{table.columns.map((c, i) => <th key={c} scope="col" className={cx("border-b border-line-strong px-2 py-2 font-semibold first:pl-0 last:pr-0", i ? "text-right" : "text-left")}>{c}</th>)}</tr>
+                <tr>{table.columns.map((c, i) => <th key={c} scope="col" className={cx("border-b border-line px-2 py-2 font-semibold first:pl-0 last:pr-0", i ? "text-right" : "text-left")}>{c}</th>)}</tr>
               </thead>
               <tbody>
                 {table.rows.map((r, i) => (
@@ -82,7 +82,7 @@ export function Tip({ x, y, width, title, rows, above = true }: { x: number; y: 
   const side = narrow ? (left ? { right: 0 } : { left: 0 }) : left ? { right: Math.max(0, width - x + 12) } : { left: Math.max(0, x + 12) };
   const keyed = rows.some((r) => r.color);
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute z-10 w-max rounded-control border border-line-strong bg-raised px-3 py-2 text-sm text-ink shadow-raised"
+    <div aria-hidden="true" className="pointer-events-none absolute z-10 w-max rounded-control border border-edge bg-raised px-3 py-2 text-sm text-ink shadow-raised"
       style={{ ...(narrow && above ? { bottom: "100%" } : { top: Math.max(0, y) }), maxWidth: narrow ? width : Math.min(340, (left ? x : width - x) - 12), ...side }}>
       <p className="text-ink-2">{title}</p>
       <div className={cx("grid items-baseline gap-x-2", keyed ? "grid-cols-[auto_auto_1fr]" : "grid-cols-[auto_1fr]")}>

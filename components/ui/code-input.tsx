@@ -7,32 +7,31 @@ export const CODE_LENGTH = 6;
 /** Accepts pasted text such as "abc-234 " and returns "ABC234". */
 export const cleanCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH);
 
-/** One real text field drawn as six flaps of a quote board. Made for `bg-board`. */
+/** One real text field drawn as six boxes. Made for `bg-board`. */
 export function CodeInput({ value, onChange, label, hint, error, name = "code", className }: {
   value: string; onChange(code: string): void; label: string; hint?: string; error?: string; name?: string; className?: string;
 }) {
   const id = useId();
   const [focused, setFocused] = useState(false);
-  // The caret is drawn on the next empty flap, so keep the real one at the end to match.
+  // The caret is drawn on the next empty box, so keep the real one at the end to match.
   const caretToEnd = (e: SyntheticEvent<HTMLInputElement>) => {
     const el = e.currentTarget, end = el.value.length;
     if (el.selectionStart === el.selectionEnd && el.selectionEnd !== end) el.setSelectionRange(end, end);
   };
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-3 block text-lg font-semibold text-board-ink">{label}</label>
-      <div className={cx("relative w-fit max-w-full rounded-control", focused && "outline-3 outline-offset-6 outline-board-ink")}>
-        <div className="flex gap-1.5 sm:gap-2" aria-hidden="true">
+      <label htmlFor={id} className="mb-2.5 block font-semibold text-board-ink">{label}</label>
+      <div className={cx("relative w-full max-w-sm rounded-control", focused && "outline-3 outline-offset-6 outline-board-ink")}>
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2" aria-hidden="true">
           {Array.from({ length: CODE_LENGTH }, (_, i) => {
             const char = value[i];
             const next = focused && i === Math.min(value.length, CODE_LENGTH - 1);
             return (
               <span key={i} className={cx(
-                "relative grid h-16 w-[min(3.5rem,calc((100vw-5rem)/6))] place-items-center rounded-control border-2 font-num text-5xl leading-none font-extrabold sm:h-21 sm:w-17 sm:text-6xl",
-                "after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2 after:bg-board",
-                char ? "border-board-ink bg-board-ink text-board" : "border-board-ink/60 bg-board-ink/10",
+                "grid h-14 min-w-0 place-items-center rounded-control border font-num text-3xl leading-none font-bold sm:h-16 sm:text-4xl",
+                char ? "border-board-ink bg-board-ink text-board" : "border-board-ink/55 bg-board-ink/8",
               )}>
-                {char ?? (next ? <span className="h-9 w-1 animate-pulse bg-board-ink" /> : null)}
+                {char ?? (next ? <span className="h-7 w-0.5 animate-pulse bg-board-ink" /> : null)}
               </span>
             );
           })}

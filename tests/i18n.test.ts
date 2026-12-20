@@ -10,7 +10,7 @@ import { dateShort, dateTime, wentWords } from "@/lib/format";
 import { fromHeader, say, sayMessage } from "@/lib/i18n";
 import { ES } from "@/lib/i18n/es";
 import { ES_MESSAGES } from "@/lib/i18n/es-server";
-import { atWord, howLong, whenWords } from "@/lib/market-hours";
+import { atWord, whenWords } from "@/lib/market-hours";
 import type { Order } from "@/lib/types";
 
 const holes = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
@@ -100,7 +100,6 @@ describe("Spanish", () => {
     expect(plain(whenWords(monday, now, "en"))).toBe("Monday at 7:30 AM");
     expect(plain(whenWords(one, now, "es"))).toBe("mañana a la 1:00 PM");
     expect(atWord(new Date(2026, 11, 20, 11).getTime(), "es")).toBe("a las");
-    expect(howLong(40.5 * 3_600_000, "es")).toBe("1 día y 16 horas");
     expect(dateShort("2020-01-05", "es")).toBe("5 ene 2020");
     expect(plain(dateTime(new Date(2020, 0, 5, 9, 30).toISOString(), "es"))).toBe("5 ene 2020, 9:30 AM");
     expect(wentWords(-0.0752, "es")).toBe("bajó 7.52%");

@@ -26,7 +26,7 @@ export function LanguageButton({ className = "" }: { className?: string }) {
   return (
     <button
       type="button" lang={other} onClick={() => pick(other)}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-3 font-medium text-ink hover:bg-sunken ${className}`}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-control px-3 font-medium text-ink-2 hover:bg-sunken hover:text-ink ${className}`}
     >
       <Languages size={18} aria-hidden />{NAME[other]}
     </button>

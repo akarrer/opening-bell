@@ -1,4 +1,4 @@
-// Measures whether things line up: every screen and pop-up, at three sizes, in every theme and both spacings,
+// Measures whether things line up: every screen and pop-up, at three sizes and the widths between them, in every theme and both spacings,
 // and in Spanish for students. It opens pop-ups but can't change anything: every request that would save is blocked. Signs in to the demo school (npm run seed).
 // Usage: node scripts/check-layout.mjs [http://localhost:3010] [folder for screenshots]
 import { mkdirSync, readFileSync } from "node:fs";
@@ -38,6 +38,21 @@ function measure() {
     return { top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)), left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)) };
   };
   if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls sideways");
+  // Nothing covers anything else. Bars that stay put, notes and the insides of charts are meant to sit on top.
+  const solid = [...document.querySelectorAll(":is(header, main, footer, aside) :is(button, a, input, select, textarea, h1, h2, h3, p, dt, dd, figure, table, dl, section, [role=slider])")].filter((e) => {
+    const c = getComputedStyle(e);
+    return c.display !== "inline" && c.visibility !== "hidden" && e.offsetWidth > 4 && e.offsetHeight > 4 && !e.closest(".sr-only, dialog, [popover], [role=tooltip], [aria-hidden=true], nav.fixed") && !e.parentElement.closest("[role=slider], label") && !e.matches("input[type=radio], input[type=checkbox]");
+  }).map((e) => {
+    // Only the part that shows: a long table inside a scrolling box ends where the box does.
+    const b = e.getBoundingClientRect(), r = { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowY !== "visible") { const c = p.getBoundingClientRect(); r.left = Math.max(r.left, c.left); r.right = Math.min(r.right, c.right); r.top = Math.max(r.top, c.top); r.bottom = Math.min(r.bottom, c.bottom); }
+    return { e, r, bar: e.closest("header.sticky, aside") }; });
+  for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
+    const a = solid[i], b = solid[j];
+    if (a.bar !== b.bar || a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (w > 2 && h > 5) out.push(`"${text(a.e) || a.e.tagName}" and "${text(b.e) || b.e.tagName}" overlap by ${Math.round(w)} x ${Math.round(h)}px`);
+  }
 
   const cards = [...document.querySelectorAll("main section")].filter((s) => s.className.includes("rounded-card") && s.querySelector(":scope > header"));
   for (const row of rows(cards)) {
@@ -86,6 +101,10 @@ function measure() {
     const head = card.querySelector(":scope > header"); if (!head) continue;
     const c = card.getBoundingClientRect(), pad = parseFloat(getComputedStyle(head).marginLeft) + card.clientLeft;
     for (const e of card.querySelectorAll("span.font-num > span, svg text")) { const r = e.getBoundingClientRect(); if (r.width && !e.closest(".sr-only") && (r.left < c.left + pad - 1.5 || r.right > c.right - pad + 1.5)) { out.push(`chart label "${text(e)}" sticks out of "${text(head.querySelector("h2"))}"`); } }
+  }
+  for (const svg of document.querySelectorAll("main [role=slider] svg")) {
+    const b = svg.getBoundingClientRect(), past = Math.max(0, ...[...svg.querySelectorAll("path, circle, rect")].map((e) => e.getBoundingClientRect().right - b.right));
+    if (past > 2) out.push(`bars or dots run ${Math.round(past)}px past the chart in "${text(svg.closest("section")?.querySelector("h2") ?? svg)}"`);
   }
   for (const set of document.querySelectorAll("main fieldset")) {
     const options = [...set.querySelectorAll(":scope > label")], lines = {};
@@ -202,11 +221,16 @@ const jobs = Object.keys(SIZES).flatMap((size) => [[student, "", STUDENT], [inSp
   .filter(([name, , , sizes]) => (!sizes || sizes.includes(size)) && (!only || only.test(`${size}-${cookies === teacher ? "teacher-" : ""}${name}${suffix}`)))
   .map(([name, path, open]) => ({ size, cookies, path, open, name: `${cookies === teacher ? "teacher-" : ""}${name}${suffix}`, pictures: suffix ? ["light"] : THEMES }))));
 
+// Every page at the widths in between, where columns start to squeeze. One look is enough for this.
+const BETWEEN = [320, 430, 560, 640, 700, 768, 818, 900, 1023, 1024, 1120, 1280, 1536, 1920];
+if (!only || only.test("widths")) for (const [cookies, suffix, screens] of [[student, "", STUDENT], [inSpanish, "-spanish", STUDENT], [teacher, "", TEACHER]])
+  for (const [name, path, open] of screens) if (!open) jobs.push({ size: "computer", cookies, path, name: `${cookies === teacher ? "teacher-" : ""}${name}${suffix}`, pictures: [], widths: BETWEEN });
+
 const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch({ channel: "msedge" }));
 const found = new Map(); // problem -> the looks it shows up in
 const report = (problem, look = "every look") => found.set(problem, [...(found.get(problem) ?? []), look]);
 
-async function check({ size, cookies, path, open, name, pictures }) {
+async function check({ size, cookies, path, open, name, pictures, widths }) {
   const context = await browser.newContext({ viewport: SIZES[size], permissions: ["clipboard-read", "clipboard-write"], reducedMotion: "reduce" });
   try {
     await context.addCookies(cookies);
@@ -230,7 +254,12 @@ async function check({ size, cookies, path, open, name, pictures }) {
     await page.addStyleTag({ content: "nextjs-portal{display:none}" });
     await page.evaluate(() => document.fonts.ready);
     if (open) await open(page);
-    for (const { theme, density } of LOOKS) {
+    if (widths) for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(120); // Charts redraw to fit.
+      for (const p of await page.evaluate(measure)) report(`${name}: ${p}`, `${width} wide`);
+    }
+    else for (const { theme, density } of LOOKS) {
       // Set on the page only, so no one's saved colors change.
       await page.evaluate(async ([t, d]) => {
         document.documentElement.setAttribute("data-theme", t); document.documentElement.setAttribute("data-density", d);

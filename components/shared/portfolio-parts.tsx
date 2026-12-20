@@ -146,8 +146,8 @@ export function HoldingsTable({ portfolio, onSelect, empty }: {
         <span className="flex min-w-0 items-center gap-3">
           <TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" />
           <span className="min-w-0">
-            <span className="block max-w-28 truncate font-medium text-ink sm:max-w-44 lg:max-w-52">{plainName(h)}</span>
-            <span className="block text-sm text-ink-2">{h.symbol}<span className="hidden sm:inline"> · {t(ASSET_LABEL[h.assetClass])}</span></span>
+            <span className="block max-w-26 truncate font-medium text-ink @min-[22rem]:max-w-32 @table-sm:max-w-44">{plainName(h)}</span>
+            <span className="block text-sm text-ink-2">{t(ASSET_LABEL[h.assetClass])}</span>
           </span>
         </span>
       ),
@@ -155,7 +155,7 @@ export function HoldingsTable({ portfolio, onSelect, empty }: {
     { key: "shares", header: t("Amount"), align: "right", hideBelow: "lg", sortValue: (h) => h.quantity, render: (h) => <span className="font-num">{shares(h.quantity, h.assetClass, lang)}</span> },
     { key: "price", header: t("Price"), align: "right", hideBelow: "md", sortValue: (h) => h.price, render: (h) => <span className="font-num">{price(h.price)}</span> },
     { key: "today", header: day, align: "right", hideBelow: "sm", sortValue: (h) => h.dayChangePct, render: (h) => <Delta value={h.dayChangePct} /> },
-    { key: "value", header: t("Value"), align: "right", sortValue: (h) => h.valueCents, render: (h) => <><span className="block font-num">{money(h.valueCents)}</span><Delta value={h.gainCents} format="cents" size="sm" className="sm:hidden" /></> },
+    { key: "value", header: t("Value"), align: "right", sortValue: (h) => h.valueCents, render: (h) => <><span className="block font-num">{money(h.valueCents)}</span><Delta value={h.gainCents} format="cents" size="sm" className="@table-sm:hidden" /></> },
     {
       key: "gain", header: t("Total gain"), align: "right", hideBelow: "sm", sortValue: (h) => h.gainCents,
       render: (h) => (

@@ -33,7 +33,7 @@ export function FlagFilter({ students, value, onChange }: { students: StudentRow
         return (
           <button
             key={f} type="button" aria-pressed={on} onClick={() => onChange(on ? null : f)}
-            className={`min-h-10 rounded-control border px-3 text-sm ${on ? "border-accent bg-accent-soft font-semibold text-ink" : "border-line-strong bg-surface text-ink hover:bg-sunken"}`}
+            className={`min-h-10 rounded-full border px-3.5 text-sm ${on ? "border-accent bg-accent-soft font-semibold text-ink" : "border-edge bg-surface text-ink hover:bg-sunken"}`}
           >
             {FLAG[f].label} <span className="font-num text-ink-2">{count}</span>
           </button>

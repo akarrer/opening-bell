@@ -136,12 +136,12 @@ const everyone = [
   }),
   // 3. On a phone, set to English. Switches to Spanish, and expects the account to remember it.
   student("03-phone-spanish", "Cami Tres", { ...phone, lang: "es" }, async (s) => {
-    s.step("landing"); await s.page.goto(base, { waitUntil: "networkidle" }); await s.page.getByRole("button", { name: "Español" }).tap(); await s.expect("El mercado está"); await s.expect("Empieza con"); await s.look("landing");
+    s.step("landing"); await s.page.goto(base, { waitUntil: "networkidle" }); await s.page.getByRole("button", { name: "Español" }).tap(); await s.expect(/Mercado (abierto|cerrado)/); await s.expect("Empieza con"); await s.look("landing");
     s.step("join"); await s.join(); await s.look("welcome");
     s.step("buy"); await s.open("ETH-USD"); await s.look("asset"); await s.page.getByRole("button", { name: "$50", exact: true }).tap(); await s.review(); await s.look("review"); await s.confirm(); await s.expect(/^Compraste/); await s.look("bought");
     s.step("every page"); for (const path of ["home", "ranks", "trade", "activity", "privacy"]) { await s.page.goto(`${base}/${path}`); await s.look(path); }
     s.step("sign out"); await s.page.goto(`${base}/home`); await s.page.getByRole("button", { name: /idioma y colores/ }).tap(); await s.look("menu"); await s.page.getByRole("button", { name: "Cerrar sesión" }).tap(); await s.page.waitForURL(`${base}/`);
-    await s.expect("The market is", "the next person on this device still gets Spanish");
+    await s.expect(/Market (open|closed)/, "the next person on this device still gets Spanish");
     s.step("sign in again, starting in English"); await s.page.goto(`${base}/join?code=${section.joinCode}`, { waitUntil: "networkidle" });
     await s.page.getByText("I've been here before").tap(); await s.page.getByLabel("Your name").fill("Cami Tres"); await s.page.getByLabel("Your 6-digit PIN").fill(PIN); await s.page.getByRole("button", { name: "Sign in", exact: true }).tap();
     await s.page.waitForURL(/home/); await s.expect("Valor total", "the account forgot its language");

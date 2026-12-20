@@ -29,7 +29,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
         <div className="min-h-dvh bg-canvas text-ink">
           <SkipLink />
           <Header />
-          <Main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-4 md:px-6 md:pb-12">
+          <Main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-5 md:px-6 md:pt-8 md:pb-12">
             <PausedNotice />
             {children}
           </Main>
@@ -106,9 +106,9 @@ function AccountMenu() {
     <>
       <button
         type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t("Your account, language and colors, {alias}", { alias: session.alias })}
-        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control border border-line px-2.5 text-ink hover:border-line-strong hover:bg-sunken"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control text-ink hover:bg-sunken lg:px-2"
       >
-        <UserRound size={20} aria-hidden />
+        <span className="grid size-9 place-items-center rounded-full bg-accent-soft text-accent"><UserRound size={20} aria-hidden /></span>
         <span className="hidden max-w-36 truncate text-sm font-medium lg:inline">{session.alias}</span>
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t("Your account")} size="md" footer={<SignOutButton />}>

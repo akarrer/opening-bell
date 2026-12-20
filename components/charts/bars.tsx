@@ -124,7 +124,7 @@ export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buc
               {yTicks.map((t) => <g key={t}><line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t ? "var(--chart-grid)" : "var(--line-strong)"} /><text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{t}</text></g>)}
               {buckets.map((b, i) => {
                 const cx0 = left + band * (i + 0.5);
-                const text = every === 1 ? lines[i] : i % every === 0 ? [name(b)] : null;
+                const text = every === 1 ? lines[i] : i % every === 0 && (i === 0 || cx0 + textWidth(name(b)) / 2 <= right) ? [name(b)] : null;
                 return (
                   <g key={b.label}>
                     {b.count > 0 && <path d={column(cx0 - barWidth / 2, y(b.count), barWidth, bottom - y(b.count))} fill="var(--accent)" opacity={current === null || current === i ? 1 : 0.5} />}

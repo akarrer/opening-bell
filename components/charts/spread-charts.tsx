@@ -109,7 +109,7 @@ export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
         <div className={cx("grid h-6 pt-1 text-xs text-ink-2", grid)} aria-hidden="true">
           <span className={cx(axisClass, "font-num")}>
             {/* With no label column beside the axis, the end labels turn inward to stay within the margins. */}
-            {scaleTicks.map((t, i) => <span key={t} className={cx("absolute whitespace-nowrap", wide || (i > 0 && i < scaleTicks.length - 1) ? "-translate-x-1/2" : i ? "-translate-x-[calc(100%-0.75rem)]" : "-translate-x-3")} style={{ left: `${at(t)}%` }}>{valueFormat(t)}</span>)}
+            {scaleTicks.map((t, i) => <span key={t} className={cx("absolute whitespace-nowrap", wide || (i > 0 && i < scaleTicks.length - 1) ? "-translate-x-1/2" : i ? "-translate-x-[calc(100%-0.625rem)]" : "-translate-x-2.5")} style={{ left: `${at(t)}%` }}>{valueFormat(t)}</span>)}
           </span>
         </div>
       </div>

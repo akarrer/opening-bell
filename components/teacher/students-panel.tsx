@@ -38,7 +38,7 @@ export function StudentsPanel({ section, students, onChanged }: { section: Secti
     { key: "spread", header: "Spread-out score", align: "right", hideBelow: "lg", sortValue: (s) => (s.holdingsCount ? s.diversification : NaN), render: (s) => (s.holdingsCount ? Math.round(s.diversification) : "None") },
     { key: "last", header: "Last trade", hideBelow: "lg", sortValue: (s) => (s.lastTradeAt ? Date.parse(s.lastTradeAt) : NaN), render: (s) => <span className="text-ink-2">{s.lastTradeAt ? timeAgo(s.lastTradeAt) : "Never"}</span> },
     { key: "flags", header: "Check on", hideBelow: "md", sortValue: (s) => s.flags.length, render: (s) => <FlagBadges flags={s.flags} /> },
-    { key: "manage", header: "Manage", align: "right", render: (s) => <Button size="sm" variant="secondary" className="max-sm:px-1.5" onClick={() => setManagingId(s.id)} aria-label={`Manage ${label(s)}`}>Manage</Button> },
+    { key: "manage", header: "Manage", align: "right", render: (s) => <Button size="sm" variant="secondary" className="@max-table-sm:px-1.5" onClick={() => setManagingId(s.id)} aria-label={`Manage ${label(s)}`}>Manage</Button> },
   ];
 
   return (

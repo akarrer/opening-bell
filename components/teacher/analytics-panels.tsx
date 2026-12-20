@@ -54,7 +54,7 @@ function TooFew({ what, have }: { what: string; have: number }) {
 function Headline({ data }: { data: Analytics }) {
   const { returns, benchmarkReturn, beatBenchmarkCount, studentCount, tradedCount } = data;
   const sentence = tradedCount === 0
-    ? `None of your ${plural(studentCount, "student")} has traded yet.`
+    ? (studentCount ? `None of your ${plural(studentCount, "student")} has traded yet.` : "No students have joined yet.")
     : benchmarkReturn === null
       ? `${tradedCount} of ${plural(studentCount, "student")} ${tradedCount === 1 ? "has" : "have"} traded.`
       : `${beatBenchmarkCount} of ${plural(tradedCount, "student")} who traded ${beatBenchmarkCount === 1 ? "is" : "are"} ahead of the S&P 500.`;
@@ -104,7 +104,7 @@ function SectionComparison({ data }: { data: Analytics }) {
   const charted = data.sections.filter((s) => s.returns && traded(s) >= MIN_GROUP).sort((a, b) => b.returns!.median - a.returns!.median);
   const left = data.sections.length - charted.length;
   const columns: Column<SectionSummary>[] = [
-    { key: "name", header: "Section", sortValue: (s) => s.name, render: (s) => <><span className="block font-medium text-ink">{s.name}</span><span className="block text-sm text-ink-2 sm:hidden">{share(s.participation)} traded</span></> },
+    { key: "name", header: "Section", sortValue: (s) => s.name, render: (s) => <><span className="block font-medium text-ink">{s.name}</span><span className="block text-sm text-ink-2 @table-sm:hidden">{share(s.participation)} traded</span></> },
     { key: "students", header: "Students", align: "right", sortValue: (s) => s.studentCount, render: (s) => s.studentCount },
     { key: "traded", header: "Have traded", align: "right", hideBelow: "sm", sortValue: (s) => s.participation, render: (s) => share(s.participation) },
     { key: "median", header: "Middle return", align: "right", sortValue: (s) => s.returns?.median ?? NaN, render: (s) => (s.returns ? <Delta value={s.returns.median} /> : "None yet") },

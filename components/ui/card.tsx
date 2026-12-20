@@ -6,17 +6,18 @@ import { useLang } from "@/lib/hooks/lang";
 
 export function Card({ title, description, actions, padded = true, children, className }: { title?: string; description?: string; actions?: ReactNode; padded?: boolean; children?: ReactNode; className?: string }) {
   return (
-    <section className={cx("min-w-0 rounded-card bg-surface text-ink [border:var(--card-border)]", className)}>
+    <section className={cx("flex min-w-0 flex-col rounded-card bg-surface text-ink shadow-card [border:var(--card-border)]", className)}>
       {(title || actions) && (
-        <header className="mx-card flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 [border-bottom:var(--card-head)]">
+        <header className="mx-card flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
           <div className="min-w-0">
-            {title && <h2 className="font-display text-lg leading-tight font-bold">{title}</h2>}
+            {title && <h2 className="font-display text-lg leading-tight font-semibold">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={padded ? "p-card" : undefined}>{children}</div>
+      {/* A message about having nothing yet sits in the middle of whatever height the card has. */}
+      <div className={cx("min-w-0 flex-1 has-[[data-empty]]:grid has-[[data-empty]]:items-center", padded && "px-card pb-card", padded && (title || actions ? "pt-1" : "pt-card"))}>{children}</div>
     </section>
   );
 }
@@ -59,7 +60,7 @@ export function Stat({ label, value, delta, deltaLabel, hint, size = "md", class
   return (
     <div className={cx("min-w-0", className)}>
       <p className={cx("font-medium text-ink-2", !hero && "text-sm")}>{label}</p>
-      <div className={cx("font-num font-bold text-ink [overflow-wrap:anywhere]", hero ? "mt-1 text-5xl leading-none tracking-tight sm:text-6xl" : "text-2xl leading-tight")}>{value}</div>
+      <div className={cx("font-num font-semibold text-ink [overflow-wrap:anywhere]", hero ? "mt-1.5 text-4xl leading-none tracking-tight sm:text-5xl" : "text-2xl leading-tight")}>{value}</div>
       {(delta !== undefined || deltaLabel) && (
         <p className={cx("flex flex-wrap items-baseline gap-x-2", hero ? "mt-2" : "mt-0.5")}>
           {delta !== undefined && <Delta value={delta} size={hero ? "md" : "sm"} />}

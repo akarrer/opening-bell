@@ -6,16 +6,17 @@ import { cx } from "./cx";
 
 export interface Column<R> {
   key: string; header: string; align?: "left" | "right"; render(r: R): ReactNode;
-  sortValue?(r: R): number | string; hideBelow?: "sm" | "md" | "lg";
+  sortValue?(r: R): number | string; hideBelow?: "xs" | "sm" | "md" | "lg";
 }
 export interface TableProps<R> {
   columns: Column<R>[]; rows: R[]; rowKey(r: R): string; onRowClick?(r: R): void;
   initialSort?: { key: string; dir: "asc" | "desc" }; caption: string; empty?: ReactNode; className?: string;
 }
-const HIDE = { sm: "max-sm:hidden", md: "max-md:hidden", lg: "max-lg:hidden" } as const;
+// Columns go by the room the table has, not the size of the window: the same table sits in wide and narrow places.
+const HIDE = { xs: "@max-[22rem]:hidden", sm: "@max-table-sm:hidden", md: "@max-table-md:hidden", lg: "@max-table-lg:hidden" } as const;
 // Whichever column is last at each size ends at the card's margin, even when the ones after it are hidden.
-const END = { sm: "max-sm:pr-card", md: "max-md:pr-card", lg: "max-lg:pr-card" } as const;
-const WIDTHS = ["sm", "md", "lg"] as const;
+const END = { xs: "@max-[22rem]:pr-card", sm: "@max-table-sm:pr-card", md: "@max-table-md:pr-card", lg: "@max-table-lg:pr-card" } as const;
+const WIDTHS = ["xs", "sm", "md", "lg"] as const;
 function endsRow<R>(columns: Column<R>[], i: number): string | undefined {
   const after = columns.slice(i + 1).map((c) => WIDTHS.indexOf(c.hideBelow as "sm"));
   return after.length ? END[WIDTHS[Math.min(...after)]] : "pr-card";
@@ -52,21 +53,21 @@ export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, capti
   };
 
   return (
-    <div className={cx("relative max-w-full overflow-x-auto", className)}>
+    <div className={cx("@container relative max-w-full overflow-x-auto", className)}>
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b-2 border-line-strong text-sm text-ink-2">
+          <tr className="border-b border-line text-sm text-ink-2">
             {columns.map((c, i) => {
               const active = sort?.key === c.key;
               const right = c.align === "right";
               const Icon = !active ? ChevronsUpDown : sort?.dir === "asc" ? ChevronUp : ChevronDown;
               return (
                 <th key={c.key} scope="col" aria-sort={c.sortValue ? (active ? (sort?.dir === "asc" ? "ascending" : "descending") : "none") : undefined}
-                  className={cx("pr-3 pl-3 font-semibold whitespace-nowrap first:pl-card max-sm:pl-0", endsRow(columns, i), right && "text-right", c.hideBelow && HIDE[c.hideBelow])}>
+                  className={cx("pr-2.5 pl-2.5 font-medium whitespace-nowrap @max-[21rem]:whitespace-normal first:pl-card @max-table-sm:pl-0 @max-table-sm:first:pl-card", endsRow(columns, i), right && "text-right", c.hideBelow && HIDE[c.hideBelow])}>
                   {c.sortValue ? (
-                    <button type="button" onClick={() => toggle(c)} className={cx("inline-flex min-h-11 items-center gap-1 font-semibold hover:text-ink", right && "flex-row-reverse", active && "text-ink")}>
-                      {c.header}<Icon className={cx("size-4 shrink-0", !active && "opacity-60")} aria-hidden="true" />
+                    <button type="button" onClick={() => toggle(c)} className={cx("group inline-flex min-h-11 items-center text-inherit gap-1 font-medium hover:text-ink", right && "flex-row-reverse text-right", active && "text-ink")}>
+                      {c.header}<Icon className={cx("size-4 shrink-0", !active && "opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60")} aria-hidden="true" />
                     </button>
                   ) : <span className="inline-flex min-h-11 items-center">{c.header}</span>}
                 </th>
@@ -80,7 +81,7 @@ export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, capti
             return (
               <tr key={key} onClick={onRowClick ? (e) => rowClick(e, r) : undefined} className={cx("border-b border-line last:border-b-0", onRowClick && "cursor-pointer hover:bg-sunken")}>
                 {columns.map((c, i) => (
-                  <td key={c.key} className={cx("relative h-row py-1.5 pr-3 pl-3 first:pl-card max-sm:pl-0", endsRow(columns, i), c.align === "right" && "text-right font-num whitespace-nowrap", c.hideBelow && HIDE[c.hideBelow])}>
+                  <td key={c.key} className={cx("relative h-row py-1.5 pr-2.5 pl-2.5 first:pl-card @max-table-sm:pl-0 @max-table-sm:first:pl-card", endsRow(columns, i), c.align === "right" && "text-right font-num whitespace-nowrap", c.hideBelow && HIDE[c.hideBelow])}>
                     {i === 0 && onRowClick ? (
                       <>
                         <button type="button" className="row-open sr-only" aria-labelledby={`${id}-o ${id}-${key}`} onClick={() => onRowClick(r)} />

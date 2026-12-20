@@ -10,6 +10,7 @@
   --color-sunken: var(--sunken);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -28,14 +29,20 @@
   --radius-card: var(--r-card);
   --radius-control: var(--r-control);
   --shadow-raised: var(--elevation);
+  --shadow-card: var(--card-shadow);
 
   --spacing-card: var(--pad-card);
   --spacing-row: var(--row-h);
   --spacing-gap: var(--gap);
 
+  /* Where a Table drops columns: below these widths of its own. */
+  --container-table-sm: 42rem;
+  --container-table-md: 49rem;
+  --container-table-lg: 66rem;
+
   --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-board), ui-sans-serif, system-ui, sans-serif;
-  --font-display--font-variation-settings: "wdth" 108;
+  --font-display--font-variation-settings: "wdth" 102;
   --font-num: var(--font-board), ui-sans-serif, system-ui, sans-serif;
   --font-num--font-feature-settings: "tnum", "lnum";
   --font-num--font-variation-settings: "wdth" 92;
@@ -44,8 +51,8 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --canvas: #edf1ef; --surface: #ffffff; --raised: #ffffff; --sunken: #e3e9e6;
-  --line: #ccd6d1; --line-strong: #74827b;
+  --canvas: #f6f8f7; --surface: #ffffff; --raised: #ffffff; --sunken: #edf1ef;
+  --line: #e0e6e3; --line-strong: #74827b;
   --ink: #12201b; --ink-2: #394a42; --ink-3: #51605a;
   --gain: #047554; --gain-soft: #e6f1ee; --loss: #b71c0e; --loss-soft: #f8e8e7; --warn: #7d5e07; --warn-soft: #f2efe6;
 }
@@ -118,22 +125,24 @@
 
 /* ---------- character: what makes each theme more than a recolor ---------- */
 :root, [data-theme] {
-  --r-card: 6px; --r-control: 4px; --card-border: 1px solid var(--line);
-  --card-head: 2px solid var(--ink); --elevation: 0 10px 30px -12px rgb(10 30 22 / .35), 0 2px 6px rgb(10 30 22 / .1);
+  --r-card: 12px; --r-control: 8px; --card-border: 1px solid var(--line); --card-shadow: 0 1px 2px rgb(16 32 25 / .05);
+  /* The outline of buttons and choices. Fields use line-strong, which is darker, because an empty box has no words to show where it is. */
+  --edge: color-mix(in oklab, var(--line), var(--line-strong) 35%);
+  --elevation: 0 10px 30px -12px rgb(10 30 22 / .35), 0 2px 6px rgb(10 30 22 / .1);
   --board: #15241e; --board-ink: #f4f6ef; --page-bg: none;
 }
-/* Quote board: square panels, no soft shadows. */
-[data-theme="dark"] { --r-card: 3px; --r-control: 3px; --card-head: 1px solid var(--line-strong); --elevation: 0 0 0 1px var(--line-strong), 0 16px 32px rgb(0 0 0 / .6); --board: #0f0f0e; --board-ink: #f3f1e7; }
+/* Quote board: charcoal panels, no soft shadows. */
+[data-theme="dark"] { --r-card: 10px; --r-control: 7px; --card-shadow: none; --elevation: 0 0 0 1px var(--edge), 0 16px 32px rgb(0 0 0 / .6); --board: #0f0f0e; --board-ink: #f3f1e7; }
 /* After hours: tonal panels with no outlines, rounder. */
-[data-theme="midnight"] { --r-card: 14px; --r-control: 8px; --card-border: 1px solid transparent; --card-head: 1px solid var(--line); --elevation: 0 18px 40px rgb(2 4 16 / .7); --board: #070b1f; --board-ink: #e9edff; }
-/* Slate: chalk outlines, double-ruled headings, faint eraser marks. */
-[data-theme="chalkboard"] { --r-card: 2px; --r-control: 2px; --card-border: 1.5px solid var(--line); --card-head: 4px double var(--line-strong); --elevation: 0 0 0 1.5px var(--line-strong), 0 14px 28px rgb(5 18 12 / .5); --board: #172b24; --board-ink: #f7f8ef;
+[data-theme="midnight"] { --r-card: 14px; --r-control: 8px; --card-border: 1px solid transparent; --card-shadow: none; --elevation: 0 18px 40px rgb(2 4 16 / .7); --board: #070b1f; --board-ink: #e9edff; }
+/* Slate: chalk outlines, faint eraser marks. */
+[data-theme="chalkboard"] { --r-card: 6px; --r-control: 5px; --card-border: 1px solid var(--line); --card-shadow: none; --elevation: 0 0 0 1px var(--edge), 0 14px 28px rgb(5 18 12 / .5); --board: #172b24; --board-ink: #f7f8ef;
   --page-bg: linear-gradient(102deg, transparent 20%, rgb(255 255 255 / .025) 32%, transparent 46%, rgb(255 255 255 / .02) 70%, transparent 84%); }
 /* Early bus: sky behind the page, big soft corners. */
-[data-theme="sunrise"] { --r-card: 18px; --r-control: 10px; --card-border: 1px solid transparent; --card-head: 1px solid var(--line); --elevation: 0 14px 34px -10px rgb(120 30 70 / .3); --board: #35122f; --board-ink: #fffafa;
+[data-theme="sunrise"] { --r-card: 18px; --r-control: 10px; --card-border: 1px solid transparent; --elevation: 0 14px 34px -10px rgb(120 30 70 / .3); --board: #35122f; --board-ink: #fffafa;
   --page-bg: linear-gradient(180deg, var(--sunken) 0, var(--canvas) 22rem); }
 /* High contrast: no shadows, no tints doing a border's job. */
-[data-theme="contrast"] { --r-card: 0px; --r-control: 0px; --card-border: 2px solid #fff; --card-head: 2px solid #fff; --elevation: 0 0 0 2px #fff; --board: #000; --board-ink: #fff; }
+[data-theme="contrast"] { --r-card: 0px; --r-control: 0px; --card-border: 2px solid #fff; --card-shadow: none; --elevation: 0 0 0 2px #fff; --board: #000; --board-ink: #fff; }
 
 /* ---------- chart palette: 8 slots in a fixed, CVD-checked order ---------- */
 :root, [data-theme="light"], [data-theme="sunrise"] {
@@ -175,8 +184,9 @@ tr:has(.row-open:focus-visible) { outline: 3px solid var(--accent); outline-offs
 /* Printed, projected and forced-color charts keep their fills. */
 .chart-mark { forced-color-adjust: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 
+/* No transition at all, not a very short one: a short one applies to everything, and chart shapes could stop partway. */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (forced-colors: active) {
   :root, [data-theme], [data-theme][data-accent] {

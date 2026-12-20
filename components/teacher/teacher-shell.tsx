@@ -23,17 +23,17 @@ export function TeacherShell({ children }: { children: ReactNode }) {
           <SkipLink />
           <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface p-4 lg:flex">
             <Link href="/teacher" aria-label="Opening Bell, all sections" className="mb-6 px-2 pt-1"><Logo /></Link>
-            <Nav onNew={newSection} />
+            <Nav onNew={newSection} tools={<HideNamesToggle className="mb-2 w-full" />} />
           </aside>
           <div className="min-w-0">
-            <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface px-4 md:px-6">
-              <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" className="flex min-h-11 items-center gap-2 rounded-control pr-3 font-medium hover:bg-sunken lg:hidden">
+            <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface px-4 md:px-6 lg:hidden">
+              <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" className="flex min-h-11 items-center gap-2 rounded-control pr-3 font-medium hover:bg-sunken">
                 <Menu size={20} aria-hidden /> Menu
               </button>
-              <Link href="/teacher" aria-label="Opening Bell, all sections" className="max-sm:hidden lg:hidden"><Logo /></Link>
+              <Link href="/teacher" aria-label="Opening Bell, all sections" className="max-sm:hidden"><Logo /></Link>
               <div className="ml-auto"><HideNamesToggle /></div>
             </header>
-            <Main className="mx-auto w-full max-w-[100rem] px-4 pb-16 pt-6 md:px-6">{children}</Main>
+            <Main className="mx-auto w-full max-w-[100rem] px-4 pb-16 pt-6 md:px-6 lg:px-8 lg:pt-8">{children}</Main>
           </div>
         </div>
         <Dialog open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" size="sm">
@@ -45,13 +45,13 @@ export function TeacherShell({ children }: { children: ReactNode }) {
   );
 }
 
-function HideNamesToggle() {
+function HideNamesToggle({ className }: { className?: string }) {
   const { preferences, setPreferences } = useTheme();
   const announce = useAnnounce();
   const hidden = preferences.hideNames;
   return (
     <Button
-      size="sm" variant={hidden ? "primary" : "secondary"} aria-pressed={hidden}
+      size="sm" className={className} variant={hidden ? "primary" : "secondary"} aria-pressed={hidden}
       icon={hidden ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
       onClick={() => {
         setPreferences({ hideNames: !hidden });
@@ -63,7 +63,7 @@ function HideNamesToggle() {
   );
 }
 
-function Nav({ onNew, onNavigate }: { onNew: () => void; onNavigate?: () => void }) {
+function Nav({ onNew, onNavigate, tools }: { onNew: () => void; onNavigate?: () => void; tools?: ReactNode }) {
   const pathname = usePathname();
   const sections = useSections();
   const session = useTeacherSession();
@@ -108,6 +108,7 @@ function Nav({ onNew, onNavigate }: { onNew: () => void; onNavigate?: () => void
         )}
       </nav>
       <div className="mt-4 border-t border-line pt-3">
+        {tools}
         {item("/teacher/settings", <><Settings size={18} aria-hidden /> Settings</>)}
         <p className="truncate px-2.5 py-2 text-sm text-ink-2">Signed in as {session.name}</p>
         <SignOutButton className="w-full" />

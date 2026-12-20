@@ -68,13 +68,13 @@ export function Switch({ label, description, checked, onChange, disabled, classN
 export function Segmented<V extends string>({ label, options, value, onChange, size = "md", className }: { label: string; options: { value: V; label: string; icon?: ReactNode }[]; value: V; onChange(v: NoInfer<V>): void; size?: "sm" | "md"; className?: string }) {
   const name = useId();
   return (
-    <fieldset className={cx("inline-flex max-w-full min-w-0 flex-wrap gap-0.5 rounded-control border border-line-strong bg-sunken p-0.5", className)}>
+    <fieldset className={cx("inline-flex max-w-full min-w-0 flex-wrap gap-0.5 rounded-control bg-sunken p-1 ring-1 ring-line ring-inset", className)}>
       <legend className="sr-only">{label}</legend>
       {options.map((o) => (
         <label key={o.value} className={cx(
-          "relative flex flex-1 items-center justify-center gap-1.5 rounded-[calc(var(--r-control)-1px)] font-semibold whitespace-nowrap transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent [&_svg]:size-4",
-          size === "sm" ? "min-h-10 px-2.5 text-sm" : "min-h-10 px-3.5",
-          value === o.value ? "on-mark bg-ink text-surface" : "text-ink-2 hover:text-ink",
+          "relative flex flex-1 items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--r-control)-3px))] font-semibold whitespace-nowrap transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent [&_svg]:size-4",
+          size === "sm" ? "min-h-10 px-3 text-sm max-[360px]:px-1.5" : "min-h-10 px-3.5 max-[360px]:px-1.5",
+          value === o.value ? "on-mark bg-surface text-accent shadow-card ring-1 ring-edge" : "text-ink-2 hover:text-ink",
         )}>
           <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
           {o.icon}{o.label}

@@ -25,13 +25,13 @@ export function Dialog({ open, onClose, title, description, footer, size = "md",
       // Only a press that starts and ends on the backdrop closes it, so dragging a text selection out is safe.
       onPointerDown={(e) => { pressedBackdrop.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (e.target === e.currentTarget && pressedBackdrop.current) onClose(); }}
-      className={cx("m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-hidden rounded-card border border-line-strong bg-raised p-0 text-ink shadow-raised backdrop:bg-black/60", WIDTH[size], className)}>
+      className={cx("m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-hidden rounded-card border border-edge bg-raised p-0 text-ink shadow-raised backdrop:bg-black/50", WIDTH[size], className)}>
       {open && (
         // When zoomed in there is little height, so everything scrolls together instead of the middle only.
         <div className="flex max-h-[calc(100dvh-2rem-2px)] flex-col [@media(max-height:30rem)]:block [@media(max-height:30rem)]:overflow-y-auto">
           <header className="px-5 pt-4 pb-3">
             <div className="flex items-start justify-between gap-4">
-              <h2 id={`${id}-t`} className="font-display text-xl leading-tight font-bold">{title}</h2>
+              <h2 id={`${id}-t`} className="font-display text-xl leading-tight font-semibold">{title}</h2>
               {/* The X itself, not its larger touch area, lines up with the title and the margin. */}
               <button type="button" onClick={onClose} aria-label={t("Close")} className="-my-2.5 -mr-3 grid size-11 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink"><X className="size-5" aria-hidden="true" /></button>
             </div>

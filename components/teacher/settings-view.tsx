@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/shared/shell";
 
 const COLUMNS: Column<AuditEntry>[] = [
   { key: "at", header: "When", sortValue: (a) => Date.parse(a.at), render: (a) => <span className="whitespace-nowrap">{dateTime(a.at)}</span> },
-  { key: "action", header: "What happened", sortValue: (a) => a.action, render: (a) => <><span className="block font-medium text-ink">{words(a.action)}</span><span className="block text-sm text-ink-2 sm:hidden">{a.detail}</span></> },
+  { key: "action", header: "What happened", sortValue: (a) => a.action, render: (a) => <><span className="block font-medium text-ink">{words(a.action)}</span><span className="block text-sm text-ink-2 @table-sm:hidden">{a.detail}</span></> },
   { key: "detail", header: "Details", hideBelow: "sm", render: (a) => <span className="text-ink-2">{a.detail}</span> },
 ];
 const ACTIONS: Record<string, string> = {

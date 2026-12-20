@@ -1,26 +1,25 @@
 "use client";
 
 import { clockTime } from "@/lib/format";
-import { atWord, dayWord, howLong, marketStatus, whenWords } from "@/lib/market-hours";
+import { marketStatus, whenWords } from "@/lib/market-hours";
 import { useLang } from "@/lib/hooks/lang";
 import { useNow } from "@/lib/hooks/use-now";
 
-/** The next bell, as big digits in the reader's own time zone. For the dark landing board. */
-export function MarketBoard() {
+/** Whether the market is open and what's next, for the dark part of the start page. */
+export function MarketNote() {
   const { lang, t } = useLang();
   const now = useNow();
   const status = now === null ? null : marketStatus(now);
-  const next = status && (status.open ? status.closes : status.opens);
-  const [digits, half] = next ? clockTime(next).split(/\s/) : ["", ""];
   return (
-    <div className="w-full max-w-sm shrink-0 rounded-card border-2 border-board-ink/60 p-6 text-board-ink lg:p-8">
-      <p className="text-lg font-semibold">{t(status ? (status.open ? "The market is open" : "The market is closed") : "The stock market")}</p>
-      <p className="mt-4">{status ? `${t(status.open ? "Closes {when}" : "Opens {when}", { when: dayWord(next!, now!, lang) })} ${atWord(next!, lang)}` : "\u00a0"}</p>
-      <p className="mt-1 flex min-h-20 items-baseline gap-3 font-num leading-none font-extrabold">
-        <span className="text-7xl lg:text-8xl">{digits}</span> <span className="text-3xl">{half}</span>
-      </p>
-      <p className="mt-3">{status ? t("That's in {time}.", { time: howLong(next! - now!, lang) }) : "\u00a0"}</p>
-    </div>
+    <p className="flex min-h-6 flex-wrap items-center gap-x-2 text-sm text-board-ink">
+      {status && (
+        <>
+          <span className={`size-2 rounded-full ${status.open ? "bg-board-ink" : "border border-board-ink"}`} aria-hidden />
+          <b className="font-semibold">{t(status.open ? "Market open" : "Market closed")}</b>
+          <span>{t(status.open ? "Closes {when}" : "Opens {when}", { when: whenWords(status.open ? status.closes : status.opens, now!, lang) })}</span>
+        </>
+      )}
+    </p>
   );
 }
 

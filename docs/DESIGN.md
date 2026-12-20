@@ -5,8 +5,9 @@ At 9:30 a.m. a bell rings in New York and the market opens. A bell rings in scho
 those meet, so it borrows from two real objects: the **quote board** and the **school bell**.
 - The logo is a bell. **Never draw a clock face**, in art or icons: most of these students can't read one.
 - Show time as digits in the student's own time zone ("Opens Monday at 7:30 AM"), using `lib/market-hours.ts`.
-- The class code is typed into six flaps of a quote board. `bg-board` is kept for that moment. Don't use it for cards.
-- Everything else is a ledger: ruled rows, strong headings, numbers that line up.
+- `bg-board` is kept for the top of the start page, where the class code is typed. Don't use it for cards.
+- Everything else is calm and quiet: white cards with a thin line and a faint shadow, thin rules between rows, and
+  numbers that line up. No heavy black rules, thick outlines or extra-bold type. They made the app look dated.
 
 Numbers are the loudest thing on a screen. If two things compete, make the one that isn't a number quieter.
 
@@ -22,10 +23,10 @@ except long symbols inside a `TickerMark`.
 
 ## Tokens (Tailwind utilities)
 - Surfaces: `canvas` (page), `surface` (cards), `raised` (dialogs, tooltips), `sunken` (wells, hover).
-- Lines: `line` for dividers, `line-strong` for control edges (at least 3:1).
+- Lines: `line` for dividers, `edge` for buttons and choices, `line-strong` for the edges of fields (at least 3:1).
 - Text: `ink`, `ink-2` (supporting), `ink-3` (quiet). All pass AA on all four surfaces.
 - `accent`, `on-accent`, `accent-soft`; `gain`, `loss`, `warn`, each with `-soft`.
-- Shape: `rounded-card`, `rounded-control`, `shadow-raised` (floating things only).
+- Shape: `rounded-card`, `rounded-control`, `shadow-card` (cards), `shadow-raised` (floating things only).
 - Density: `p-card`, `h-row`, `gap-gap`. Use these for cards, rows and grids so the Spacing setting works.
 - Charts: `var(--chart-1)` to `var(--chart-8)`, in that order. `var(--chart-benchmark)` is always the market.
 
@@ -45,7 +46,8 @@ accent pairs, plus gain against loss for color-blind readers.
 4. Text never wears a chart color. Put a key beside it.
 5. One y-axis per chart. The market is dashed, so it reads without color.
 6. Use `md` or `lg` controls for students. `sm` is under 44px; keep it for dense teacher tools.
-7. Pages never scroll sideways. `Table` scrolls inside itself; use `hideBelow` first.
+7. Pages never scroll sideways. `Table` scrolls inside itself; use `hideBelow` first. Columns hide by the table's own
+   width, not the window's, so a cell that shows only when a column is hidden uses `@table-sm:hidden`, not `sm:hidden`.
 8. Copy: plain words, short sentences, sentence case. Say what happened and what to do next.
 9. Give a `Tabs` panel `role="tabpanel"` and `aria-labelledby="tab-<id>"`.
 
@@ -55,6 +57,7 @@ accent pairs, plus gain against loss for color-blind readers.
 - **Everything in a card starts and ends at the card's margins**: lists, links, charts, table columns. To highlight a row,
   let the color reach outside with `-mx-2 px-2`; don't indent the row.
 - **Cards side by side** start and end together, so don't add `items-start` to a grid of cards.
+- **Nothing covers anything else**, at any width. Side-by-side layouts switch only once both sides fit.
 - **Tables** fit at every size. When a column is hidden on a phone, show what matters from it under the name.
 - **Pop-ups:** use `Dialog`. Its title, body and close X share the margins, and its buttons fill the width on a phone. A button
   beside a field gets `sm:pt-7.5`, so it meets the field on a computer and sits close under it on a phone.

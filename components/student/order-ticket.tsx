@@ -19,7 +19,7 @@ import { estimateOrder, floorShares, newClientId, sharesToSell, type AmountMode 
 const REASON_MAX = 500;
 const QUICK_DOLLARS = [50, 100, 500, 1000];
 const QUICK_SHARES = [1, 5, 10];
-const HEADING = "font-display text-xl font-semibold text-ink outline-none";
+const HEADING = "scroll-mt-24 scroll-mb-24 font-display text-xl font-semibold text-ink outline-none";
 
 type Step = "edit" | "review" | "done";
 
@@ -64,7 +64,17 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   const onPurpose = (e: { timeStamp: number }) => e.timeStamp - nextPressedAt.current > 500;
 
   useEffect(() => {
-    if (stepped.current) headingRef.current?.focus();
+    const heading = headingRef.current;
+    if (!stepped.current || !heading) return;
+    // The browser's own scroll on focus can leave the heading under the bar at the top. This one keeps its margin.
+    const show = () => { if (document.activeElement === heading) heading.scrollIntoView({ block: "nearest" }); };
+    heading.focus({ preventScroll: true });
+    show();
+    // After a trade, "What you own" can appear above the form a moment later and push the heading out of view.
+    const settling = new ResizeObserver(show);
+    settling.observe(document.body);
+    const stop = setTimeout(() => settling.disconnect(), 2000);
+    return () => { clearTimeout(stop); settling.disconnect(); };
   }, [step]);
   useEffect(() => {
     const onBack = () => {
@@ -351,7 +361,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 
 function QuickButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="min-h-10 rounded-control border border-line-strong bg-surface px-3 font-num text-sm text-ink hover:bg-sunken">
+    <button type="button" onClick={onClick} className="min-h-10 rounded-control border border-edge bg-surface px-3 font-num text-sm text-ink hover:bg-sunken">
       {children}
     </button>
   );

@@ -120,7 +120,7 @@ export function JoinForm() {
   };
   return (
     <Frame>
-      <h1 className="mb-6 font-display text-3xl font-semibold text-ink">{t(mode === "new" ? "Join your class" : "Welcome back")}</h1>
+      <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">{t(mode === "new" ? "Join your class" : "Welcome back")}</h1>
       {ended && <div className="mb-5"><Alert tone="info">{t("You were signed out. Sign in again to keep going.")}</Alert></div>}
       <Segmented<Mode>
         label={t("Have you been here before?")} value={mode} onChange={(m) => { setMode(m); setErrors({}); }}
@@ -182,7 +182,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           <Link href="/" aria-label={t("Opening Bell start page")}><Logo /></Link>
           <LanguageButton />
         </header>
-        <main>{children}</main>
+        <main className="rounded-card bg-surface p-5 shadow-card [border:var(--card-border)] sm:p-8">{children}</main>
         <footer className="mt-10 flex flex-wrap justify-between gap-x-6 text-sm">
           <Link href="/privacy" className="inline-flex min-h-11 items-center text-ink-2 underline">{t("How we keep your information private")}</Link>
           <Link href="/login" className="inline-flex min-h-11 items-center text-ink-2 underline">{t("I'm a teacher")}</Link>

@@ -68,14 +68,14 @@ export function SectionSettings({ section }: { section: Section }) {
   return (
     <div className="grid max-w-3xl gap-gap">
       <Card title="Name and period">
-        <form noValidate className="flex flex-wrap items-start gap-4" onSubmit={(e) => {
+        <form noValidate className="grid grid-cols-[1fr_auto] items-start gap-4 sm:grid-cols-[1fr_7rem_auto]" onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return setNameError("Enter a name for the section.");
           setNameError(undefined);
           void save({ name: name.trim(), period: period.trim() || null }, "Section saved");
         }}>
-          <Input label="Section name" value={name} maxLength={60} autoComplete="off" error={nameError} onChange={(e) => setName(e.target.value)} className="min-w-56 flex-1" />
-          <Input label="Period" value={period} maxLength={20} autoComplete="off" onChange={(e) => setPeriod(e.target.value)} className="w-28" />
+          <Input label="Section name" value={name} maxLength={60} autoComplete="off" error={nameError} onChange={(e) => setName(e.target.value)} className="max-sm:col-span-2" />
+          <Input label="Period" value={period} maxLength={20} autoComplete="off" onChange={(e) => setPeriod(e.target.value)} />
           <div className="pt-7.5"><Button type="submit" variant="secondary" loading={saving}>Save</Button></div>
         </form>
       </Card>

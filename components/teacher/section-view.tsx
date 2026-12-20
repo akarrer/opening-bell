@@ -94,12 +94,12 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
   const router = useRouter();
   const { label, hidden } = useStudentLabel();
   const holdings: Column<TopHolding>[] = [
-    { key: "name", header: "Investment", sortValue: plainName, render: (h) => <span className="block"><span className="block font-medium text-ink">{plainName(h)}</span><span className="text-sm text-ink-2">{h.symbol}</span></span> },
+    { key: "name", header: "Investment", sortValue: plainName, render: (h) => <span className="block"><span className="block font-medium text-ink">{plainName(h)}</span><span className="text-sm text-ink-2">{h.symbol}<span className="@min-[22rem]:hidden"> · {money(h.valueCents)}</span></span></span> },
     { key: "holders", header: "Students", align: "right", sortValue: (h) => h.holders, render: (h) => h.holders },
-    { key: "value", header: "Total value", align: "right", sortValue: (h) => h.valueCents, render: (h) => money(h.valueCents) },
+    { key: "value", header: "Total value", align: "right", hideBelow: "xs", sortValue: (h) => h.valueCents, render: (h) => money(h.valueCents) },
   ];
   const traders: Column<StudentRow>[] = [
-    { key: "name", header: hidden ? "Nickname" : "Student", sortValue: label, render: (s) => <><span className="block font-medium text-ink">{label(s)}</span>{s.topHolding && <span className="block text-sm text-ink-2 sm:hidden">{s.topHolding.symbol.replace(/-USD$/, "")}, {share(s.topHolding.weight)}</span>}</> },
+    { key: "name", header: hidden ? "Nickname" : "Student", sortValue: label, render: (s) => <><span className="block font-medium text-ink">{label(s)}</span>{s.topHolding && <span className="block text-sm text-ink-2 @table-sm:hidden">{s.topHolding.symbol.replace(/-USD$/, "")}, {share(s.topHolding.weight)}</span>}</> },
     { key: "trades", header: "Trades", align: "right", sortValue: (s) => s.tradeCount, render: (s) => s.tradeCount },
     { key: "owns", header: "Owns", align: "right", hideBelow: "sm", sortValue: (s) => s.holdingsCount, render: (s) => s.holdingsCount },
     { key: "top", header: "Biggest holding", hideBelow: "sm", sortValue: (s) => s.topHolding?.weight ?? NaN, render: (s) => (s.topHolding ? `${s.topHolding.symbol.replace(/-USD$/, "")}, ${share(s.topHolding.weight)}` : "None") },

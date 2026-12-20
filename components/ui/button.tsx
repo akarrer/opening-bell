@@ -10,14 +10,14 @@ interface Look { variant?: Variant; size?: Size; icon?: ReactNode }
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-accent text-on-accent border-transparent hover:bg-[color-mix(in_oklab,var(--accent),var(--ink)_14%)]",
-  secondary: "bg-surface text-ink border-line-strong hover:bg-sunken",
+  secondary: "bg-surface text-ink border-edge hover:border-line-strong hover:bg-sunken",
   ghost: "bg-transparent text-ink border-transparent hover:bg-sunken",
   danger: "bg-loss text-surface border-transparent hover:bg-[color-mix(in_oklab,var(--loss),var(--ink)_14%)]",
 };
 const SIZE: Record<Size, string> = {
   sm: "min-h-9 px-3 text-sm gap-1.5",
   md: "min-h-11 px-4 text-base gap-2",
-  lg: "min-h-13 px-6 text-lg gap-2.5",
+  lg: "min-h-12 px-5 text-base gap-2",
 };
 const look = (variant: Variant, size: Size, className?: string) =>
   cx(
