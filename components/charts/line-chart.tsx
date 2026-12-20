@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { dateShort } from "@/lib/format";
+import { useLang } from "@/lib/hooks/lang";
 import { ChartFrame, PlotArea, Tip, useWidth, type LegendItem, type TipRow } from "./frame";
 import { anchorFor, AXIS_TEXT, axisPicks, extent, linear, slot, textWidth, ticks } from "./scale";
 
@@ -12,7 +13,9 @@ export interface LineChartProps {
 const colorOf = (s: LineSeries, i: number) =>
   s.color === "accent" ? "var(--accent)" : s.color === "benchmark" ? "var(--chart-benchmark)" : slot((s.color ?? i + 1) - 1);
 
-export function LineChart({ series, yFormat, xFormat = dateShort, height = 280, baseline, band, ariaLabel, className }: LineChartProps) {
+export function LineChart({ series, yFormat, xFormat: given, height = 280, baseline, band, ariaLabel, className }: LineChartProps) {
+  const { lang, t } = useLang();
+  const xFormat = given ?? ((iso: string) => dateShort(iso, lang));
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
 
@@ -39,7 +42,7 @@ export function LineChart({ series, yFormat, xFormat = dateShort, height = 280, 
   const current = active === null || active >= n ? null : active;
 
   const yTicks = ticks(data.range[0], data.range[1], Math.max(2, Math.round(height / 60)));
-  const labels = yTicks.map(yFormat);
+  const labels = yTicks.map((n) => yFormat(n));
   const top = 10, bottom = height - 26;
   const left = Math.ceil(Math.max(...labels.map(textWidth))) + 10;
   const right = Math.max(left + 1, width - 10);
@@ -61,10 +64,10 @@ export function LineChart({ series, yFormat, xFormat = dateShort, height = 280, 
   });
   if (band && data.band.length) legend.push({ label: band.label, color: "var(--accent)", kind: "wash" });
 
-  const xLabels = xs.map(xFormat);
+  const xLabels = xs.map((iso) => xFormat(iso));
   const xTicks = axisPicks(xLabels, right - left);
   const table = {
-    columns: ["Date", ...lines.map((l) => l.label), ...(band ? [`${band.label}, low`, `${band.label}, high`] : [])],
+    columns: [t("Date"), ...lines.map((l) => l.label), ...(band ? [`${band.label}, low`, `${band.label}, high`] : [])],
     // Newest first: it is the row people look for.
     rows: xs.map((_, i) => {
       const b = bandAt.get(i);
@@ -80,10 +83,10 @@ export function LineChart({ series, yFormat, xFormat = dateShort, height = 280, 
             text={(i) => `${xFormat(xs[i])}: ${rowsAt(i).map((r) => `${r.label} ${r.value}`).join(", ")}`}
             pick={(px) => Math.min(n - 1, Math.max(0, Math.round(((px - left) / (right - left)) * (n - 1))))}>
             <svg width={width} height={height} className="block" aria-hidden="true">
-              {yTicks.map((t, i) => (
-                <g key={t}>
-                  <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke="var(--chart-grid)" />
-                  {labels[i] !== labels[i - 1] && <text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{labels[i]}</text>}
+              {yTicks.map((tick, i) => (
+                <g key={tick}>
+                  <line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke="var(--chart-grid)" />
+                  {labels[i] !== labels[i - 1] && <text {...AXIS_TEXT} x={left - 8} y={y(tick) + 4} textAnchor="end">{labels[i]}</text>}
                 </g>
               ))}
               {xTicks.map((i) => (

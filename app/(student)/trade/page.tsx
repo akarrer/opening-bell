@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { TradeView } from "@/components/student/trade-view";
+import { titled } from "@/lib/server/lang";
 
-export const metadata: Metadata = { title: "Trade" };
+export const generateMetadata = () => titled("Trade");
 
 export default function Page() {
   return <TradeView />;

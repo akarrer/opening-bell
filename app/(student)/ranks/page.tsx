@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { RanksView } from "@/components/student/ranks-view";
+import { titled } from "@/lib/server/lang";
 
-export const metadata: Metadata = { title: "Ranks" };
+export const generateMetadata = () => titled("Ranks");
 
 export default function Page() {
   return <RanksView />;

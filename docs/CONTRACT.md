@@ -53,7 +53,7 @@ All are client-safe, accept `className`, and use CSS tokens only.
 - `useToast(): (t: {tone?: "good"|"danger"|"info"; title: string; body?: string}) => void` and `ToastProvider`
 - `TickerMark {symbol: string; assetClass: AssetClass; size?: "sm"|"md"|"lg"}`; `AssetBadge {assetClass}`; `Logo`
 `@/components/theme`: `ThemeProvider` (mounted in layout by Design), `useTheme(): {preferences: Preferences; setPreferences(p: Partial<Preferences>, opts?: {persist?: boolean}): void; hydrate(p: Preferences): void}`
-  (localStorage for theme/accent/density so there is no flash; calls `api.savePreferences` when persist !== false and `hydrate` has run for a signed-in user), and `AppearancePicker` (theme, accent, density, with live previews).
+  (`language` is null until a student picks one; `lib/hooks/lang.tsx` shows it. localStorage for theme/accent/density so there is no flash; calls `api.savePreferences` when persist !== false and `hydrate` has run for a signed-in user), and `AppearancePicker` (theme, accent, density, with live previews).
 `@/components/charts` (index barrel; responsive, hover + keyboard tooltip, "view as table" toggle, no data = built-in empty message):
 - `LineChart {series: {id: string; label: string; color?: "accent"|"benchmark"|1..8; points: {x: string; y: number}[]}[]; yFormat(n: number): string; xFormat?(iso: string): string; height?: number; baseline?: number; band?: {label: string; points: {x: string; lo: number; hi: number}[]}; ariaLabel: string}`
 - `Sparkline {points: number[]; width?: number; height?: number}`

@@ -11,6 +11,7 @@ const fields = {
   theme: z.enum(["system", "light", "dark", "midnight", "chalkboard", "sunrise", "contrast"]),
   accent: z.enum(["blue", "violet", "teal", "orange", "pink"]),
   density: z.enum(["comfortable", "compact"]),
+  language: z.enum(["en", "es"]),
   hideNames: z.boolean(),
   widgets: z.array(widget).max(8).refine((w) => new Set(w.map((x) => x.id)).size === w.length, "Each widget can appear once."),
 };

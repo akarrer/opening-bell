@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { Button, Segmented, Switch, useToast } from "@/components/ui";
 import { useTheme } from "@/components/theme";
+import { useLang } from "@/lib/hooks/lang";
+import type { Phrase } from "@/lib/i18n";
 import { DEFAULT_PREFERENCES, type DashboardWidget, type WidgetId } from "@/lib/types";
 import { PageHeader, useAnnounce } from "@/components/shared/shell";
 
-export const WIDGET_INFO: Record<WidgetId, { title: string; about: string }> = {
+export const WIDGET_INFO: Record<WidgetId, { title: Phrase; about: Phrase }> = {
   value: { title: "Total value", about: "What your account is worth, your gain and your cash" },
   chart: { title: "Your account and the S&P 500", about: "How your account has changed next to the whole market" },
   holdings: { title: "What you own", about: "Every investment, its value and its gain or loss" },
@@ -27,6 +29,7 @@ function moveItem(list: DashboardWidget[], from: number, to: number): DashboardW
 
 /** Cards keep their real widths here, so the page you arrange is the page you get. */
 export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) => boolean; onDone: () => void }) {
+  const { t } = useLang();
   const { preferences, setPreferences } = useTheme();
   const [draft, setDraft] = useState(preferences.widgets);
   const [dragging, setDragging] = useState<WidgetId | null>(null);
@@ -43,7 +46,7 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
     const neighbor = shown[place + step];
     if (!neighbor) return;
     setDraft((d) => moveItem(d, d.findIndex((w) => w.id === id), d.findIndex((w) => w.id === neighbor.id)));
-    announce(`${WIDGET_INFO[id].title} moved to place ${place + step + 1} of ${shown.length}`);
+    announce(t("{title} moved to place {n} of {total}", { title: t(WIDGET_INFO[id].title), n: place + step + 1, total: shown.length }));
   };
   const dragOver = (over: WidgetId) => {
     if (!dragging || dragging === over) return;
@@ -51,21 +54,21 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
   };
 
   return (
-    <div ref={top} tabIndex={-1} className="outline-none" aria-label="Edit layout">
+    <div ref={top} tabIndex={-1} className="outline-none" aria-label={t("Edit layout")}>
       <PageHeader
-        title="Edit layout"
-        description="Drag a card by its handle, or use the arrow buttons. Turn off anything you don't want to see."
+        title={t("Edit layout")}
+        description={t("Drag a card by its handle, or use the arrow buttons. Turn off anything you don't want to see.")}
         actions={
           <>
-            <Button variant="ghost" onClick={() => { setDraft(DEFAULT_PREFERENCES.widgets); announce("Layout is back to the original. Save to keep it."); }}>Use the original layout</Button>
-            <Button variant="secondary" onClick={onDone}>Cancel</Button>
-            <Button onClick={() => { setPreferences({ widgets: draft }); toast({ tone: "good", title: "Layout saved" }); onDone(); }}>Save layout</Button>
+            <Button variant="ghost" onClick={() => { setDraft(DEFAULT_PREFERENCES.widgets); announce(t("Layout is back to the original. Save to keep it.")); }}>{t("Use the original layout")}</Button>
+            <Button variant="secondary" onClick={onDone}>{t("Cancel")}</Button>
+            <Button onClick={() => { setPreferences({ widgets: draft }); toast({ tone: "good", title: t("Layout saved") }); onDone(); }}>{t("Save layout")}</Button>
           </>
         }
       />
       <ol className="grid grid-cols-1 gap-gap lg:grid-cols-2">
         {shown.map((w, i) => {
-          const { title, about } = WIDGET_INFO[w.id];
+          const title = t(WIDGET_INFO[w.id].title);
           return (
             <li
               key={w.id}
@@ -75,7 +78,7 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
             >
               <div className="flex items-start gap-3">
                 <span
-                  draggable aria-hidden title="Drag to move"
+                  draggable aria-hidden title={t("Drag to move")}
                   onDragStart={(e) => { setDragging(w.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", w.id); }}
                   onDragEnd={() => setDragging(null)}
                   className="-ml-2 grid size-11 shrink-0 cursor-grab place-items-center text-ink-3 active:cursor-grabbing max-sm:hidden"
@@ -84,19 +87,19 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
                 </span>
                 <div className={`min-w-0 flex-1 ${w.visible ? "" : "opacity-60"}`}>
                   <h2 className="font-semibold text-ink">{title}</h2>
-                  <p className="text-sm text-ink-2">{about}</p>
+                  <p className="text-sm text-ink-2">{t(WIDGET_INFO[w.id].about)}</p>
                 </div>
                 <div className="flex gap-1">
-                  <MoveButton label={`Move ${title} earlier`} disabled={i === 0} onClick={() => move(w.id, -1)}><ArrowUp size={18} aria-hidden /></MoveButton>
-                  <MoveButton label={`Move ${title} later`} disabled={i === shown.length - 1} onClick={() => move(w.id, 1)}><ArrowDown size={18} aria-hidden /></MoveButton>
+                  <MoveButton label={t("Move {title} earlier", { title })} disabled={i === 0} onClick={() => move(w.id, -1)}><ArrowUp size={18} aria-hidden /></MoveButton>
+                  <MoveButton label={t("Move {title} later", { title })} disabled={i === shown.length - 1} onClick={() => move(w.id, 1)}><ArrowDown size={18} aria-hidden /></MoveButton>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-3">
-                <div className="w-44"><Switch label={w.visible ? "Showing" : "Hidden"} checked={w.visible} onChange={(visible) => update(w.id, { visible })} /></div>
+                <div className="w-44"><Switch label={t(w.visible ? "Showing" : "Hidden")} checked={w.visible} onChange={(visible) => update(w.id, { visible })} /></div>
                 <div className="max-lg:hidden">
                   <Segmented<DashboardWidget["size"]>
-                    size="sm" label={`Width of ${title}`} value={w.size} onChange={(size) => update(w.id, { size })}
-                    options={[{ value: "half", label: "Half width" }, { value: "full", label: "Full width" }]}
+                    size="sm" label={t("Width of {title}", { title })} value={w.size} onChange={(size) => update(w.id, { size })}
+                    options={[{ value: "half", label: t("Half width") }, { value: "full", label: t("Full width") }]}
                   />
                 </div>
               </div>

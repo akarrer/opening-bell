@@ -1,5 +1,7 @@
+"use client";
 import type { AssetClass } from "@/lib/types";
 import { ASSET_LABEL } from "@/lib/format";
+import { useLang } from "@/lib/hooks/lang";
 import { cx } from "./cx";
 
 // The plate's outline says what kind of thing it is, so it reads without color:
@@ -24,7 +26,8 @@ export function TickerMark({ symbol, assetClass, size = "md", className }: { sym
 }
 
 export function AssetBadge({ assetClass, className }: { assetClass: AssetClass; className?: string }) {
-  return <span className={cx("inline-block border-l-2 border-line-strong pl-1.5 text-sm whitespace-nowrap text-ink-2", className)}>{ASSET_LABEL[assetClass]}</span>;
+  const { t } = useLang();
+  return <span className={cx("inline-block border-l-2 border-line-strong pl-1.5 text-sm whitespace-nowrap text-ink-2", className)}>{t(ASSET_LABEL[assetClass])}</span>;
 }
 
 /** A hand bell. Never a clock face: many students can't read one. */

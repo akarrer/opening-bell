@@ -1,12 +1,14 @@
 "use client";
 import { useId, useSyncExternalStore, type ReactNode } from "react";
 import { Check } from "lucide-react";
+import { useLang } from "@/lib/hooks/lang";
+import type { Phrase } from "@/lib/i18n";
 import type { AccentId, Preferences, ThemeId } from "@/lib/types";
 import { Segmented } from "../ui/fields";
 import { cx } from "../ui/cx";
 import { ACCENTS, getPreferences, getServerPreferences, resolveTheme, setPreferences, subscribe, THEMES } from "./store";
 
-const THEME_TEXT: Record<Preferences["theme"], [string, string]> = {
+const THEME_TEXT: Record<Preferences["theme"], [Phrase, Phrase]> = {
   system: ["Match this device", "Light or dark, like your computer"],
   light: ["Light", "Good in a bright room"],
   dark: ["Dark", "Easy on the eyes"],
@@ -15,7 +17,7 @@ const THEME_TEXT: Record<Preferences["theme"], [string, string]> = {
   sunrise: ["Sunrise", "Warm and soft"],
   contrast: ["High contrast", "The easiest to read"],
 };
-const ACCENT_TEXT: Record<AccentId, string> = { blue: "Blue", violet: "Violet", teal: "Teal", orange: "Orange", pink: "Pink" };
+const ACCENT_TEXT: Record<AccentId, Phrase> = { blue: "Blue", violet: "Violet", teal: "Teal", orange: "Orange", pink: "Pink" };
 
 /** A tiny page drawn with the real tokens of that theme. */
 function Preview({ theme, accent }: { theme: ThemeId; accent: AccentId }) {
@@ -49,29 +51,30 @@ function Choice({ name, value, checked, onPick, className, children }: { name: s
 }
 
 export function AppearancePicker({ className }: { className?: string }) {
+  const { t } = useLang();
   const id = useId();
   const { theme, accent, density } = useSyncExternalStore(subscribe, getPreferences, getServerPreferences);
   const shown = useSyncExternalStore(subscribe, () => resolveTheme(getPreferences().theme), () => "light" as const);
   return (
     <div className={cx("flex flex-col gap-6", className)}>
       <fieldset>
-        <legend className="mb-2 font-semibold">Theme</legend>
+        <legend className="mb-2 font-semibold">{t("Theme")}</legend>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
-          {(["system", ...THEMES] as const).map((t) => (
-            <Choice key={t} name={`${id}-theme`} value={t} checked={theme === t} onPick={() => setPreferences({ theme: t })}>
-              <span className={cx("flex overflow-hidden rounded-control border-2", theme === t ? "border-ink" : "border-line")}>
-                {t === "system" ? <><Preview theme="light" accent={accent} /><Preview theme="dark" accent={accent} /></> : <Preview theme={t} accent={accent} />}
+          {(["system", ...THEMES] as const).map((one) => (
+            <Choice key={one} name={`${id}-theme`} value={one} checked={theme === one} onPick={() => setPreferences({ theme: one })}>
+              <span className={cx("flex overflow-hidden rounded-control border-2", theme === one ? "border-ink" : "border-line")}>
+                {one === "system" ? <><Preview theme="light" accent={accent} /><Preview theme="dark" accent={accent} /></> : <Preview theme={one} accent={accent} />}
               </span>
               <span className="mt-1.5 flex items-center gap-1.5 leading-tight font-semibold">
-                {theme === t && <Check className="size-4 shrink-0" strokeWidth={3} aria-hidden="true" />}{THEME_TEXT[t][0]}
+                {theme === one && <Check className="size-4 shrink-0" strokeWidth={3} aria-hidden="true" />}{t(THEME_TEXT[one][0])}
               </span>
-              <span className="block text-sm leading-snug text-ink-2">{THEME_TEXT[t][1]}</span>
+              <span className="block text-sm leading-snug text-ink-2">{t(THEME_TEXT[one][1])}</span>
             </Choice>
           ))}
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-2 font-semibold">Color</legend>
+        <legend className="mb-2 font-semibold">{t("Color")}</legend>
         <div className="flex flex-wrap gap-2">
           {ACCENTS.map((a) => (
             <Choice key={a} name={`${id}-accent`} value={a} checked={accent === a} onPick={() => setPreferences({ accent: a })}>
@@ -79,15 +82,15 @@ export function AppearancePicker({ className }: { className?: string }) {
                 <span data-theme={shown} data-accent={a} className="chart-mark grid size-7 place-items-center rounded-control bg-accent text-on-accent">
                   {accent === a && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
                 </span>
-                {ACCENT_TEXT[a]}
+                {t(ACCENT_TEXT[a])}
               </span>
             </Choice>
           ))}
         </div>
       </fieldset>
       <div>
-        <p className="mb-2 font-semibold" aria-hidden="true">Spacing</p>
-        <Segmented label="Spacing" value={density} onChange={(d) => setPreferences({ density: d })} options={[{ value: "comfortable", label: "Roomy" }, { value: "compact", label: "Tight" }]} />
+        <p className="mb-2 font-semibold" aria-hidden="true">{t("Spacing")}</p>
+        <Segmented label={t("Spacing")} value={density} onChange={(d) => setPreferences({ density: d })} options={[{ value: "comfortable", label: t("Roomy") }, { value: "compact", label: t("Tight") }]} />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import type { Phrase } from "@/lib/i18n";
 import type { AssetClass } from "@/lib/types";
 
 /** "Apple Inc." reads better as "Apple". For lists, where a long name can be cut off. */
@@ -37,7 +38,7 @@ export function ordinal(n: number): string {
   return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 }
 
-export const ASSET_PLURAL: Record<AssetClass, string> = { stock: "stocks", etf: "ETFs", fund: "funds", crypto: "crypto" };
+export const ASSET_PLURAL = { stock: "stocks", etf: "ETFs", fund: "funds", crypto: "crypto" } as const satisfies Record<AssetClass, Phrase>;
 
 export function listWords(words: string[]): string {
   return words.length < 3 ? words.join(" and ") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;

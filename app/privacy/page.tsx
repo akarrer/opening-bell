@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LanguageButton } from "@/components/shared/language";
 import { Logo } from "@/components/ui";
+import { say, type Phrase } from "@/lib/i18n";
+import { currentLang, titled } from "@/lib/server/lang";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const generateMetadata = () => titled("Privacy");
 
-const WHO_SEES: { what: string; who: string }[] = [
+const WHO_SEES: { what: Phrase; who: Phrase }[] = [
   { what: "Your name", who: "You and your teacher" },
   { what: "Your nickname and total gain", who: "Your class, if your teacher turns on ranks" },
   { what: "What you own and your trades", who: "You and your teacher" },
@@ -13,71 +15,71 @@ const WHO_SEES: { what: string; who: string }[] = [
   { what: "Your PIN", who: "No one. Your teacher can reset it but can't look it up." },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const lang = await currentLang();
+  const t = (phrase: Phrase) => say(lang, phrase);
+  const list = (items: Phrase[]) => <List items={items.map(t)} />;
   return (
     <div className="min-h-dvh bg-canvas px-4 py-6 text-ink sm:py-10">
       <div className="mx-auto w-full max-w-3xl">
         <header className="mb-10 flex items-center justify-between gap-4">
-          <Link href="/" aria-label="Opening Bell start page"><Logo /></Link>
-          <Link href="/" className="inline-flex min-h-11 items-center text-ink-2 underline underline-offset-4">Back to start</Link>
+          <Link href="/" aria-label={t("Opening Bell start page")}><Logo /></Link>
+          <div className="flex flex-wrap items-center justify-end gap-x-5"><Link href="/" className="inline-flex min-h-11 items-center text-ink-2 underline underline-offset-4">{t("Back to start")}</Link><LanguageButton /></div>
         </header>
         <main className="grid gap-10">
           <div>
-            <h1 className="font-display text-4xl font-semibold leading-tight">How we keep student information private</h1>
-            <p className="mt-4 max-w-prose text-lg text-ink-2">Opening Bell asks students for a name and a PIN, and nothing else about them.</p>
+            <h1 className="font-display text-4xl font-semibold leading-tight">{t("How we keep student information private")}</h1>
+            <p className="mt-4 max-w-prose text-lg text-ink-2">{t("Opening Bell asks students for a name and a PIN, and nothing else about them.")}</p>
           </div>
 
-          <Section id="students" title="What we keep about a student">
-            <List items={[
+          <Section id="students" title={t("What we keep about a student")}>
+            {list([
               "The name their teacher knows them by",
               "A 6-digit PIN, scrambled so no one can read it",
               "A made-up nickname",
               "Their pretend account: trades, reasons for trades, watchlist, and screen settings",
-            ]} />
-            <p className="mt-4">We don&apos;t ask students for an email, student ID, birth date, phone number or photo.</p>
+            ])}
+            <p className="mt-4">{t("We don't ask students for an email, student ID, birth date, phone number or photo.")}</p>
           </Section>
 
-          <Section id="who" title="Who can see it">
+          <Section id="who" title={t("Who can see it")}>
             <dl className="border-t border-line-strong">
               {WHO_SEES.map(({ what, who }) => (
                 <div key={what} className="grid gap-x-6 border-b border-line py-3 sm:grid-cols-[1fr_1.2fr]">
-                  <dt className="font-semibold">{what}</dt>
-                  <dd className="text-ink-2">{who}</dd>
+                  <dt className="font-semibold">{t(what)}</dt>
+                  <dd className="text-ink-2">{t(who)}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-4">The school or person who runs this copy of Opening Bell manages its server and database. They&apos;re responsible for who can get into those systems.</p>
+            <p className="mt-4">{t("The school or person who runs this copy of Opening Bell manages its server and database. They're responsible for who can get into those systems.")}</p>
           </Section>
 
-          <Section id="safe" title="How we protect it">
-            <List items={[
+          <Section id="safe" title={t("How we protect it")}>
+            {list([
               "Names are encrypted when they're stored. The database alone doesn't show who a student is.",
               "There are no ads and no tracking. The pages don't load code, fonts or pictures from other companies.",
               "Stock prices come through our server. Only symbols and search words go to the price service, never who asked.",
-              "Signing out clears the account from the screen, which matters on a shared computer. This device remembers only colors and spacing.",
-            ]} />
+              "Signing out clears the account from the screen, which matters on a shared computer. This device remembers only colors, spacing and language. Signing out clears the language too.",
+            ])}
           </Section>
 
-          <Section id="teachers" title="What teachers can do">
-            <List items={[
+          <Section id="teachers" title={t("What teachers can do")}>
+            {list([
               "Hide names and show nicknames while projecting",
               "Export a student's record, or a section without names",
               "Fix a student's name, reset a PIN, or move a student",
               "Delete a student, a section, or their whole account. This erases the records from the app.",
               "See a log of exports and changes to records",
-            ]} />
-            <p className="mt-4">For teachers, we keep a name, an email, a scrambled password and that log.</p>
+            ])}
+            <p className="mt-4">{t("For teachers, we keep a name, an email, a scrambled password and that log.")}</p>
           </Section>
 
-          <Section id="school" title="The school's part">
-            <p>
-              In the United States, a law called FERPA protects student records. Opening Bell is built with that law in mind, but no app can follow it alone.
-              The school decides whether to approve this app, watches over how it&apos;s used, and sets how long records are kept.
-            </p>
+          <Section id="school" title={t("The school's part")}>
+            <p>{t("In the United States, a law called FERPA protects student records. Opening Bell is built with that law in mind, but no app can follow it alone. The school decides whether to approve this app, watches over how it's used, and sets how long records are kept.")}</p>
           </Section>
 
-          <Section id="ask" title="Want to see, fix or delete a record?">
-            <p>Students and families can ask the teacher. The teacher can show the record, correct the name, export a copy or delete it.</p>
+          <Section id="ask" title={t("Want to see, fix or delete a record?")}>
+            <p>{t("Students and families can ask the teacher. The teacher can show the record, correct the name, export a copy or delete it.")}</p>
           </Section>
         </main>
       </div>

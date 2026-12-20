@@ -8,16 +8,19 @@ import { api } from "@/lib/api";
 import type { AssetClass, SearchResult } from "@/lib/types";
 import { useResource } from "@/lib/hooks/use-resource";
 import { useDebounced } from "@/lib/hooks/use-debounced";
-import { assetHref, ASSET_PLURAL, plainName, plural } from "@/components/shared/text";
+import { useLang } from "@/lib/hooks/lang";
+import type { Phrase } from "@/lib/i18n";
+import { assetHref, ASSET_PLURAL, plainName } from "@/components/shared/text";
 
 type Filter = AssetClass | "all";
-const FILTER_LABEL: Record<AssetClass, string> = { stock: "Stocks", etf: "ETFs", fund: "Funds", crypto: "Crypto" };
+const FILTER_LABEL: Record<AssetClass, Phrase> = { stock: "Stocks", etf: "ETFs|tab", fund: "Funds", crypto: "Crypto|tab" };
 
 /** Search box with a keyboard-friendly list. The parent owns the query so it can fill it in. */
 export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
   allowed: AssetClass[]; query: string; onQuery: (q: string) => void; showFilter?: boolean;
 }) {
   const router = useRouter();
+  const { t, tm } = useLang();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -47,7 +50,7 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
     <div>
       <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
         <Input
-          label="Find something to trade" placeholder="Try a brand you know" type="text" inputMode="search" enterKeyHint="search"
+          label={t("Find something to trade")} placeholder={t("Try a brand you know")} type="text" inputMode="search" enterKeyHint="search"
           prefix={<Search size={20} aria-hidden />} suffix={waiting ? <Spinner /> : undefined}
           autoComplete="off" spellCheck={false} maxLength={60} value={query}
           role="combobox" aria-expanded={show} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={activeId}
@@ -66,7 +69,7 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
           // Keep focus in the input while the list is clicked or scrolled.
           onMouseDown={(e) => e.preventDefault()}
         >
-          <ul id={listId} role="listbox" aria-label="Search results">
+          <ul id={listId} role="listbox" aria-label={t("Search results")}>
             {results.map((r, i) => (
               <li
                 key={r.symbol} id={`${listId}-${i}`} role="option" aria-selected={i === active}
@@ -77,7 +80,7 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
                 <TickerMark symbol={r.symbol} assetClass={r.assetClass} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-ink">{plainName(r)}</span>
-                  <span className="block truncate text-sm text-ink-2">{r.note ? `${r.note} · ${r.symbol}` : `${r.symbol} · ${r.exchange}`}</span>
+                  <span className="block truncate text-sm text-ink-2">{r.note ? `${tm(r.note)} · ${r.symbol}` : `${r.symbol} · ${r.exchange}`}</span>
                 </span>
                 <AssetBadge assetClass={r.assetClass} />
               </li>
@@ -85,20 +88,20 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
           </ul>
           {results.length === 0 && (
             <p className="px-3 py-4 text-ink-2">
-              {waiting ? "Searching"
-                : search.error ? search.error.message
-                : filter !== "all" ? `No ${ASSET_PLURAL[filter]} match "${typed}". Try another type.`
-                : `Nothing your class can trade matches "${typed}". Check the spelling or try a shorter word.`}
+              {waiting ? t("Searching")
+                : search.error ? tm(search.error.message)
+                : filter !== "all" ? t("No {kind} match “{text}”. Try another type.", { kind: t(ASSET_PLURAL[filter]), text: typed })
+                : t("Nothing your class can trade matches “{text}”. Check the spelling or try a shorter word.", { text: typed })}
             </p>
           )}
         </div>
-        <p className="sr-only" role="status">{show && !waiting ? plural(results.length, "result") : ""}</p>
+        <p className="sr-only" role="status">{show && !waiting ? t(results.length === 1 ? "{n} result" : "{n} results", { n: results.length }) : ""}</p>
       </div>
       {showFilter && allowed.length > 1 && (
         <div className="mt-3 overflow-x-auto">
           <Segmented<Filter>
-            size="sm" label="Type of investment" value={filter} onChange={(v) => { setFilter(v); setActive(-1); }}
-            options={[{ value: "all", label: "All" }, ...allowed.map((a) => ({ value: a, label: FILTER_LABEL[a] }))]}
+            size="sm" label={t("Type of investment")} value={filter} onChange={(v) => { setFilter(v); setActive(-1); }}
+            options={[{ value: "all", label: t("All") }, ...allowed.map((a) => ({ value: a, label: t(FILTER_LABEL[a]) }))]}
           />
         </div>
       )}

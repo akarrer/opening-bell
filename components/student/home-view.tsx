@@ -10,13 +10,15 @@ import { api } from "@/lib/api";
 import { STARTING_CASH_CENTS, type DashboardWidget, type LeaderboardRow, type Portfolio, type WidgetId } from "@/lib/types";
 import { dateTime, money } from "@/lib/format";
 import { useStudentSession } from "@/lib/hooks/session";
+import { useLang } from "@/lib/hooks/lang";
+import type { Phrase } from "@/lib/i18n";
 import { useResource } from "@/lib/hooks/use-resource";
 import { usePortfolio } from "@/lib/hooks/student";
 import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
 import { PageHeader } from "@/components/shared/shell";
 import { MarketLine } from "@/components/shared/market-time";
 import { AllocationSummary, HistoryChart, HoldingsTable, OrderList, orderTitle, pendingWhen } from "@/components/shared/portfolio-parts";
-import { assetHref, plural } from "@/components/shared/text";
+import { assetHref } from "@/components/shared/text";
 import { AssetSearch } from "./asset-search";
 import { LayoutEditor, WIDGET_INFO } from "./layout-editor";
 import { MoversList, QuoteList } from "./quote-list";
@@ -26,15 +28,17 @@ const isFresh = (p: Portfolio) =>
   p.holdings.length === 0 && p.pendingOrders.length === 0 && p.cashCents === STARTING_CASH_CENTS && p.gainCents === 0;
 
 export function HomeView() {
+  const { t } = useLang();
   const portfolio = usePortfolio();
   return (
-    <ResourceView resource={portfolio} what="your account" skeleton={<PageSkeleton />}>
+    <ResourceView resource={portfolio} what={t("your account")} skeleton={<PageSkeleton />}>
       {(data) => (isFresh(data) ? <FirstTrade /> : <Dashboard portfolio={data} />)}
     </ResourceView>
   );
 }
 
 function FirstTrade() {
+  const { t, tx } = useLang();
   const { section, alias } = useStudentSession();
   const [query, setQuery] = useState("");
   const movers = useResource("movers", api.movers, { refreshMs: 60_000 });
@@ -42,33 +46,33 @@ function FirstTrade() {
     <>
       <section aria-labelledby="start" className="rounded-card bg-accent-soft p-card sm:p-8">
         <h1 id="start" className="max-w-2xl font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl">
-          You have <span className="font-num">$10,000</span> in pretend money to invest
+          {tx("You have {amount} in pretend money to invest", { amount: <span className="font-num">$10,000</span> })}
         </h1>
         <p className="mt-3 max-w-prose text-ink-2">
-          Prices are real. The money isn&apos;t. Start by looking up a company you know. You&apos;ll see its price before you decide anything.
+          {t("Prices are real. The money isn't. Start by looking up a company you know. You'll see its price before you decide anything.")}
         </p>
         <div className="mt-6 max-w-2xl"><AssetSearch allowed={section.allowedAssets} query={query} onQuery={setQuery} /></div>
         <ol className="mt-8 grid gap-4 text-ink sm:grid-cols-3">
-          {[
+          {([
             ["Find", "Search for a company or fund."],
             ["Decide", section.requireReason ? "Pick an amount and write down why." : "Pick an amount. You can start small."],
             ["Follow", "Come back here to see how it's doing."],
-          ].map(([title, body], i) => (
+          ] satisfies [Phrase, Phrase][]).map(([title, body], i) => (
             <li key={title} className="flex gap-3">
               <span className="font-num text-2xl font-semibold leading-none text-accent" aria-hidden>{i + 1}</span>
-              <span><b className="block font-semibold">{title}</b><span className="text-ink-2">{body}</span></span>
+              <span><b className="block font-semibold">{t(title)}</b><span className="text-ink-2">{t(body)}</span></span>
             </li>
           ))}
         </ol>
       </section>
       <div className="mt-8 grid items-start gap-gap lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Card title="In the market">
-          <ResourceView resource={movers} what="today's market">{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
+        <Card title={t("In the market")}>
+          <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
         </Card>
         <div className="px-1 text-ink-2">
-          <h2 className="font-display text-lg font-semibold text-ink">Your nickname is {alias}</h2>
-          <p className="mt-1">That&apos;s what classmates see instead of your name.</p>
-          <p className="mt-4">Your dashboard opens after your first trade. You&apos;ll be able to move things around and hide what you don&apos;t need.</p>
+          <h2 className="font-display text-lg font-semibold text-ink">{t("Your nickname is {alias}", { alias })}</h2>
+          <p className="mt-1">{t("That's what classmates see instead of your name.")}</p>
+          <p className="mt-4">{t("Your dashboard opens after your first trade. You'll be able to move things around and hide what you don't need.")}</p>
         </div>
       </div>
     </>
@@ -76,6 +80,7 @@ function FirstTrade() {
 }
 
 function Dashboard({ portfolio }: { portfolio: Portfolio }) {
+  const { lang, t } = useLang();
   const { preferences } = useTheme();
   const { section } = useStudentSession();
   const [editing, setEditing] = useState(false);
@@ -86,15 +91,15 @@ function Dashboard({ portfolio }: { portfolio: Portfolio }) {
   return (
     <>
       <PageHeader
-        title="Your account" description={<MarketLine crypto={section.allowedAssets.includes("crypto")} />}
-        actions={<Button variant="secondary" icon={<SlidersHorizontal size={18} aria-hidden />} onClick={() => setEditing(true)}>Edit layout</Button>}
+        title={t("Your account")} description={<MarketLine crypto={section.allowedAssets.includes("crypto")} />}
+        actions={<Button variant="secondary" icon={<SlidersHorizontal size={18} aria-hidden />} onClick={() => setEditing(true)}>{t("Edit layout")}</Button>}
       />
       {portfolio.pricesStale && (
-        <div className="mb-6"><Alert tone="warning">Prices may be out of date. These are from {dateTime(portfolio.pricesAsOf)}. We&apos;ll keep checking for new ones.</Alert></div>
+        <div className="mb-6"><Alert tone="warning">{t("Prices may be out of date. These are from {when}. We'll keep checking for new ones.", { when: dateTime(portfolio.pricesAsOf, lang) })}</Alert></div>
       )}
       <PendingOrders portfolio={portfolio} />
       {visible.length === 0 ? (
-        <EmptyState title="Everything is hidden" body="Choose what you want to see on this page." action={<Button onClick={() => setEditing(true)}>Edit layout</Button>} />
+        <EmptyState title={t("Everything is hidden")} body={t("Choose what you want to see on this page.")} action={<Button onClick={() => setEditing(true)}>{t("Edit layout")}</Button>} />
       ) : (
         <div className="grid grid-cols-1 items-start gap-gap lg:grid-cols-2">
           {visible.map((w) => (
@@ -109,28 +114,30 @@ function Dashboard({ portfolio }: { portfolio: Portfolio }) {
 }
 
 function PendingOrders({ portfolio }: { portfolio: Portfolio }) {
+  const { lang, t } = useLang();
   const orders = portfolio.pendingOrders;
   if (!orders.length) return null;
   return (
     <section aria-labelledby="waiting" className="mb-6 rounded-card bg-warn-soft px-card py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="waiting" className="flex items-center gap-2 font-semibold text-ink"><Hourglass size={18} aria-hidden className="text-warn" /> {plural(orders.length, "order")} waiting</h2>
-        <Link href="/activity?show=pending" className="inline-flex min-h-11 items-center font-medium text-ink underline">See or cancel</Link>
+        <h2 id="waiting" className="flex items-center gap-2 font-semibold text-ink"><Hourglass size={18} aria-hidden className="text-warn" /> {t(orders.length === 1 ? "{n} order waiting" : "{n} orders waiting", { n: orders.length })}</h2>
+        <Link href="/activity?show=pending" className="inline-flex min-h-11 items-center font-medium text-ink underline">{t("See or cancel")}</Link>
       </div>
       <ul className="mt-2 grid gap-1 text-ink">
-        {orders.slice(0, 3).map((o) => <li key={o.id}>{orderTitle(o)}. <span className="text-ink-2">{pendingWhen(o)}.</span></li>)}
-        {orders.length > 3 && <li className="text-ink-2">And {orders.length - 3} more.</li>}
+        {orders.slice(0, 3).map((o) => <li key={o.id}>{orderTitle(o, lang)}. <span className="text-ink-2">{pendingWhen(o, lang)}.</span></li>)}
+        {orders.length > 3 && <li className="text-ink-2">{t("And {n} more.", { n: orders.length - 3 })}</li>}
       </ul>
     </section>
   );
 }
 
 function Widget({ id, wide, portfolio }: { id: WidgetId; wide: boolean; portfolio: Portfolio }) {
+  const { t } = useLang();
   switch (id) {
     case "value": return <ValueWidget portfolio={portfolio} wide={wide} />;
     case "chart": return <ChartWidget />;
     case "holdings": return <HoldingsWidget portfolio={portfolio} />;
-    case "allocation": return <Card title={WIDGET_INFO.allocation.title}><AllocationSummary portfolio={portfolio} /></Card>;
+    case "allocation": return <Card title={t(WIDGET_INFO.allocation.title)}><AllocationSummary portfolio={portfolio} /></Card>;
     case "watchlist": return <WatchlistWidget />;
     case "leaderboard": return <LeaderboardWidget />;
     case "movers": return <MoversWidget />;
@@ -140,19 +147,20 @@ function Widget({ id, wide, portfolio }: { id: WidgetId; wide: boolean; portfoli
 
 /** The one number that leads the page, so it sits on the canvas instead of in a card. */
 function ValueWidget({ portfolio: p, wide }: { portfolio: Portfolio; wide: boolean }) {
-  const facts: [string, ReactNode][] = [
+  const { t } = useLang();
+  const facts: [Phrase, ReactNode][] = [
     ["Total gain or loss", <Delta key="g" value={p.gainCents} format="cents" />],
     ["Today", <Delta key="t" value={p.dayChangeCents} format="cents" />],
     ["Invested", money(p.investedCents)],
     ["Cash", money(p.cashCents)],
   ];
   return (
-    <section aria-label="Account value" className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 pb-2 ${wide ? "" : "flex-col !items-start"}`}>
-      <Stat size="hero" label="Total value" value={money(p.totalCents)} delta={p.gainPct} deltaLabel="since you started with $10,000" />
+    <section aria-label={t("Account value")} className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 pb-2 ${wide ? "" : "flex-col !items-start"}`}>
+      <Stat size="hero" label={t("Total value")} value={money(p.totalCents)} delta={p.gainPct} deltaLabel={t("since you started with $10,000")} />
       <dl className="grid grid-cols-2 gap-x-10 gap-y-4 sm:grid-cols-4 lg:gap-x-12">
         {facts.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-sm text-ink-2">{label}</dt>
+            <dt className="text-sm text-ink-2">{t(label)}</dt>
             <dd className="mt-0.5 font-num text-lg font-medium text-ink">{value}</dd>
           </div>
         ))}
@@ -162,10 +170,11 @@ function ValueWidget({ portfolio: p, wide }: { portfolio: Portfolio; wide: boole
 }
 
 function ChartWidget() {
+  const { t } = useLang();
   const history = useResource("history", api.history, { refreshMs: 120_000 });
   return (
-    <Card title={WIDGET_INFO.chart.title}>
-      <ResourceView resource={history} what="your chart" skeleton={<Skeleton className="h-72" />}>
+    <Card title={t(WIDGET_INFO.chart.title)}>
+      <ResourceView resource={history} what={t("your chart")} skeleton={<Skeleton className="h-72" />}>
         {(data) => <HistoryChart history={data} who="you" height={280} />}
       </ResourceView>
     </Card>
@@ -173,35 +182,38 @@ function ChartWidget() {
 }
 
 function HoldingsWidget({ portfolio }: { portfolio: Portfolio }) {
+  const { t } = useLang();
   const router = useRouter();
   return (
-    <Card title={WIDGET_INFO.holdings.title} padded={false} actions={<LinkButton href="/trade" variant="secondary">Find something to trade</LinkButton>}>
+    <Card title={t(WIDGET_INFO.holdings.title)} padded={false} actions={<LinkButton href="/trade" variant="secondary">{t("Find something to trade")}</LinkButton>}>
       <HoldingsTable
         holdings={portfolio.holdings} onSelect={(symbol) => router.push(assetHref(symbol))}
-        empty={<EmptyState title="You don't own anything right now" body={portfolio.pendingOrders.length ? "Your order is waiting to fill. It will show up here." : "Your money is all in cash."} />}
+        empty={<EmptyState title={t("You don't own anything right now")} body={t(portfolio.pendingOrders.length ? "Your order is waiting to fill. It will show up here." : "Your money is all in cash.")} />}
       />
     </Card>
   );
 }
 
 function WatchlistWidget() {
+  const { t } = useLang();
   const watchlist = useResource("watchlist", api.watchlist, { refreshMs: 60_000 });
   return (
-    <Card title={WIDGET_INFO.watchlist.title}>
-      <ResourceView resource={watchlist} what="your watchlist">
+    <Card title={t(WIDGET_INFO.watchlist.title)}>
+      <ResourceView resource={watchlist} what={t("your watchlist")}>
         {(quotes) => quotes.length
           ? <QuoteList quotes={quotes} />
-          : <EmptyState title="You aren't watching anything" body="Open a company or fund and press Watch to follow its price here." action={<LinkButton href="/trade" variant="secondary">Find something to watch</LinkButton>} />}
+          : <EmptyState title={t("You aren't watching anything")} body={t("Open a company or fund and press Watch to follow its price here.")} action={<LinkButton href="/trade" variant="secondary">{t("Find something to watch")}</LinkButton>} />}
       </ResourceView>
     </Card>
   );
 }
 
 function LeaderboardWidget() {
+  const { t } = useLang();
   const ranks = useResource<LeaderboardRow[]>("leaderboard", api.leaderboard, { refreshMs: 60_000 });
   return (
-    <Card title={WIDGET_INFO.leaderboard.title} actions={<Link href="/ranks" className="inline-flex min-h-11 items-center text-accent underline">See everyone</Link>}>
-      <ResourceView resource={ranks} what="the ranks">{(rows) => <RankList rows={nearMe(rows)} />}</ResourceView>
+    <Card title={t(WIDGET_INFO.leaderboard.title)} actions={<Link href="/ranks" className="inline-flex min-h-11 items-center text-accent underline">{t("See everyone")}</Link>}>
+      <ResourceView resource={ranks} what={t("the ranks")}>{(rows) => <RankList rows={nearMe(rows)} />}</ResourceView>
     </Card>
   );
 }
@@ -214,21 +226,23 @@ function nearMe(rows: LeaderboardRow[]): LeaderboardRow[] {
 }
 
 function MoversWidget() {
+  const { t } = useLang();
   const { section } = useStudentSession();
   const movers = useResource("movers", api.movers, { refreshMs: 60_000 });
   return (
-    <Card title={WIDGET_INFO.movers.title}>
-      <ResourceView resource={movers} what="today's market">{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
+    <Card title={t(WIDGET_INFO.movers.title)}>
+      <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
     </Card>
   );
 }
 
 function ActivityWidget() {
+  const { t } = useLang();
   const orders = useResource("orders", api.orders, { refreshMs: 60_000 });
   return (
-    <Card title={WIDGET_INFO.activity.title} actions={<Link href="/activity" className="inline-flex min-h-11 items-center text-accent underline">See all</Link>}>
-      <ResourceView resource={orders} what="your orders">
-        {(data) => (data.length ? <OrderList orders={data.slice(0, 5)} linkAssets /> : <EmptyState title="No orders yet" />)}
+    <Card title={t(WIDGET_INFO.activity.title)} actions={<Link href="/activity" className="inline-flex min-h-11 items-center text-accent underline">{t("See all")}</Link>}>
+      <ResourceView resource={orders} what={t("your orders")}>
+        {(data) => (data.length ? <OrderList orders={data.slice(0, 5)} linkAssets /> : <EmptyState title={t("No orders yet")} />)}
       </ResourceView>
     </Card>
   );

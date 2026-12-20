@@ -1,6 +1,8 @@
+"use client";
 import type { ReactNode } from "react";
 import { cx } from "./cx";
 import { money, pct } from "@/lib/format";
+import { useLang } from "@/lib/hooks/lang";
 
 export function Card({ title, description, actions, padded = true, children, className }: { title?: string; description?: string; actions?: ReactNode; padded?: boolean; children?: ReactNode; className?: string }) {
   return (
@@ -20,6 +22,7 @@ export function Card({ title, description, actions, padded = true, children, cla
 }
 
 export function Delta({ value, format = "percent", size = "md", className }: { value: number; format?: "percent" | "cents"; size?: "sm" | "md"; className?: string }) {
+  const { t } = useLang();
   const raw = format === "percent" ? pct(value) : money(value);
   const flat = !Number.isFinite(value) || !/[1-9]/.test(raw);
   const up = value > 0;
@@ -30,7 +33,7 @@ export function Delta({ value, format = "percent", size = "md", className }: { v
       {!flat && <svg viewBox="0 0 10 10" className="size-[.65em] shrink-0" aria-hidden="true" fill="currentColor">
         <path d={up ? "M5 .5 10 9.5H0z" : "M5 9.5 0 .5h10z"} />
       </svg>}
-      {!flat && <span className="sr-only">{up ? "Up " : "Down "}</span>}
+      {!flat && <span className="sr-only">{t(up ? "Up" : "Down")} </span>}
       {text}
     </span>
   );

@@ -1,10 +1,13 @@
+"use client";
 import type { ReactNode } from "react";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
+import { useLang } from "@/lib/hooks/lang";
 import { cx } from "./cx";
 
 export function Spinner({ className }: { className?: string }) {
+  const { t } = useLang();
   return (
-    <svg viewBox="0 0 24 24" className={cx("animate-spin", className ?? "size-6")} role="img" aria-label="Loading" fill="none" stroke="currentColor" strokeWidth="3">
+    <svg viewBox="0 0 24 24" className={cx("animate-spin", className ?? "size-6")} role="img" aria-label={t("Loading")} fill="none" stroke="currentColor" strokeWidth="3">
       <circle cx="12" cy="12" r="9" opacity=".25" />
       <path d="M12 3a9 9 0 0 1 9 9" strokeLinecap="round" />
     </svg>
@@ -36,10 +39,11 @@ const TONE = {
 } as const;
 
 export function Alert({ tone, title, children, action, className }: { tone: keyof typeof TONE; title?: string; children?: ReactNode; action?: ReactNode; className?: string }) {
-  const t = TONE[tone];
+  const { t } = useLang();
+  const { box, ink, word, Icon } = TONE[tone];
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cx("flex flex-wrap items-start gap-x-3 gap-y-2 rounded-control border px-4 py-3 text-ink", t.box, className)}>
-      <t.Icon className={cx("mt-0.5 size-5 shrink-0", t.ink)} role="img" aria-label={t.word} />
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("flex flex-wrap items-start gap-x-3 gap-y-2 rounded-control border px-4 py-3 text-ink", box, className)}>
+      <Icon className={cx("mt-0.5 size-5 shrink-0", ink)} role="img" aria-label={t(word)} />
       <div className="min-w-0 flex-1 basis-48">
         {title && <p className="font-semibold">{title}</p>}
         <div className={title ? "text-ink-2" : undefined}>{children}</div>

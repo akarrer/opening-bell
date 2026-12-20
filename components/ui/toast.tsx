@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
+import { useLang } from "@/lib/hooks/lang";
 import { cx } from "./cx";
 
 interface Toast { tone?: "good" | "danger" | "info"; title: string; body?: string }
@@ -10,6 +11,7 @@ const ICON = { good: CircleCheck, danger: CircleAlert, info: Info } as const;
 const INK = { good: "text-gain", danger: "text-loss", info: "text-accent" } as const;
 
 function Item({ toast, onDone }: { toast: Toast; onDone(): void }) {
+  const { t } = useLang();
   const [held, setHeld] = useState(false);
   const tone = toast.tone ?? "info";
   const Icon = ICON[tone];
@@ -17,8 +19,8 @@ function Item({ toast, onDone }: { toast: Toast; onDone(): void }) {
   useEffect(() => { done.current = onDone; });
   useEffect(() => {
     if (held) return;
-    const t = setTimeout(() => done.current(), tone === "danger" ? 12_000 : 6_000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => done.current(), tone === "danger" ? 12_000 : 6_000);
+    return () => clearTimeout(timer);
   }, [held, tone]);
   return (
     <div onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
@@ -28,7 +30,7 @@ function Item({ toast, onDone }: { toast: Toast; onDone(): void }) {
         <p className="font-semibold">{toast.title}</p>
         {toast.body && <p className="text-ink-2">{toast.body}</p>}
       </div>
-      <button type="button" aria-label="Dismiss message" onClick={onDone} className="-my-2 grid size-11 shrink-0 place-items-center rounded-control text-ink-2 hover:text-ink"><X className="size-4" aria-hidden="true" /></button>
+      <button type="button" aria-label={t("Dismiss message")} onClick={onDone} className="-my-2 grid size-11 shrink-0 place-items-center rounded-control text-ink-2 hover:text-ink"><X className="size-4" aria-hidden="true" /></button>
     </div>
   );
 }

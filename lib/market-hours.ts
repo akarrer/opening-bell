@@ -1,3 +1,6 @@
+import { clockTime } from "./format";
+import type { Lang } from "./i18n";
+
 // When the U.S. stock market opens and closes, as real moments the browser can show in local time.
 // For display only. The server decides when an order fills, using the live feed.
 const NY = "America/New_York";
@@ -76,21 +79,24 @@ export function marketStatus(now: number): MarketStatus {
   throw new Error("No market session in the next 12 days");
 }
 
-const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-/** "7:30 AM", in the time zone of the device. */
-export const clockTime = (ms: number) => time.format(ms);
-const weekdayName = new Intl.DateTimeFormat("en-US", { weekday: "long" });
+const weekday = { en: new Intl.DateTimeFormat("en-US", { weekday: "long" }), es: new Intl.DateTimeFormat("es-US", { weekday: "long" }) };
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
 /** "today", "tomorrow" or "Monday", as the person reading it would say. */
-export function dayWord(ms: number, now: number): string {
+export function dayWord(ms: number, now: number, lang: Lang): string {
   const days = Math.round((startOfDay(ms) - startOfDay(now)) / DAY);
-  return days === 0 ? "today" : days === 1 ? "tomorrow" : weekdayName.format(ms);
+  if (lang === "es") return days === 0 ? "hoy" : days === 1 ? "mañana" : `el ${weekday.es.format(ms)}`;
+  return days === 0 ? "today" : days === 1 ? "tomorrow" : weekday.en.format(ms);
 }
+/** The word before a time. Spanish says "a la 1:00" but "a las 2:00". */
+export const atWord = (ms: number, lang: Lang) => (lang === "en" ? "at" : new Date(ms).getHours() % 12 === 1 ? "a la" : "a las");
+/** "Monday at 7:30 AM", "el lunes a las 7:30 AM" */
+export const whenWords = (ms: number, now: number, lang: Lang) => `${dayWord(ms, now, lang)} ${atWord(ms, lang)} ${clockTime(ms)}`;
 /** "1 day and 16 hours", "45 minutes". */
-export function howLong(ms: number): string {
+export function howLong(ms: number, lang: Lang): string {
   const total = Math.max(1, Math.ceil(ms / MINUTE));
   const d = Math.floor(total / 1440), h = Math.floor((total % 1440) / 60), min = total % 60;
   const say = (n: number, word: string) => (n ? `${n} ${word}${n === 1 ? "" : "s"}` : "");
-  return (d ? [say(d, "day"), say(h, "hour")] : [say(h, "hour"), say(min, "minute")]).filter(Boolean).join(" and ");
+  const [day, hour, minute, and] = lang === "es" ? ["día", "hora", "minuto", " y "] : ["day", "hour", "minute", " and "];
+  return (d ? [say(d, day), say(h, hour)] : [say(h, hour), say(min, minute)]).filter(Boolean).join(and);
 }

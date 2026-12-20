@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useLang } from "@/lib/hooks/lang";
 import { cx } from "../ui/cx";
 
 /** Width of the element, or 0 before it is measured. The caller reserves the height, so nothing shifts. */
@@ -24,9 +25,11 @@ export function Key({ color, kind = "box" }: { color: string; kind?: LegendItem[
 }
 
 /** Legend, "view as table" toggle, and the built-in message for charts with no data. */
-export function ChartFrame({ label, height, legend, table, empty, emptyText = "No data to show yet.", className, children }: {
+export function ChartFrame({ label, height, legend, table, empty, emptyText: given, className, children }: {
   label: string; height: number; legend?: LegendItem[]; table: ChartTable; empty: boolean; emptyText?: string; className?: string; children: ReactNode;
 }) {
+  const { t } = useLang();
+  const emptyText = given ?? t("No data to show yet.");
   const [asTable, setAsTable] = useState(false);
   const id = useId();
   if (empty) {
@@ -43,12 +46,12 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText = "N
           </ul>
         )}
         <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className="ml-auto min-h-11 rounded-control px-2 text-sm font-medium text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
-          {asTable ? "View as chart" : "View as table"}
+          {t(asTable ? "View as chart" : "View as table")}
         </button>
       </div>
       <div id={id} style={{ minHeight: height }}>
         {asTable ? (
-          <div className="overflow-auto" style={{ maxHeight: Math.max(height, 240) }} tabIndex={0} role="region" aria-label={`${label}, table`}>
+          <div className="overflow-auto" style={{ maxHeight: Math.max(height, 240) }} tabIndex={0} role="region" aria-label={t("{label}, table", { label })}>
             <table className="w-full text-sm">
               <caption className="sr-only">{label}</caption>
               <thead className="sticky top-0 bg-surface text-ink-2">

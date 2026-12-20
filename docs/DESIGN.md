@@ -49,4 +49,14 @@ accent pairs, plus gain against loss for color-blind readers.
 8. Copy: plain words, short sentences, sentence case. Say what happened and what to do next.
 9. Give a `Tabs` panel `role="tabpanel"` and `aria-labelledby="tab-<id>"`.
 
+## Languages
+Everything a student sees is in English and Spanish. Teacher pages are in English.
+- **To add text:** write the English inside `t("...")` (from `useLang()`), then add the Spanish to `lib/i18n/es.ts`. It won't
+  compile without it. Use `tx` when a hole holds an element, and `say(await currentLang(), "...")` in server components.
+- **Text the server sends** stays in English there. Show it with `tm(...)` and add it to `lib/i18n/es-server.ts`.
+- Write whole sentences with `{holes}`. Don't glue pieces together: word order changes between languages.
+- Spanish uses "tú" and plain Latin American words. It runs about 25% longer, so check phone screens.
+- Amounts and clock times look the same in both languages. "25,50" is read as 25.50.
+- Company names, nicknames and class names aren't translated.
+
 `/styleguide` shows every component and chart in its states.

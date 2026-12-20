@@ -1,6 +1,7 @@
 "use client";
 import { useId, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react";
+import { useLang } from "@/lib/hooks/lang";
 import { cx } from "./cx";
 
 export interface Column<R> {
@@ -23,6 +24,7 @@ function compare(a: number | string, b: number | string, dir: 1 | -1): number {
 }
 
 export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, caption, empty, className }: TableProps<R>) {
+  const { t } = useLang();
   const id = useId();
   const [sort, setSort] = useState(initialSort);
   const sorted = useMemo(() => {
@@ -31,7 +33,7 @@ export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, capti
     return [...rows].sort((a, b) => compare(value(a), value(b), sort.dir === "asc" ? 1 : -1));
   }, [rows, columns, sort]);
 
-  if (!rows.length) return <div className={cx("p-card text-ink-2", className)}>{empty ?? "Nothing here yet."}</div>;
+  if (!rows.length) return <div className={cx("p-card text-ink-2", className)}>{empty ?? t("Nothing here yet.")}</div>;
 
   const toggle = (c: Column<R>) => setSort((s) => {
     if (s?.key === c.key) return { key: c.key, dir: s.dir === "asc" ? "desc" : "asc" };
@@ -85,7 +87,7 @@ export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, capti
           })}
         </tbody>
       </table>
-      {onRowClick && <span id={`${id}-o`} hidden>Open</span>}
+      {onRowClick && <span id={`${id}-o`} hidden>{t("Open")}</span>}
     </div>
   );
 }

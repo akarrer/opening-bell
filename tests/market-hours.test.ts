@@ -29,8 +29,8 @@ describe("market hours", () => {
     expect(new Date(sessionOn(2026, 11, 27)!.closes).toISOString()).toBe("2026-11-27T18:00:00.000Z");
   });
   it("says how long in words", () => {
-    expect(howLong(45 * 60_000)).toBe("45 minutes");
-    expect(howLong(40.5 * 3_600_000)).toBe("1 day and 16 hours");
-    expect(howLong(1)).toBe("1 minute");
+    expect(howLong(45 * 60_000, "en")).toBe("45 minutes");
+    expect(howLong(40.5 * 3_600_000, "en")).toBe("1 day and 16 hours");
+    expect(howLong(1, "en")).toBe("1 minute");
   });
 });

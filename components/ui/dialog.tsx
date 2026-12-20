@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useLang } from "@/lib/hooks/lang";
 import { cx } from "./cx";
 
 const WIDTH = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl" } as const;
 
 export function Dialog({ open, onClose, title, description, footer, size = "md", children, className }: { open: boolean; onClose(): void; title: string; description?: string; footer?: ReactNode; size?: keyof typeof WIDTH; children?: ReactNode; className?: string }) {
+  const { t } = useLang();
   const ref = useRef<HTMLDialogElement>(null);
   const pressedBackdrop = useRef(false);
   const id = useId();
@@ -31,7 +33,7 @@ export function Dialog({ open, onClose, title, description, footer, size = "md",
               <h2 id={`${id}-t`} className="font-display text-xl leading-tight font-bold">{title}</h2>
               {description && <p id={`${id}-d`} className="mt-1 text-ink-2">{description}</p>}
             </div>
-            <button type="button" onClick={onClose} aria-label="Close" className="-mt-1.5 -mr-2 grid size-11 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink"><X className="size-5" aria-hidden="true" /></button>
+            <button type="button" onClick={onClose} aria-label={t("Close")} className="-mt-1.5 -mr-2 grid size-11 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink"><X className="size-5" aria-hidden="true" /></button>
           </header>
           <div className="min-h-0 overflow-y-auto px-5 py-2">{children}</div>
           <footer className={cx("flex flex-wrap justify-end gap-2 px-5 pb-4", footer ? "pt-4" : "pt-0")}>{footer}</footer>

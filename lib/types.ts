@@ -17,12 +17,14 @@ export interface Preferences {
   theme: ThemeId | "system";
   accent: AccentId;
   density: Density;
+  /** Null until a student picks one. Then it follows them to any device. Teacher pages are in English. */
+  language: "en" | "es" | null;
   /** Teacher only: replace names with aliases, for projecting. */
   hideNames: boolean;
   widgets: DashboardWidget[]; // array order = display order
 }
 export const DEFAULT_PREFERENCES: Preferences = {
-  theme: "system", accent: "blue", density: "comfortable", hideNames: false,
+  theme: "system", accent: "blue", density: "comfortable", language: null, hideNames: false,
   widgets: [
     { id: "value", visible: true, size: "full" },
     { id: "chart", visible: true, size: "full" },

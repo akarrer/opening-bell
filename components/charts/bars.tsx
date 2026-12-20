@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Bucket } from "@/lib/types";
 import { dateShort, share } from "@/lib/format";
+import { useLang } from "@/lib/hooks/lang";
 import { cx } from "../ui/cx";
 import { ChartFrame, PlotArea, Tip, useWidth } from "./frame";
 import { anchorFor, AXIS_TEXT, axisPicks, column, linear, plural, slot, textWidth, ticks } from "./scale";
@@ -14,6 +15,7 @@ const FIXED: Record<string, { order: number; color: string }> = {
 };
 
 export function AllocationBar({ items, valueFormat, className }: { items: { key: string; label: string; value: number }[]; valueFormat(n: number): string; className?: string }) {
+  const { t: text } = useLang();
   const [hot, setHot] = useState<string | null>(null);
   const positive = items.filter((i) => i.value > 0);
   const known = positive.every((i) => FIXED[i.key]);
@@ -22,10 +24,10 @@ export function AllocationBar({ items, valueFormat, className }: { items: { key:
     : positive.map((i) => ({ ...i, color: i.key === "cash" ? FIXED.cash.color : slot(positive.filter((p) => p.key !== "cash").indexOf(i)) }));
   if (parts.length > 8) {
     const rest = parts.slice(7);
-    parts = [...parts.slice(0, 7), { key: "__other", label: "Other", value: rest.reduce((t, i) => t + i.value, 0), color: "var(--chart-benchmark)" }];
+    parts = [...parts.slice(0, 7), { key: "__other", label: text("Other"), value: rest.reduce((t, i) => t + i.value, 0), color: "var(--chart-benchmark)" }];
   }
   const total = parts.reduce((t, i) => t + i.value, 0);
-  if (!total) return <p className={cx("text-ink-2", className)}>Nothing to show yet.</p>;
+  if (!total) return <p className={cx("text-ink-2", className)}>{text("Nothing to show yet.")}</p>;
   return (
     <div className={className} onPointerLeave={() => setHot(null)}>
       <div className="flex h-7 gap-0.5" aria-hidden="true">

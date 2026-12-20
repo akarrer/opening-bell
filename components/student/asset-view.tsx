@@ -7,7 +7,9 @@ import { Alert, AssetBadge, Button, Delta, LinkButton, Segmented, TickerMark, us
 import { LineChart } from "@/components/charts";
 import { api } from "@/lib/api";
 import type { AssetDetail, Range } from "@/lib/types";
-import { dateShort, dateTime, money, price, share, wentWords } from "@/lib/format";
+import { clockTime, dateShort, dateTime, money, monthYear, price, share, wentWords } from "@/lib/format";
+import { useLang } from "@/lib/hooks/lang";
+import type { Phrase } from "@/lib/i18n";
 import { toApiError } from "@/lib/hooks/session";
 import { useResource } from "@/lib/hooks/use-resource";
 import { usePortfolio } from "@/lib/hooks/student";
@@ -19,34 +21,34 @@ import { plainName, shortName } from "@/components/shared/text";
 import { OrderTicket } from "./order-ticket";
 import { WHAT_IS } from "./trade-view";
 
-const RANGE_WORDS: Record<Range, string> = {
+const RANGE_WORDS: Record<Range, Phrase> = {
   "1D": "today", "1W": "over the past week", "1M": "over the past month",
   "3M": "over the past 3 months", "1Y": "over the past year", "5Y": "over the past 5 years",
 };
-const RANGE_LABEL: Record<Range, string> = { "1D": "1 day", "1W": "1 week", "1M": "1 month", "3M": "3 months", "1Y": "1 year", "5Y": "5 years" };
-const RANGES = (Object.keys(RANGE_LABEL) as Range[]).map((r) => ({ value: r, label: RANGE_LABEL[r] }));
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" });
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const RANGE_LABEL: Record<Range, Phrase> = { "1D": "1 day", "1W": "1 week", "1M": "1 month", "3M": "3 months", "1Y": "1 year", "5Y": "5 years" };
+const RANGES = Object.keys(RANGE_LABEL) as Range[];
+// "1.2B" means a billion in English, which Spanish calls "mil millones".
+const compact = { en: new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }), es: new Intl.NumberFormat("es-US", { notation: "compact", maximumFractionDigits: 1 }) };
 const STALE_MS = 20 * 60_000;
 
 export function AssetView({ symbol }: { symbol: string }) {
+  const { t } = useLang();
   const [range, setRange] = useState<Range>("1M");
   const asset = useResource(`asset:${symbol}:${range}`, (signal) => api.asset(symbol, range, signal), { refreshMs: 30_000, keepPrevious: true });
 
   if (asset.error?.status === 404) {
     return (
       <div className="mx-auto max-w-lg py-12 text-center">
-        <h1 className="font-display text-2xl font-semibold text-ink">We can&apos;t find {symbol}</h1>
-        <p className="mt-2 text-ink-2">Check the symbol, or search by company name.</p>
-        <div className="mt-6"><LinkButton href="/trade">Search again</LinkButton></div>
+        <h1 className="font-display text-2xl font-semibold text-ink">{t("We can't find {symbol}", { symbol })}</h1>
+        <p className="mt-2 text-ink-2">{t("Check the symbol, or search by company name.")}</p>
+        <div className="mt-6"><LinkButton href="/trade">{t("Search again")}</LinkButton></div>
       </div>
     );
   }
   return (
     <>
       <Link href="/trade" className="mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
-        <ArrowLeft size={16} aria-hidden /> Back to search
+        <ArrowLeft size={16} aria-hidden /> {t("Back to search")}
       </Link>
       <ResourceView resource={asset} what={symbol} skeleton={<PageSkeleton />}>
         {(detail) => (
@@ -71,7 +73,9 @@ export function AssetView({ symbol }: { symbol: string }) {
 }
 
 function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: number }) {
+  const { lang, t } = useLang();
   const { quote } = detail;
+  const day = dateShort(quote.asOf, lang);
   const stale = quote.marketOpen && quote.assetClass !== "fund" && updatedAt - Date.parse(quote.asOf) > STALE_MS;
   return (
     <header>
@@ -85,16 +89,16 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
       </div>
       <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="font-num text-4xl font-semibold text-ink sm:text-5xl">{price(quote.price)}</span>
-        <span className="flex items-baseline gap-2"><Delta value={quote.changePct} /><span className="text-ink-2">{dateShort(quote.asOf) === dateShort(new Date(updatedAt).toISOString()) ? "today" : `on ${dateShort(quote.asOf)}`}</span></span>
+        <span className="flex items-baseline gap-2"><Delta value={quote.changePct} /><span className="text-ink-2">{day === dateShort(new Date(updatedAt).toISOString(), lang) ? t("today") : t("on {date}", { date: day })}</span></span>
       </div>
       <p className="mt-1 text-sm text-ink-2">
-        {quote.assetClass === "fund" ? "One price a day." : quote.marketOpen ? "Market open." : "Market closed."} Price from {dateTime(quote.asOf)}.
-        {quote.nativeCurrency !== "USD" && " Shown in U.S. dollars."}
+        {t(quote.assetClass === "fund" ? "One price a day." : quote.marketOpen ? "Market open." : "Market closed.")} {t("Price from {when}.", { when: dateTime(quote.asOf, lang) })}
+        {quote.nativeCurrency !== "USD" && ` ${t("Shown in U.S. dollars.")}`}
       </p>
       {stale && (
-        <div className="mt-3"><Alert tone="warning">This price is older than usual. Your order fills at the newest price we can get.</Alert></div>
+        <div className="mt-3"><Alert tone="warning">{t("This price is older than usual. Your order fills at the newest price we can get.")}</Alert></div>
       )}
-      <a href="#ticket" className="mt-4 flex min-h-11 items-center justify-center rounded-control border border-line-strong bg-surface px-4 font-semibold text-ink lg:hidden">Go to the order form</a>
+      <a href="#ticket" className="mt-4 flex min-h-11 items-center justify-center rounded-control border border-line-strong bg-surface px-4 font-semibold text-ink lg:hidden">{t("Go to the order form")}</a>
     </header>
   );
 }
@@ -104,6 +108,7 @@ function WatchButton({ detail }: { detail: AssetDetail }) {
   const watchlist = useResource("watchlist", api.watchlist);
   const toast = useToast();
   const announce = useAnnounce();
+  const { t, tm } = useLang();
   const [busy, setBusy] = useState(false);
   if (!watchlist.data) return null;
   const watching = watchlist.data.some((q) => q.symbol === quote.symbol);
@@ -112,19 +117,19 @@ function WatchButton({ detail }: { detail: AssetDetail }) {
     try {
       await (watching ? api.unwatch(quote.symbol) : api.watch(quote.symbol));
       watchlist.setData((list) => (watching ? list.filter((q) => q.symbol !== quote.symbol) : [...list, quote]));
-      announce(watching ? `Stopped watching ${shortName(quote)}` : `Watching ${shortName(quote)}`);
+      announce(t(watching ? "Stopped watching {name}" : "Watching {name}", { name: shortName(quote) }));
     } catch (e) {
-      toast({ tone: "danger", title: "Your watchlist didn't change", body: toApiError(e).message });
+      toast({ tone: "danger", title: t("Your watchlist didn't change"), body: tm(toApiError(e).message) });
     } finally {
       setBusy(false);
     }
   };
   return (
     <Button
-      variant="secondary" loading={busy} onClick={toggle} aria-label={watching ? `Stop watching ${shortName(quote)}` : `Watch ${shortName(quote)}`}
+      variant="secondary" loading={busy} onClick={toggle} aria-label={t(watching ? "Stop watching {name}" : "Watch {name}", { name: shortName(quote) })}
       icon={<Star size={16} aria-hidden fill={watching ? "currentColor" : "none"} />}
     >
-      {watching ? "Watching" : "Watch"}
+      {t(watching ? "Watching" : "Watch")}
     </Button>
   );
 }
@@ -132,21 +137,23 @@ function WatchButton({ detail }: { detail: AssetDetail }) {
 function PriceChart({ detail, range, onRange, switching }: {
   detail: AssetDetail; range: Range; onRange: (r: Range) => void; switching: boolean;
 }) {
+  const { lang, t, tx } = useLang();
   const { points, quote } = detail;
-  const words = RANGE_WORDS[detail.range];
+  const period = t(RANGE_WORDS[detail.range]);
+  const inDay = (iso: string) => dateShort(iso, lang), inYears = (iso: string) => monthYear(iso, lang);
   const change = points.length > 1 && points[0].price > 0 ? points[points.length - 1].price / points[0].price - 1 : null;
   return (
     <section aria-labelledby="price-chart" className="mt-6" aria-busy={switching}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 id="price-chart" className="text-ink-2">
-          {change === null ? "Price over time" : <>The price <span className="font-medium text-ink">{wentWords(change)}</span> {words}.</>}
+          {change === null ? t("Price over time") : tx("The price {went} {period}.", { went: <span className="font-medium text-ink">{wentWords(change, lang)}</span>, period })}
         </h2>
-        <Segmented<Range> size="sm" label="How far back to look" value={range} onChange={onRange} options={RANGES} />
+        <Segmented<Range> size="sm" className="max-sm:grid max-sm:grid-cols-3" label={t("How far back to look")} value={range} onChange={onRange} options={RANGES.map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))} />
       </div>
       <div className={switching ? "opacity-60" : undefined}>
         <LineChart
-          height={280} yFormat={price} xFormat={detail.range === "1D" ? clock : detail.range === "5Y" ? monthYear : dateShort}
-          ariaLabel={`${quote.name} price ${words}`}
+          height={280} yFormat={price} xFormat={detail.range === "1D" ? clockTime : detail.range === "5Y" ? inYears : inDay}
+          ariaLabel={t("{name} price {period}", { name: quote.name, period })}
           series={[{ id: "price", label: quote.symbol, color: "accent", points: points.map((p) => ({ x: p.t, y: p.price })) }]}
         />
       </div>
@@ -155,24 +162,28 @@ function PriceChart({ detail, range, onRange, switching }: {
 }
 
 function Position({ symbol }: { symbol: string }) {
+  const { lang, t, tx } = useLang();
   const { data } = usePortfolio();
   const holding = data?.holdings.find((h) => h.symbol === symbol);
   const waiting = data?.pendingOrders.filter((o) => o.symbol === symbol).length ?? 0;
   if (!holding && !waiting) return null;
   return (
     <section aria-labelledby="position" className="rounded-card bg-sunken p-card lg:mt-8">
-      <h2 id="position" className="mb-1 font-semibold text-ink">What you own</h2>
+      <h2 id="position" className="mb-1 font-semibold text-ink">{t("What you own")}</h2>
       {holding ? (
         <>
           <p className="text-ink-2">
-            {shares(holding.quantity, holding.assetClass)}, worth <span className="font-num font-medium text-ink">{money(holding.valueCents)}</span>. That&apos;s {share(holding.weight)} of your account.
+            {tx("{shares}, worth {value}. That's {share} of your account.", {
+              shares: shares(holding.quantity, holding.assetClass, lang), share: share(holding.weight),
+              value: <span className="font-num font-medium text-ink">{money(holding.valueCents)}</span>,
+            })}
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-ink-2">Total gain or loss <Delta value={holding.gainCents} format="cents" size="sm" /></p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-ink-2">{t("Total gain or loss")} <Delta value={holding.gainCents} format="cents" size="sm" /></p>
         </>
-      ) : <p className="text-ink-2">None yet.</p>}
+      ) : <p className="text-ink-2">{t("None yet.")}</p>}
       {waiting > 0 && (
         <p className="mt-1 text-ink-2">
-          {waiting === 1 ? "1 order is" : `${waiting} orders are`} waiting to fill. <Link href="/activity" className="text-accent underline">See Activity</Link>
+          {waiting === 1 ? t("1 order is waiting to fill.") : t("{n} orders are waiting to fill.", { n: waiting })} <Link href="/activity" className="text-accent underline">{t("See Activity")}</Link>
         </p>
       )}
     </section>
@@ -180,16 +191,17 @@ function Position({ symbol }: { symbol: string }) {
 }
 
 function KeyFacts({ detail }: { detail: AssetDetail }) {
+  const { lang, t, tm } = useLang();
   const { quote, dayLow, dayHigh, yearLow, yearHigh, volume, sector, industry } = detail;
   const facts: { term: string; meaning: string; value: string }[] = [];
-  if (dayLow !== null && dayHigh !== null) facts.push({ term: "Day's range", meaning: "The lowest and highest price on the latest trading day.", value: `${price(dayLow)} to ${price(dayHigh)}` });
-  if (volume) facts.push({ term: "Volume", meaning: "How much of this was traded by everyone on the latest trading day.", value: compact.format(volume) });
-  if (sector) facts.push({ term: "Sector", meaning: "The part of the economy this company works in.", value: sector });
-  if (industry) facts.push({ term: "Industry", meaning: "The kind of business it is, inside its sector.", value: industry });
+  if (dayLow !== null && dayHigh !== null) facts.push({ term: t("Day's range"), meaning: t("The lowest and highest price on the latest trading day."), value: t("{low} to {high}", { low: price(dayLow), high: price(dayHigh) }) });
+  if (volume) facts.push({ term: t("Volume"), meaning: t("How much of this was traded by everyone on the latest trading day."), value: compact[lang].format(volume) });
+  if (sector) facts.push({ term: t("Sector"), meaning: t("The part of the economy this company works in."), value: tm(sector) });
+  if (industry) facts.push({ term: t("Industry"), meaning: t("The kind of business it is, inside its sector."), value: tm(industry) });
   return (
     <section aria-labelledby="facts" className="mt-8">
-      <h2 id="facts" className="mb-2 font-display text-lg font-semibold text-ink">About {shortName(quote)}</h2>
-      <p className="mb-5 max-w-prose text-ink-2">{WHAT_IS[quote.assetClass]}</p>
+      <h2 id="facts" className="mb-2 font-display text-lg font-semibold text-ink">{t("About {name}", { name: shortName(quote) })}</h2>
+      <p className="mb-5 max-w-prose text-ink-2">{t(WHAT_IS[quote.assetClass])}</p>
       {yearLow !== null && yearHigh !== null && yearHigh > yearLow && (
         <YearRange low={yearLow} high={yearHigh} now={quote.price} />
       )}
@@ -208,18 +220,19 @@ function KeyFacts({ detail }: { detail: AssetDetail }) {
 }
 
 function YearRange({ low, high, now }: { low: number; high: number; now: number }) {
+  const { t } = useLang();
   const spot = Math.min(1, Math.max(0, (now - low) / (high - low)));
   return (
     <div className="mb-5 max-w-xl">
       <div className="mb-2 text-ink-2">
-        <Define term="Lowest and highest this year">The lowest and highest price over the past 12 months. The dot shows where the price is now.</Define>
+        <Define term={t("Lowest and highest this year")}>{t("The lowest and highest price over the past 12 months. The dot shows where the price is now.")}</Define>
       </div>
       <div className="relative h-2 rounded-full bg-sunken" aria-hidden>
         <span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent" style={{ left: `${spot * 100}%` }} />
       </div>
       <div className="mt-2 flex justify-between font-num text-sm text-ink">
-        <span><span className="sr-only">Lowest </span>{price(low)}</span>
-        <span><span className="sr-only">Highest </span>{price(high)}</span>
+        <span><span className="sr-only">{t("Lowest")} </span>{price(low)}</span>
+        <span><span className="sr-only">{t("Highest")} </span>{price(high)}</span>
       </div>
     </div>
   );

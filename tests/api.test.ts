@@ -156,6 +156,8 @@ describe("using the app", () => {
   it("merges preferences and keeps a watchlist", async () => {
     expect(await mari.ok("PUT", "/me/preferences", { theme: "dark" })).toMatchObject({ theme: "dark", accent: "blue" });
     expect((await mari.call("PUT", "/me/preferences", { theme: "hacker" })).status).toBe(400);
+    expect(await mari.ok("PUT", "/me/preferences", { language: "es" })).toMatchObject({ theme: "dark", language: "es" });
+    expect((await mari.call("PUT", "/me/preferences", { language: "fr" })).status).toBe(400);
     await mari.ok("PUT", "/student/watchlist/acme");
     await mari.ok("PUT", "/student/watchlist/ACME");
     expect(await mari.ok("GET", "/student/watchlist")).toMatchObject([{ symbol: "ACME", price: 100 }]);

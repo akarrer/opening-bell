@@ -3,16 +3,26 @@ import type { Holding, Order, Portfolio, Quote, Side } from "@/lib/types";
 export type AmountMode = "dollars" | "shares";
 export const MIN_ORDER_CENTS = 100;
 
+/**
+ * Commas normally group thousands ("1,234.50"). But many students learned to write 25.50 as "25,50", so a
+ * comma that can't be grouping is a decimal point. Dropping it would turn $25.50 into $2,550.
+ */
+function plainNumber(text: string): string {
+  const s = text.replace(/[$\s]/g, "").replace(/,$/, "");
+  if (/^(0|\d+,\d{1,2}$|\d{1,3}(\.\d{3})+,)/.test(s) && /^[\d.]*,\d+$/.test(s)) return s.replace(/\./g, "").replace(",", ".");
+  return /^\d{1,3}(,\d{3})+(\.\d*)?$/.test(s) ? s.replace(/,/g, "") : s;
+}
+
 /** "1,234.5" -> 123450. Null when it isn't a plain amount. */
 export function parseDollars(text: string): number | null {
-  const clean = text.replace(/[$,\s]/g, "");
+  const clean = plainNumber(text);
   if (!/^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(clean)) return null;
   return Math.round(Number(clean) * 100);
 }
 
 /** Up to 6 decimal places, the smallest piece of a share an account can hold. */
 export function parseShares(text: string): number | null {
-  const clean = text.replace(/[,\s]/g, "");
+  const clean = plainNumber(text);
   if (!/^(\d+\.?\d{0,6}|\.\d{1,6})$/.test(clean)) return null;
   return Number(clean);
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { api, ApiRequestError } from "@/lib/api";
 import type { Session } from "@/lib/types";
 import { useTheme } from "@/components/theme";
+import { forgetLang, pickedLang, pickedThisVisit, useLang } from "./lang";
 import { Button, EmptyState, Spinner } from "@/components/ui";
 
 type Role = Session["role"];
@@ -37,19 +38,29 @@ export function toApiError(e: unknown): ApiRequestError {
 
 export function SessionProvider({ role, children }: { role: Role; children: ReactNode }) {
   const router = useRouter();
-  const { hydrate } = useTheme();
+  const { hydrate, setPreferences } = useTheme();
+  const { lang, show, t, tm } = useLang();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<ApiRequestError | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   const expire = useCallback(() => leaveTo(`${signInPath(role)}?ended=1`), [role]);
 
+  /** A choice made while signing in wins. After that the account's choice does, on any device. */
+  const matchLanguage = (saved: "en" | "es" | null) => {
+    const picked = pickedLang();
+    if (picked && (pickedThisVisit() || !saved)) setPreferences({ language: picked });
+    else if (saved && saved !== lang) show(saved);
+  };
   const accept = useEffectEvent((next: Session, first: boolean) => {
     if (next.role !== role) {
       router.replace(next.role === "teacher" ? "/teacher" : "/home");
       return;
     }
-    if (first) hydrate(next.preferences);
+    if (first) {
+      hydrate(next.preferences);
+      if (role === "student") matchLanguage(next.preferences.language);
+    }
     setError(null);
     setSession(next);
   });
@@ -99,6 +110,7 @@ export function SessionProvider({ role, children }: { role: Role; children: Reac
       if (toApiError(e).status !== 401) throw e;
     }
     setSession(null);
+    forgetLang();
     leaveTo("/");
   }, []);
 
@@ -110,13 +122,13 @@ export function SessionProvider({ role, children }: { role: Role; children: Reac
       {error ? (
         <div role="alert">
           <EmptyState
-            title="We couldn't load your account"
-            body={error.message}
-            action={<Button onClick={() => { setError(null); setAttempt((n) => n + 1); }}>Try again</Button>}
+            title={t("We couldn't load your account")}
+            body={tm(error.message)}
+            action={<Button onClick={() => { setError(null); setAttempt((n) => n + 1); }}>{t("Try again")}</Button>}
           />
         </div>
       ) : (
-        <p role="status" className="flex items-center gap-3 text-ink-2"><Spinner /> Loading your account</p>
+        <p role="status" className="flex items-center gap-3 text-ink-2"><Spinner /> {t("Loading your account")}</p>
       )}
     </main>
   );

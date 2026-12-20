@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { HomeView } from "@/components/student/home-view";
+import { titled } from "@/lib/server/lang";
 
-export const metadata: Metadata = { title: "Your account" };
+export const generateMetadata = () => titled("Your account");
 
 export default function Page() {
   return <HomeView />;

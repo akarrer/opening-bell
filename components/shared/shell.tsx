@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { Button, useToast } from "@/components/ui";
 import { useSession } from "@/lib/hooks/session";
+import { useLang } from "@/lib/hooks/lang";
 
 const AnnounceContext = createContext<(message: string) => void>(() => {});
 /** Reads a message aloud to screen readers without moving focus. */
@@ -22,9 +23,10 @@ export function Announcer({ children }: { children: ReactNode }) {
 }
 
 export function SkipLink() {
+  const { t } = useLang();
   return (
     <a href="#main" className="sr-only rounded-control bg-accent px-4 py-3 font-medium text-on-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50">
-      Skip to main content
+      {t("Skip to main content")}
     </a>
   );
 }
@@ -56,6 +58,7 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
 
 export function SignOutButton({ className }: { className?: string }) {
   const { signOut } = useSession();
+  const { t } = useLang();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   return (
@@ -67,11 +70,11 @@ export function SignOutButton({ className }: { className?: string }) {
           await signOut();
         } catch {
           setBusy(false);
-          toast({ tone: "danger", title: "You're still signed in", body: "We couldn't reach Opening Bell. Check your connection and sign out again." });
+          toast({ tone: "danger", title: t("You're still signed in"), body: t("We couldn't reach Opening Bell. Check your connection and sign out again.") });
         }
       }}
     >
-      Sign out
+      {t("Sign out")}
     </Button>
   );
 }
