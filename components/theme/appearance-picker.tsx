@@ -20,13 +20,13 @@ const THEME_TEXT: Record<Preferences["theme"], [Phrase, Phrase]> = {
 const ACCENT_TEXT: Record<AccentId, Phrase> = { blue: "Blue", violet: "Violet", teal: "Teal", orange: "Orange", pink: "Pink" };
 
 /** A tiny page drawn with the real tokens of that theme. */
-function Preview({ theme, accent }: { theme: ThemeId; accent: AccentId }) {
+function Preview({ theme, accent, half }: { theme: ThemeId; accent: AccentId; half?: boolean }) {
   return (
-    <span data-theme={theme} data-accent={accent} aria-hidden="true" className="chart-mark flex min-w-0 flex-1 flex-col gap-1.5 bg-canvas p-2.5 text-ink">
+    <span data-theme={theme} data-accent={accent} aria-hidden="true" className="chart-mark flex min-w-0 flex-1 flex-col justify-between gap-1.5 bg-canvas p-2.5 text-ink">
       <span className="block rounded-card bg-surface p-2 [border:var(--card-border)]">
         <span className="flex items-baseline justify-between gap-1 pb-1 [border-bottom:var(--card-head)]">
           <span className="font-display text-xs leading-none font-bold">Aa</span>
-          <span className="font-num text-sm leading-none font-bold">123</span>
+          {!half && <span className="font-num text-sm leading-none font-bold">123</span>}
         </span>
         <svg viewBox="0 0 80 26" className="mt-1.5 block h-6 w-full" preserveAspectRatio="none" fill="none">
           <path d="M0 25.5H80" stroke="var(--line)" />
@@ -62,8 +62,8 @@ export function AppearancePicker({ className }: { className?: string }) {
         <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
           {(["system", ...THEMES] as const).map((one) => (
             <Choice key={one} name={`${id}-theme`} value={one} checked={theme === one} onPick={() => setPreferences({ theme: one })}>
-              <span className={cx("flex overflow-hidden rounded-control border-2", theme === one ? "border-ink" : "border-line")}>
-                {one === "system" ? <><Preview theme="light" accent={accent} /><Preview theme="dark" accent={accent} /></> : <Preview theme={one} accent={accent} />}
+              <span className={cx("flex h-29 overflow-hidden rounded-control border-2", theme === one ? "border-ink" : "border-line")}>
+                {one === "system" ? <><Preview half theme="light" accent={accent} /><Preview half theme="dark" accent={accent} /></> : <Preview theme={one} accent={accent} />}
               </span>
               <span className="mt-1.5 flex items-center gap-1.5 leading-tight font-semibold">
                 {theme === one && <Check className="size-4 shrink-0" strokeWidth={3} aria-hidden="true" />}{t(THEME_TEXT[one][0])}

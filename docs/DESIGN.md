@@ -56,8 +56,13 @@ accent pairs, plus gain against loss for color-blind readers.
   let the color reach outside with `-mx-2 px-2`; don't indent the row.
 - **Cards side by side** start and end together, so don't add `items-start` to a grid of cards.
 - **Tables** fit at every size. When a column is hidden on a phone, show what matters from it under the name.
-- **Run `npm run check-layout`** after changing a shared part. It measures all of this on every screen at three sizes,
-  and leaves pictures in `.data/layout`. Look at them too.
+- **Pop-ups:** use `Dialog`. Its title, body and close X share the margins, and its buttons fill the width on a phone. A button
+  beside a field gets `sm:pt-7.5`, so it meets the field on a computer and sits close under it on a phone.
+- **Notes** (`Define`, chart `Tip`) keep themselves on the screen.
+- **Run `npm run check-layout`** after changing a shared part. It measures all of this on every screen and pop-up, at three
+  sizes, in every theme and both spacings. It takes about three minutes and can't save anything. Pictures go in
+  `.data/layout`. Look at them too. To check only some: `node scripts/check-layout.mjs http://localhost:3010 .data/layout popup`.
+  When you add a pop-up, add it to the list in the script.
 
 ## Languages
 Everything a student sees is in English and Spanish. Teacher pages are in English.

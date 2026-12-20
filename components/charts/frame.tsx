@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useLang } from "@/lib/hooks/lang";
 import { cx } from "../ui/cx";
 
@@ -75,18 +75,24 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
 }
 
 export interface TipRow { color?: string; kind?: LegendItem["kind"]; label: string; value: string }
-export function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number; title: string; rows: TipRow[] }) {
+/** Beside the point on a wide chart. On a phone there's no room beside it, so it goes above the chart, clear of the finger. */
+export function Tip({ x, y, width, title, rows, above = true }: { x: number; y: number; width: number; title: string; rows: TipRow[]; above?: boolean }) {
   const left = x > width / 2;
+  const narrow = width < 480;
+  const side = narrow ? (left ? { right: 0 } : { left: 0 }) : left ? { right: Math.max(0, width - x + 12) } : { left: Math.max(0, x + 12) };
+  const keyed = rows.some((r) => r.color);
   return (
     <div aria-hidden="true" className="pointer-events-none absolute z-10 w-max rounded-control border border-line-strong bg-raised px-3 py-2 text-sm text-ink shadow-raised"
-      style={{ top: Math.max(0, y), maxWidth: Math.min(260, Math.max(120, width * 0.62)), ...(left ? { right: Math.max(0, width - x + 12) } : { left: Math.max(0, x + 12) }) }}>
+      style={{ ...(narrow && above ? { bottom: "100%" } : { top: Math.max(0, y) }), maxWidth: narrow ? width : Math.min(340, (left ? x : width - x) - 12), ...side }}>
       <p className="text-ink-2">{title}</p>
-      {rows.map((r) => (
-        <p key={r.label} className="flex items-center gap-2">
-          {r.color && <Key color={r.color} kind={r.kind ?? "line"} />}
-          <strong className="font-num font-bold">{r.value}</strong><span className="text-ink-2">{r.label}</span>
-        </p>
-      ))}
+      <div className={cx("grid items-baseline gap-x-2", keyed ? "grid-cols-[auto_auto_1fr]" : "grid-cols-[auto_1fr]")}>
+        {rows.map((r) => (
+          <Fragment key={r.label}>
+            {keyed && <span className="flex h-5 items-center self-start">{r.color && <Key color={r.color} kind={r.kind ?? "line"} />}</span>}
+            <strong className="font-num font-bold whitespace-nowrap">{r.value}</strong><span className="text-ink-2">{r.label}</span>
+          </Fragment>
+        ))}
+      </div>
     </div>
   );
 }

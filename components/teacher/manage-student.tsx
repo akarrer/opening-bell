@@ -78,8 +78,8 @@ export function ManageStudentDialog({ student, onClose, onChanged, onRemoved }: 
                 label="New 6-digit PIN" inputMode="numeric" autoComplete="off" value={pin} maxLength={6} className="w-48" error={errorFor("pin")}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
               />
-              <div className="flex gap-2 pt-7.5">
-                <Button variant="ghost" onClick={() => setPin(randomPin())}>Make one</Button>
+              <div className="flex gap-2 sm:pt-7.5">
+                <Button variant="secondary" onClick={() => setPin(randomPin())}>Make one</Button>
                 <Button variant="secondary" loading={busy === "pin"} onClick={savePin}>Reset PIN</Button>
               </div>
             </div>
@@ -91,7 +91,7 @@ export function ManageStudentDialog({ student, onClose, onChanged, onRemoved }: 
           {hidden ? <p className="text-ink-2">Names are hidden right now. Show names at the top of the page to change this one.</p> : (
             <div className="flex flex-wrap items-start gap-3">
               <Input label="Name" hint="The student signs in with this name." value={name} maxLength={60} autoComplete="off" className="min-w-56 flex-1" error={errorFor("rename")} onChange={(e) => setName(e.target.value)} />
-              <div className="pt-7.5"><Button variant="secondary" loading={busy === "rename"} onClick={rename}>Change name</Button></div>
+              <div className="sm:pt-7.5"><Button variant="secondary" loading={busy === "rename"} onClick={rename}>Change name</Button></div>
             </div>
           )}
         </section>
@@ -105,7 +105,7 @@ export function ManageStudentDialog({ student, onClose, onChanged, onRemoved }: 
                   label="Section" hint="Their account and trades go with them. They'll sign in with the new section's code." className="min-w-56 flex-1" value={sectionId} onChange={(e) => setSectionId(e.target.value)}
                   options={[{ value: "", label: "Choose a section" }, ...others.map((s) => ({ value: s.id, label: s.name }))]}
                 />
-                <div className="pt-7.5"><Button variant="secondary" loading={busy === "move"} onClick={move}>Move student</Button></div>
+                <div className="sm:pt-7.5"><Button variant="secondary" loading={busy === "move"} onClick={move}>Move student</Button></div>
               </div>
               {errorFor("move") && <p role="alert" className="mt-2 text-sm text-loss">{errorFor("move")}</p>}
             </>
@@ -117,7 +117,7 @@ export function ManageStudentDialog({ student, onClose, onChanged, onRemoved }: 
           <p className="mb-3 text-ink-2">This erases the student&apos;s name, account and trades for good. Export the record first if you need to keep it.</p>
           <div className="flex flex-wrap items-start gap-3">
             <Input label={`Type ${student.alias} to confirm`} value={typed} autoComplete="off" className="min-w-56 flex-1" error={errorFor("remove")} onChange={(e) => setTyped(e.target.value)} />
-            <div className="pt-7.5"><Button variant="danger" loading={busy === "remove"} disabled={typed.trim().toLowerCase() !== student.alias.toLowerCase()} onClick={remove}>Remove student</Button></div>
+            <div className="sm:pt-7.5"><Button variant="danger" loading={busy === "remove"} disabled={typed.trim().toLowerCase() !== student.alias.toLowerCase()} onClick={remove}>Remove student</Button></div>
           </div>
         </section>
       </div>

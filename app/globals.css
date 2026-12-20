@@ -158,6 +158,7 @@
 @layer base {
   *, ::before, ::after { border-color: var(--line); }
   html { background: var(--canvas); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  html { scroll-padding: 5.5rem 0; } /* Keeps what gets focus clear of the bars at the top and bottom. */
   html:has(dialog[open]) { overflow: hidden; }
   body { min-height: 100dvh; background: var(--page-bg) no-repeat; font-family: var(--font-text), ui-sans-serif, system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
   h1, h2, h3 { text-wrap: balance; }

@@ -28,15 +28,16 @@ export function Dialog({ open, onClose, title, description, footer, size = "md",
       className={cx("m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-hidden rounded-card border border-line-strong bg-raised p-0 text-ink shadow-raised backdrop:bg-black/60", WIDTH[size], className)}>
       {open && (
         <div className="flex max-h-[calc(100dvh-2rem-2px)] flex-col">
-          <header className="flex items-start justify-between gap-4 px-5 pt-4 pb-3">
-            <div>
+          <header className="px-5 pt-4 pb-3">
+            <div className="flex items-start justify-between gap-4">
               <h2 id={`${id}-t`} className="font-display text-xl leading-tight font-bold">{title}</h2>
-              {description && <p id={`${id}-d`} className="mt-1 text-ink-2">{description}</p>}
+              {/* The X itself, not its larger touch area, lines up with the title and the margin. */}
+              <button type="button" onClick={onClose} aria-label={t("Close")} className="-my-2.5 -mr-3 grid size-11 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink"><X className="size-5" aria-hidden="true" /></button>
             </div>
-            <button type="button" onClick={onClose} aria-label={t("Close")} className="-mt-1.5 -mr-2 grid size-11 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink"><X className="size-5" aria-hidden="true" /></button>
+            {description && <p id={`${id}-d`} className="mt-1 text-ink-2">{description}</p>}
           </header>
-          <div className="min-h-0 overflow-y-auto px-5 py-2">{children}</div>
-          <footer className={cx("flex flex-wrap justify-end gap-2 px-5 pb-4", footer ? "pt-4" : "pt-0")}>{footer}</footer>
+          {children && <div className="min-h-0 overflow-y-auto px-5 py-2">{children}</div>}
+          <footer className={cx("flex flex-wrap justify-end gap-2 px-5 pb-4 max-sm:[&>*]:flex-auto", footer ? "pt-4" : "pt-0")}>{footer}</footer>
         </div>
       )}
     </dialog>

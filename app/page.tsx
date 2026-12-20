@@ -70,12 +70,14 @@ export default async function Home() {
           </section>
         </div>
       </main>
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line-strong px-4 py-6 text-ink-2 sm:px-6">
+      <footer className="mx-auto max-w-6xl px-4 text-ink-2 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line-strong py-6">
         <p className="max-w-prose">{t("No real money is used. Your teacher can see your trades. Classmates see a nickname, not your name.")}</p>
-        <nav aria-label={t("More")} className="flex gap-6">
-          <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink">{t("Privacy")}</Link>
-          <Link href="/login" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink">{t("For teachers")}</Link>
-        </nav>
+          <nav aria-label={t("More")} className="flex gap-6">
+            <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink">{t("Privacy")}</Link>
+            <Link href="/login" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink">{t("For teachers")}</Link>
+          </nav>
+          </div>
       </footer>
     </>
   );

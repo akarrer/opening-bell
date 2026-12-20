@@ -101,7 +101,7 @@ export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
             return (
               <li key={r.key} className="relative border-b border-line" onPointerEnter={() => setHot(r.key)} onPointerLeave={() => setHot(null)} onFocus={() => setHot(r.key)} onBlur={() => setHot(null)}>
                 {onSelect ? <button type="button" onClick={() => onSelect(r.key)} className={box}>{body}</button> : <div className={box}>{body}</div>}
-                {hot === r.key && s && <div className="absolute inset-x-0 top-full"><Tip x={width * 0.4} y={2} width={width} title={r.label} rows={[{ label: "median", value: valueFormat(s.median) }, { label: "middle half", value: `${valueFormat(s.q1)} to ${valueFormat(s.q3)}` }, { label: "lowest", value: valueFormat(s.min) }, { label: "highest", value: valueFormat(s.max) }]} /></div>}
+                {hot === r.key && s && <div className="absolute inset-x-0 top-full"><Tip above={false} x={width * 0.4} y={2} width={width} title={r.label} rows={[{ label: "median", value: valueFormat(s.median) }, { label: "middle half", value: `${valueFormat(s.q1)} to ${valueFormat(s.q3)}` }, { label: "lowest", value: valueFormat(s.min) }, { label: "highest", value: valueFormat(s.max) }]} /></div>}
               </li>
             );
           })}
