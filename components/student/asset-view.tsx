@@ -110,7 +110,8 @@ function WatchButton({ detail }: { detail: AssetDetail }) {
   const announce = useAnnounce();
   const { t, tm } = useLang();
   const [busy, setBusy] = useState(false);
-  if (!watchlist.data) return null;
+  // Holds its place while it loads, so nothing beside it jumps.
+  if (!watchlist.data) return <Button variant="secondary" disabled aria-hidden className="invisible" icon={<Star size={16} aria-hidden />}>{t("Watch")}</Button>;
   const watching = watchlist.data.some((q) => q.symbol === quote.symbol);
   const toggle = async () => {
     setBusy(true);

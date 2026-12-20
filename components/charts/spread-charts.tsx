@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import type { Stats } from "@/lib/types";
 import { cx } from "../ui/cx";
 import { ChartFrame, PlotArea, Tip, useWidth } from "./frame";
-import { AXIS_TEXT, extent, linear, textWidth, ticks } from "./scale";
+import { AXIS_TEXT, extent, linear, numberWidth, ticks } from "./scale";
 
 const HEIGHT = 320;
 
@@ -20,8 +20,8 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
   const xTicks = ticks(...extent(dots.map((p) => p.x)), Math.max(2, Math.floor(width / 130)));
   const yTicks = ticks(...extent(dots.map((p) => p.y)), 5);
   const top = 30, bottom = HEIGHT - 48;
-  const left = Math.ceil(Math.max(...yTicks.map((t) => textWidth(yFormat(t))))) + 10;
-  const right = Math.max(left + 1, width - 16);
+  const left = Math.ceil(Math.max(...yTicks.map((t) => numberWidth(yFormat(t))))) + 8;
+  const right = Math.max(left + 1, width - 11);
   const x = linear(xTicks[0], xTicks[xTicks.length - 1], left, right);
   const y = linear(yTicks[0], yTicks[yTicks.length - 1], bottom, top);
   const on = current === null ? null : dots[current];
@@ -76,14 +76,14 @@ export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
         rows: [...rows.map((r) => [r.label, ...(r.stats ? [r.stats.min, r.stats.q1, r.stats.median, r.stats.q3, r.stats.max].map(valueFormat) : ["—", "—", "—", "—", "—"])]), ...(marker ? [[marker.label, "—", "—", valueFormat(marker.value), "—", "—"]] : [])],
       }}>
       <div ref={ref}>
-        {wide && <div className={cx("grid text-sm font-medium text-ink-2", grid)} aria-hidden="true"><span className="col-start-3 px-2 text-right">Median</span></div>}
+        {wide && <div className={cx("grid text-sm font-medium text-ink-2", grid)} aria-hidden="true"><span className="col-start-3 pl-2 text-right">Median</span></div>}
         <ul>
           {rows.map((r) => {
             const s = r.stats;
             const text = s ? `Median ${valueFormat(s.median)}. Middle half ${valueFormat(s.q1)} to ${valueFormat(s.q3)}. Lowest ${valueFormat(s.min)}, highest ${valueFormat(s.max)}.` : "No trades yet.";
             const body = (
               <>
-                <span className="self-center truncate px-2 text-left font-semibold">{r.label}</span>
+                <span className="self-center truncate pr-2 text-left font-semibold">{r.label}</span>
                 <span aria-hidden="true" className={cx(axisClass, "h-7", !wide && "order-last")}>
                   {scaleTicks.map((t) => <span key={t} className="absolute -inset-y-3.5 border-l" style={{ left: `${at(t)}%`, borderColor: "var(--chart-grid)" }} />)}
                   {s && <>
@@ -93,7 +93,7 @@ export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
                   </>}
                   {marker && <span className="absolute -inset-y-3.5 border-l-[1.5px] border-dashed border-ink-2" style={{ left: `${at(marker.value)}%` }} />}
                 </span>
-                <span className="self-center px-2 text-right font-num font-semibold whitespace-nowrap">{s ? valueFormat(s.median) : <span className="font-sans text-sm font-normal text-ink-2">No trades</span>}</span>
+                <span className="self-center pl-2 text-right font-num font-semibold whitespace-nowrap">{s ? valueFormat(s.median) : <span className="font-sans text-sm font-normal text-ink-2">No trades</span>}</span>
                 <span className="sr-only">{text}</span>
               </>
             );
@@ -108,7 +108,8 @@ export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
         </ul>
         <div className={cx("grid h-6 pt-1 text-xs text-ink-2", grid)} aria-hidden="true">
           <span className={cx(axisClass, "font-num")}>
-            {scaleTicks.map((t) => <span key={t} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${at(t)}%` }}>{valueFormat(t)}</span>)}
+            {/* With no label column beside the axis, the end labels turn inward to stay within the margins. */}
+            {scaleTicks.map((t, i) => <span key={t} className={cx("absolute whitespace-nowrap", wide || (i > 0 && i < scaleTicks.length - 1) ? "-translate-x-1/2" : i ? "-translate-x-[calc(100%-0.75rem)]" : "-translate-x-3")} style={{ left: `${at(t)}%` }}>{valueFormat(t)}</span>)}
           </span>
         </div>
       </div>

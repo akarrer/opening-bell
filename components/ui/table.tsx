@@ -13,6 +13,13 @@ export interface TableProps<R> {
   initialSort?: { key: string; dir: "asc" | "desc" }; caption: string; empty?: ReactNode; className?: string;
 }
 const HIDE = { sm: "max-sm:hidden", md: "max-md:hidden", lg: "max-lg:hidden" } as const;
+// Whichever column is last at each size ends at the card's margin, even when the ones after it are hidden.
+const END = { sm: "max-sm:pr-card", md: "max-md:pr-card", lg: "max-lg:pr-card" } as const;
+const WIDTHS = ["sm", "md", "lg"] as const;
+function endsRow<R>(columns: Column<R>[], i: number): string | undefined {
+  const after = columns.slice(i + 1).map((c) => WIDTHS.indexOf(c.hideBelow as "sm"));
+  return after.length ? END[WIDTHS[Math.min(...after)]] : "pr-card";
+}
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 const isNaNValue = (v: number | string) => typeof v === "number" && Number.isNaN(v);
 
@@ -50,13 +57,13 @@ export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, capti
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b-2 border-line-strong text-sm text-ink-2">
-            {columns.map((c) => {
+            {columns.map((c, i) => {
               const active = sort?.key === c.key;
               const right = c.align === "right";
               const Icon = !active ? ChevronsUpDown : sort?.dir === "asc" ? ChevronUp : ChevronDown;
               return (
                 <th key={c.key} scope="col" aria-sort={c.sortValue ? (active ? (sort?.dir === "asc" ? "ascending" : "descending") : "none") : undefined}
-                  className={cx("px-3 font-semibold whitespace-nowrap first:pl-card last:pr-card", right && "text-right", c.hideBelow && HIDE[c.hideBelow])}>
+                  className={cx("pr-3 pl-3 font-semibold whitespace-nowrap first:pl-card max-sm:pl-0", endsRow(columns, i), right && "text-right", c.hideBelow && HIDE[c.hideBelow])}>
                   {c.sortValue ? (
                     <button type="button" onClick={() => toggle(c)} className={cx("inline-flex min-h-11 items-center gap-1 font-semibold hover:text-ink", right && "flex-row-reverse", active && "text-ink")}>
                       {c.header}<Icon className={cx("size-4 shrink-0", !active && "opacity-60")} aria-hidden="true" />
@@ -73,7 +80,7 @@ export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, capti
             return (
               <tr key={key} onClick={onRowClick ? (e) => rowClick(e, r) : undefined} className={cx("border-b border-line last:border-b-0", onRowClick && "cursor-pointer hover:bg-sunken")}>
                 {columns.map((c, i) => (
-                  <td key={c.key} className={cx("relative h-row px-3 py-1.5 first:pl-card last:pr-card", c.align === "right" && "text-right font-num whitespace-nowrap", c.hideBelow && HIDE[c.hideBelow])}>
+                  <td key={c.key} className={cx("relative h-row py-1.5 pr-3 pl-3 first:pl-card max-sm:pl-0", endsRow(columns, i), c.align === "right" && "text-right font-num whitespace-nowrap", c.hideBelow && HIDE[c.hideBelow])}>
                     {i === 0 && onRowClick ? (
                       <>
                         <button type="button" className="row-open sr-only" aria-labelledby={`${id}-o ${id}-${key}`} onClick={() => onRowClick(r)} />

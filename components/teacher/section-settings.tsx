@@ -13,7 +13,7 @@ const ASSET_SWITCH: Record<AssetClass, { label: string; description: string }> =
   stock: { label: "Stocks", description: "Single companies" },
   etf: { label: "ETFs", description: "Baskets that trade all day" },
   fund: { label: "Mutual funds", description: "Baskets with one price a day" },
-  crypto: { label: "Crypto", description: "Trades day and night, with large price swings" },
+  crypto: { label: "Crypto", description: "Trades all the time, with big swings" },
 };
 
 export function SectionSettings({ section }: { section: Section }) {

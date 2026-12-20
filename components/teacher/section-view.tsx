@@ -87,6 +87,7 @@ function SectionPage({ section }: { section: Section }) {
   );
 }
 
+const HELD_AT_FIRST = 7;
 type TopHolding = Analytics["topHoldings"][number];
 
 function TradesAndHoldings({ data }: { data: Analytics }) {
@@ -98,24 +99,27 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
     { key: "value", header: "Total value", align: "right", sortValue: (h) => h.valueCents, render: (h) => money(h.valueCents) },
   ];
   const traders: Column<StudentRow>[] = [
-    { key: "name", header: hidden ? "Nickname" : "Student", sortValue: label, render: (s) => <span className="font-medium text-ink">{label(s)}</span> },
+    { key: "name", header: hidden ? "Nickname" : "Student", sortValue: label, render: (s) => <><span className="block font-medium text-ink">{label(s)}</span>{s.topHolding && <span className="block text-sm text-ink-2 sm:hidden">{s.topHolding.symbol}, {share(s.topHolding.weight)}</span>}</> },
     { key: "trades", header: "Trades", align: "right", sortValue: (s) => s.tradeCount, render: (s) => s.tradeCount },
     { key: "owns", header: "Owns", align: "right", hideBelow: "sm", sortValue: (s) => s.holdingsCount, render: (s) => s.holdingsCount },
-    { key: "top", header: "Biggest holding", sortValue: (s) => s.topHolding?.weight ?? NaN, render: (s) => (s.topHolding ? `${s.topHolding.symbol}, ${share(s.topHolding.weight)}` : "None") },
-    { key: "return", header: "Return", align: "right", sortValue: (s) => s.gainPct, render: (s) => <Delta value={s.gainPct} size="sm" /> },
+    { key: "top", header: "Biggest holding", hideBelow: "sm", sortValue: (s) => s.topHolding?.weight ?? NaN, render: (s) => (s.topHolding ? `${s.topHolding.symbol}, ${share(s.topHolding.weight)}` : "None") },
+    { key: "return", header: "Return", align: "right", sortValue: (s) => s.gainPct, render: (s) => <Delta value={s.gainPct} /> },
   ];
+  const [allHeld, setAllHeld] = useState(false);
+  const held = [...data.topHoldings].sort((a, b) => b.holders - a.holders);
   const sectors = data.sectors.filter((s) => s.valueCents > 0);
   return (
-    <div className="grid gap-gap">
+    <div className="grid grid-cols-1 gap-gap">
       <TradesOverTime data={data} />
-      <div className="grid items-start gap-gap xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid gap-gap xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title="What the class owns" padded={false}>
-          <Table columns={holdings} rows={data.topHoldings} rowKey={(h) => h.symbol} caption="Most-held investments" initialSort={{ key: "holders", dir: "desc" }} empty="No one owns anything yet." />
+          <Table columns={holdings} rows={allHeld ? held : held.slice(0, HELD_AT_FIRST)} rowKey={(h) => h.symbol} caption="Most-held investments" initialSort={{ key: "holders", dir: "desc" }} empty="No one owns anything yet." />
+          {held.length > HELD_AT_FIRST && <button type="button" onClick={() => setAllHeld((v) => !v)} className="mx-card my-2 min-h-10 text-accent underline">{allHeld ? "Show fewer" : `Show all ${held.length}`}</button>}
         </Card>
         <Card title="Parts of the economy">
           {sectors.length === 0 ? <p className="text-ink-2">Nothing to show until students own investments.</p> : (
             <>
-              <Reading>{sectors.reduce((a, b) => (b.valueCents > a.valueCents ? b : a)).sector} has the most money in it.</Reading>
+              <Reading>The most money is in {sectors.reduce((a, b) => (b.valueCents > a.valueCents ? b : a)).sector}.</Reading>
               <BarList items={sectors.map((s) => ({ key: s.sector, label: s.sector, sub: share(s.weight), value: s.valueCents }))} valueFormat={money} />
             </>
           )}

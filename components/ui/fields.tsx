@@ -53,7 +53,7 @@ export function Switch({ label, description, checked, onChange, disabled, classN
   const id = useId();
   return (
     <button type="button" role="switch" aria-checked={checked} aria-labelledby={`${id}-l`} aria-describedby={description ? `${id}-d` : undefined} disabled={disabled} onClick={() => onChange(!checked)}
-      className={cx("flex min-h-11 w-full items-center justify-between gap-4 rounded-control py-1.5 text-left disabled:cursor-not-allowed disabled:opacity-55", className)}>
+      className={cx("flex min-h-11 w-full items-center justify-between gap-4 py-1.5 text-left disabled:cursor-not-allowed disabled:opacity-55", className)}>
       <span>
         <span id={`${id}-l`} className="block font-semibold text-ink">{label}</span>
         {description && <span id={`${id}-d`} className="block text-sm text-ink-2">{description}</span>}

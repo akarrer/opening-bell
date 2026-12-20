@@ -15,12 +15,12 @@ export function Tabs({ tabs, value, onChange, className }: { tabs: { id: string;
   };
   return (
     <div className={cx("overflow-x-auto border-b border-line-strong", className)}>
-      <div ref={list} role="tablist" className="flex gap-1 p-1 pb-0" onKeyDown={onKeyDown}>
+      <div ref={list} role="tablist" className="flex gap-6 pt-1 max-sm:gap-3.5 max-sm:text-sm" onKeyDown={onKeyDown}>
         {tabs.map((t) => {
           const on = t.id === value;
           return (
             <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => onChange(t.id)}
-              className={cx("min-h-11 border-b-4 px-3.5 font-semibold whitespace-nowrap", on ? "border-accent text-ink" : "border-transparent text-ink-2 hover:border-line hover:text-ink")}>
+              className={cx("min-h-11 border-b-4 font-semibold whitespace-nowrap focus-visible:!-outline-offset-3", on ? "border-accent text-ink" : "border-transparent text-ink-2 hover:border-line hover:text-ink")}>
               {t.label}
             </button>
           );

@@ -77,11 +77,11 @@ export function OrderList({ orders, onCancel, linkAssets = false }: {
           <li key={o.id} className="flex gap-3 py-4 first:pt-0 last:pb-0">
             <TickerMark symbol={o.symbol} assetClass={o.assetClass} size="md" />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="font-medium text-ink">
+              <div className="flex items-baseline justify-between gap-4">
+                <p className="min-w-0 font-medium text-ink">
                   {linkAssets ? <Link className="hover:underline" href={assetHref(o.symbol)}>{orderTitle(o, lang)}</Link> : orderTitle(o, lang)}
                 </p>
-                {o.totalCents !== null && <p className="font-num text-ink">{money(o.totalCents)}</p>}
+                {o.totalCents !== null && <p className="shrink-0 font-num text-ink">{money(o.totalCents)}</p>}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
                 <Badge tone={STATUS[o.status].tone}>{t(STATUS[o.status].label)}</Badge>
@@ -133,22 +133,22 @@ export function HoldingsTable({ holdings, onSelect, empty }: {
         <span className="flex min-w-0 items-center gap-3">
           <TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" />
           <span className="min-w-0">
-            <span className="block max-w-28 truncate font-medium text-ink sm:max-w-56">{plainName(h)}</span>
+            <span className="block max-w-28 truncate font-medium text-ink sm:max-w-44 lg:max-w-56">{plainName(h)}</span>
             <span className="block text-sm text-ink-2">{h.symbol}<span className="hidden sm:inline"> · {t(ASSET_LABEL[h.assetClass])}</span></span>
           </span>
         </span>
       ),
     },
-    { key: "shares", header: t("Amount"), align: "right", hideBelow: "md", sortValue: (h) => h.quantity, render: (h) => <span className="font-num">{shares(h.quantity, h.assetClass, lang)}</span> },
+    { key: "shares", header: t("Amount"), align: "right", hideBelow: "lg", sortValue: (h) => h.quantity, render: (h) => <span className="font-num">{shares(h.quantity, h.assetClass, lang)}</span> },
     { key: "price", header: t("Price"), align: "right", hideBelow: "md", sortValue: (h) => h.price, render: (h) => <span className="font-num">{price(h.price)}</span> },
-    { key: "today", header: t("Today"), align: "right", hideBelow: "sm", sortValue: (h) => h.dayChangePct, render: (h) => <Delta value={h.dayChangePct} size="sm" /> },
+    { key: "today", header: t("Today"), align: "right", hideBelow: "sm", sortValue: (h) => h.dayChangePct, render: (h) => <Delta value={h.dayChangePct} /> },
     { key: "value", header: t("Value"), align: "right", sortValue: (h) => h.valueCents, render: (h) => <><span className="block font-num">{money(h.valueCents)}</span><Delta value={h.gainCents} format="cents" size="sm" className="sm:hidden" /></> },
     {
       key: "gain", header: t("Total gain"), align: "right", hideBelow: "sm", sortValue: (h) => h.gainCents,
       render: (h) => (
-        <span className="inline-flex flex-col items-end">
-          <Delta value={h.gainCents} format="cents" size="sm" />
-          <span className="font-num text-sm text-ink-2">{pct(h.gainPct)}</span>
+        <span className="inline-flex items-baseline justify-end">
+          <Delta value={h.gainCents} format="cents" />
+          <span className="w-20 font-num text-ink-2">{pct(h.gainPct)}</span>
         </span>
       ),
     },

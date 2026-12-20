@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Hourglass, SlidersHorizontal } from "lucide-react";
-import { Alert, Button, Card, Delta, EmptyState, LinkButton, Skeleton, Stat } from "@/components/ui";
+import { Alert, Button, Card, Delta, EmptyState, Facts, LinkButton, Skeleton, Stat } from "@/components/ui";
 import { useTheme } from "@/components/theme";
 import { api } from "@/lib/api";
 import { STARTING_CASH_CENTS, type DashboardWidget, type LeaderboardRow, type Portfolio, type WidgetId } from "@/lib/types";
@@ -69,8 +69,8 @@ function FirstTrade() {
         <Card title={t("In the market")}>
           <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
         </Card>
-        <div className="px-1 text-ink-2">
-          <h2 className="font-display text-lg font-semibold text-ink">{t("Your nickname is {alias}", { alias })}</h2>
+        <div className="text-ink-2 lg:px-1">
+          <h2 className="mt-px flex items-center font-display text-lg leading-tight font-bold text-ink lg:min-h-16">{t("Your nickname is {alias}", { alias })}</h2>
           <p className="mt-1">{t("That's what classmates see instead of your name.")}</p>
           <p className="mt-4">{t("Your dashboard opens after your first trade. You'll be able to move things around and hide what you don't need.")}</p>
         </div>
@@ -101,9 +101,9 @@ function Dashboard({ portfolio }: { portfolio: Portfolio }) {
       {visible.length === 0 ? (
         <EmptyState title={t("Everything is hidden")} body={t("Choose what you want to see on this page.")} action={<Button onClick={() => setEditing(true)}>{t("Edit layout")}</Button>} />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-gap lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-gap lg:grid-cols-2">
           {visible.map((w) => (
-            <div key={w.id} className={`min-w-0 ${w.size === "full" ? "lg:col-span-2" : ""}`}>
+            <div key={w.id} className={`grid min-w-0 grid-cols-1 ${w.size === "full" ? "lg:col-span-2" : ""}`}>
               <Widget id={w.id} wide={w.size === "full"} portfolio={portfolio} />
             </div>
           ))}
@@ -148,23 +148,16 @@ function Widget({ id, wide, portfolio }: { id: WidgetId; wide: boolean; portfoli
 /** The one number that leads the page, so it sits on the canvas instead of in a card. */
 function ValueWidget({ portfolio: p, wide }: { portfolio: Portfolio; wide: boolean }) {
   const { t } = useLang();
-  const facts: [Phrase, ReactNode][] = [
-    ["Total gain or loss", <Delta key="g" value={p.gainCents} format="cents" />],
-    ["Today", <Delta key="t" value={p.dayChangeCents} format="cents" />],
-    ["Invested", money(p.investedCents)],
-    ["Cash", money(p.cashCents)],
+  const facts: [ReactNode, ReactNode][] = [
+    [t("Total gain or loss"), <Delta key="g" value={p.gainCents} format="cents" size="inherit" />],
+    [t("Today"), <Delta key="t" value={p.dayChangeCents} format="cents" size="inherit" />],
+    [t("Invested"), money(p.investedCents)],
+    [t("Cash"), money(p.cashCents)],
   ];
   return (
-    <section aria-label={t("Account value")} className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 pb-2 ${wide ? "" : "flex-col !items-start"}`}>
+    <section aria-label={t("Account value")} className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 pb-2 ${wide ? "[align-items:last_baseline]" : "flex-col !items-start"}`}>
       <Stat size="hero" label={t("Total value")} value={money(p.totalCents)} delta={p.gainPct} deltaLabel={t("since you started with $10,000")} />
-      <dl className="grid grid-cols-2 gap-x-10 gap-y-4 sm:grid-cols-4 lg:gap-x-12">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-sm text-ink-2">{t(label)}</dt>
-            <dd className="mt-0.5 font-num text-lg font-medium text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts items={facts} />
     </section>
   );
 }

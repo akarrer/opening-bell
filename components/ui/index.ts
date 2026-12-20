@@ -1,7 +1,7 @@
 export { Button, LinkButton } from "./button";
 export { Input, Select, Switch, Segmented } from "./fields";
 export { Tabs } from "./tabs";
-export { Card, Stat, Delta } from "./card";
+export { Card, Stat, Facts, Delta } from "./card";
 export { Badge, Alert, EmptyState, Skeleton, Spinner } from "./feedback";
 export { Dialog } from "./dialog";
 export { Table, type Column, type TableProps } from "./table";

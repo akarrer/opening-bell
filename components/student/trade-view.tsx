@@ -50,7 +50,7 @@ export function TradeView() {
         <div className="mt-5 grid gap-2">
           {STARTERS.filter((s) => allowed.includes(s.needs)).map((s) => (
             <div key={s.label} className="flex flex-wrap items-center gap-2">
-              <span className="w-24 text-sm text-ink-2">{t(s.label)}</span>
+              <span className="w-full sm:w-26 text-sm text-ink-2">{t(s.label)}</span>
               {s.terms.map((term) => (
                 <button key={term} type="button" onClick={() => searchFor(term)} className="min-h-11 rounded-control border border-line bg-surface px-3 text-sm text-ink hover:border-line-strong hover:bg-sunken">
                   {tm(term)}
@@ -65,9 +65,9 @@ export function TradeView() {
         <Card title={t("In the market")}>
           <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={allowed} limit={8} />}</ResourceView>
         </Card>
-        <section aria-labelledby="what-is" className="px-1">
-          <h2 id="what-is" className="mb-4 font-display text-lg font-semibold text-ink">{t("What can I trade?")}</h2>
-          <dl className="grid gap-4">
+        <section aria-labelledby="what-is" className="lg:px-1">
+          <h2 id="what-is" className="mt-px flex items-center font-display text-lg leading-tight font-bold text-ink max-lg:mb-3 lg:min-h-16">{t("What can I trade?")}</h2>
+          <dl className="grid gap-4 lg:pt-2">
             {allowed.map((a) => (
               <div key={a}>
                 <dt className="font-medium text-ink">{t(ASSET_LABEL[a])}</dt>

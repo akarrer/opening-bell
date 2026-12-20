@@ -49,6 +49,16 @@ accent pairs, plus gain against loss for color-blind readers.
 8. Copy: plain words, short sentences, sentence case. Say what happened and what to do next.
 9. Give a `Tabs` panel `role="tabpanel"` and `aria-labelledby="tab-<id>"`.
 
+## Lining things up
+- **A row of results** is `Facts`. Don't build one by hand: it keeps labels on one line and numbers on another, at one size.
+  Inside it, or any larger number, use `<Delta size="inherit" />`.
+- **Everything in a card starts and ends at the card's margins**: lists, links, charts, table columns. To highlight a row,
+  let the color reach outside with `-mx-2 px-2`; don't indent the row.
+- **Cards side by side** start and end together, so don't add `items-start` to a grid of cards.
+- **Tables** fit at every size. When a column is hidden on a phone, show what matters from it under the name.
+- **Run `npm run check-layout`** after changing a shared part. It measures all of this on every screen at three sizes,
+  and leaves pictures in `.data/layout`. Look at them too.
+
 ## Languages
 Everything a student sees is in English and Spanish. Teacher pages are in English.
 - **To add text:** write the English inside `t("...")` (from `useLang()`), then add the Spanish to `lib/i18n/es.ts`. It won't

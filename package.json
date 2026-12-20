@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
     "ten-students": "node scripts/ten-students.mjs",
+    "check-layout": "node scripts/check-layout.mjs",
     "check-names": "node scripts/check-names.mjs"
   },
   "dependencies": {

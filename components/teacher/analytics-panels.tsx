@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { Card, Delta, Table, type Column } from "@/components/ui";
+import { Card, Delta, Facts, Table, type Column } from "@/components/ui";
 import { AllocationBar, BarList, Histogram, LineChart, RangeRows, ScatterPlot, StackedColumns } from "@/components/charts";
 import type { Analytics } from "@/lib/types";
 import { ASSET_LABEL, dateShort, moneyCompact, pct, share } from "@/lib/format";
@@ -20,22 +20,22 @@ type SectionSummary = Analytics["sections"][number];
 export function AnalyticsPanels({ data }: { data: Analytics }) {
   const all = data.scope.kind === "all";
   return (
-    <div className="grid gap-gap">
+    <div className="grid grid-cols-1 gap-gap">
       <Headline data={data} />
-      <div className="grid items-start gap-gap xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="grid gap-gap xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <MedianPath data={data} />
         <CheckIns students={data.students} showSection={all} />
       </div>
       {all && data.sections.length > 1 && <SectionComparison data={data} />}
-      <div className="grid items-start gap-gap xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid gap-gap xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <ReturnSpread data={data} />
         <Participation data={data} />
       </div>
-      <div className="grid items-start gap-gap xl:grid-cols-2">
+      <div className="grid gap-gap xl:grid-cols-2">
         <Allocation data={data} />
         <MostHeld data={data} />
       </div>
-      <div className="grid items-start gap-gap xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="grid gap-gap xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <TradesOverTime data={data} />
         <DiversificationPlot data={data} />
       </div>
@@ -59,23 +59,16 @@ function Headline({ data }: { data: Analytics }) {
       ? `${tradedCount} of ${plural(studentCount, "student")} ${tradedCount === 1 ? "has" : "have"} traded.`
       : `${beatBenchmarkCount} of ${plural(tradedCount, "student")} who traded ${beatBenchmarkCount === 1 ? "is" : "are"} ahead of the S&P 500.`;
   const facts: [ReactNode, ReactNode][] = [
-    [<Define key="m" term="Middle return">Line up every student who has traded, from lowest return to highest. This is the one in the middle, also called the median.</Define>, returns ? <Delta value={returns.median} /> : "None yet"],
-    ["S&P 500, same days", benchmarkReturn === null ? "Not ready" : <Delta key="b" value={benchmarkReturn} />],
+    [<Define key="m" term="Middle return">Line up every student who has traded, from lowest return to highest. This is the one in the middle, also called the median.</Define>, returns ? <Delta value={returns.median} size="inherit" /> : "None yet"],
+    ["S&P 500, same days", benchmarkReturn === null ? "Not ready" : <Delta key="b" value={benchmarkReturn} size="inherit" />],
     ["Active this week", `${data.activeThisWeek} of ${studentCount}`],
     ["Trades so far", data.tradeCount.toLocaleString("en-US")],
     ["All accounts together", moneyCompact(data.totalValueCents)],
   ];
   return (
     <section aria-label="Summary" className="pb-2">
-      <p className="max-w-4xl font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl">{sentence}</p>
-      <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-4">
-        {facts.map(([label, value], i) => (
-          <div key={i}>
-            <dt className="text-sm text-ink-2">{label}</dt>
-            <dd className="mt-0.5 font-num text-xl font-semibold text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <p className="max-w-4xl font-display text-3xl font-semibold leading-tight text-balance text-ink sm:text-4xl">{sentence}</p>
+      <Facts items={facts} className="mt-5" />
     </section>
   );
 }
@@ -111,11 +104,11 @@ function SectionComparison({ data }: { data: Analytics }) {
   const charted = data.sections.filter((s) => s.returns && traded(s) >= MIN_GROUP).sort((a, b) => b.returns!.median - a.returns!.median);
   const left = data.sections.length - charted.length;
   const columns: Column<SectionSummary>[] = [
-    { key: "name", header: "Section", sortValue: (s) => s.name, render: (s) => <span className="font-medium text-ink">{s.name}</span> },
+    { key: "name", header: "Section", sortValue: (s) => s.name, render: (s) => <><span className="block font-medium text-ink">{s.name}</span><span className="block text-sm text-ink-2 sm:hidden">{share(s.participation)} traded</span></> },
     { key: "students", header: "Students", align: "right", sortValue: (s) => s.studentCount, render: (s) => s.studentCount },
-    { key: "traded", header: "Have traded", align: "right", sortValue: (s) => s.participation, render: (s) => share(s.participation) },
-    { key: "median", header: "Middle return", align: "right", sortValue: (s) => s.returns?.median ?? NaN, render: (s) => (s.returns ? <Delta value={s.returns.median} size="sm" /> : "None yet") },
-    { key: "trades", header: "Trades per student", align: "right", hideBelow: "md", sortValue: (s) => s.avgTrades, render: (s) => s.avgTrades.toFixed(1) },
+    { key: "traded", header: "Have traded", align: "right", hideBelow: "sm", sortValue: (s) => s.participation, render: (s) => share(s.participation) },
+    { key: "median", header: "Middle return", align: "right", sortValue: (s) => s.returns?.median ?? NaN, render: (s) => (s.returns ? <Delta value={s.returns.median} /> : "None yet") },
+    { key: "trades", header: "Trades per student", align: "right", hideBelow: "lg", sortValue: (s) => s.avgTrades, render: (s) => s.avgTrades.toFixed(1) },
     { key: "spread", header: "Spread-out score", align: "right", hideBelow: "md", sortValue: (s) => s.avgDiversification, render: (s) => Math.round(s.avgDiversification) },
   ];
   return (
@@ -185,7 +178,7 @@ function Allocation({ data }: { data: Analytics }) {
 }
 
 function MostHeld({ data }: { data: Analytics }) {
-  const top = data.topHoldings.slice(0, 8);
+  const top = data.topHoldings.slice(0, 6);
   return (
     <Card title="What students own most">
       {!top.length ? <p className="text-ink-2">No one owns anything yet.</p> : (

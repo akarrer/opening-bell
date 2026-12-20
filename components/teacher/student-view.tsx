@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Download } from "lucide-react";
-import { Alert, Button, Card, Delta, EmptyState, LinkButton, Stat } from "@/components/ui";
+import { Alert, Button, Card, Delta, EmptyState, Facts, LinkButton, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { StudentDetail } from "@/lib/types";
 import { dateTime, money, share, timeAgo } from "@/lib/format";
@@ -63,19 +63,19 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
       />
       {portfolio.pricesStale && <div className="mb-6"><Alert tone="warning">Prices may be out of date. These are from {dateTime(portfolio.pricesAsOf)}.</Alert></div>}
 
-      <section aria-label="Account value" className="mb-8 flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
+      <section aria-label="Account value" className="mb-8 flex flex-wrap items-end justify-between gap-x-12 gap-y-5 [align-items:last_baseline]">
         <Stat size="hero" label="Total value" value={money(portfolio.totalCents)} delta={portfolio.gainPct} deltaLabel="since starting with $10,000" />
-        <dl className="flex flex-wrap gap-x-10 gap-y-4">
-          <Fact label="Cash" value={`${money(portfolio.cashCents)} (${share(student.cashPct)})`} />
-          <Fact label="Today" value={<Delta value={portfolio.dayChangeCents} format="cents" />} />
-          <Fact label="Trades" value={student.tradeCount} />
-          <Fact label="Spread-out score" value={student.holdingsCount ? `${Math.round(student.diversification)} of 100` : "None yet"} />
-          <Fact label="Biggest drop from a high" value={student.maxDrawdown === null ? "Not ready" : share(Math.abs(student.maxDrawdown))} />
-        </dl>
+        <Facts items={[
+          ["Cash", `${money(portfolio.cashCents)} (${share(student.cashPct)})`],
+          ["Today", <Delta key="t" value={portfolio.dayChangeCents} format="cents" size="inherit" />],
+          ["Trades", student.tradeCount],
+          ["Spread-out score", student.holdingsCount ? `${Math.round(student.diversification)} of 100` : "None yet"],
+          ["Biggest drop from a high", student.maxDrawdown === null ? "Not ready" : share(Math.abs(student.maxDrawdown))],
+        ]} />
       </section>
 
-      <div className="grid gap-gap">
-        <div className="grid items-start gap-gap xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-gap">
+        <div className="grid gap-gap xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           <Card title="Account and the S&P 500"><HistoryChart history={history} who="student" /></Card>
           <Card title="Where the money is"><AllocationSummary portfolio={portfolio} /></Card>
         </div>
@@ -93,14 +93,5 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
         <ManageStudentDialog student={student} onClose={() => setManaging(false)} onChanged={onChanged} onRemoved={() => router.replace(sectionHref)} />
       )}
     </>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-sm text-ink-2">{label}</dt>
-      <dd className="mt-0.5 font-num text-lg font-medium text-ink">{value}</dd>
-    </div>
   );
 }

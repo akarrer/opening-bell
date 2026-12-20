@@ -12,7 +12,7 @@ export function Define({ term, children }: { term: string; children: ReactNode }
     <span className="relative inline-block" onMouseEnter={() => setNear(true)} onMouseLeave={() => setNear(false)}>
       <button
         type="button" aria-expanded={open} aria-describedby={open ? id : undefined}
-        className="cursor-help py-1 text-left underline decoration-line-strong decoration-dotted underline-offset-4 hover:text-ink"
+        className="-my-1 cursor-help py-1 text-left underline decoration-line-strong decoration-dotted underline-offset-4 hover:text-ink"
         onClick={() => setPinned((v) => !v)}
         onBlur={() => { setPinned(false); setNear(false); }}
         onKeyDown={(e) => { if (e.key === "Escape") { setPinned(false); setNear(false); } }}

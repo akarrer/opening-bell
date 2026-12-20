@@ -45,7 +45,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
             ))}
           </ul>
         )}
-        <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className="ml-auto min-h-11 rounded-control px-2 text-sm font-medium text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
+        <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className="ml-auto min-h-11 rounded-control text-sm font-medium text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
           {t(asTable ? "View as chart" : "View as table")}
         </button>
       </div>
@@ -55,14 +55,14 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
             <table className="w-full text-sm">
               <caption className="sr-only">{label}</caption>
               <thead className="sticky top-0 bg-surface text-ink-2">
-                <tr>{table.columns.map((c, i) => <th key={c} scope="col" className={cx("border-b border-line-strong px-2 py-2 font-semibold", i ? "text-right" : "text-left")}>{c}</th>)}</tr>
+                <tr>{table.columns.map((c, i) => <th key={c} scope="col" className={cx("border-b border-line-strong px-2 py-2 font-semibold first:pl-0 last:pr-0", i ? "text-right" : "text-left")}>{c}</th>)}</tr>
               </thead>
               <tbody>
                 {table.rows.map((r, i) => (
                   <tr key={i} className="border-b border-line">
                     {r.map((cell, j) => j === 0
-                      ? <th key={j} scope="row" className="px-2 py-1.5 text-left font-normal">{cell}</th>
-                      : <td key={j} className="px-2 py-1.5 text-right font-num">{cell}</td>)}
+                      ? <th key={j} scope="row" className="py-1.5 pr-2 text-left font-normal">{cell}</th>
+                      : <td key={j} className="px-2 py-1.5 text-right font-num last:pr-0">{cell}</td>)}
                   </tr>
                 ))}
               </tbody>

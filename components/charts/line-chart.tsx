@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { dateShort } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import { ChartFrame, PlotArea, Tip, useWidth, type LegendItem, type TipRow } from "./frame";
-import { anchorFor, AXIS_TEXT, axisPicks, extent, linear, slot, textWidth, ticks } from "./scale";
+import { anchorFor, AXIS_TEXT, axisPicks, extent, linear, numberWidth, slot, ticks } from "./scale";
 
 export interface LineSeries { id: string; label: string; color?: "accent" | "benchmark" | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; points: { x: string; y: number }[] }
 export interface LineChartProps {
@@ -44,8 +44,8 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
   const yTicks = ticks(data.range[0], data.range[1], Math.max(2, Math.round(height / 60)));
   const labels = yTicks.map((n) => yFormat(n));
   const top = 10, bottom = height - 26;
-  const left = Math.ceil(Math.max(...labels.map(textWidth))) + 10;
-  const right = Math.max(left + 1, width - 10);
+  const left = Math.ceil(Math.max(...labels.map(numberWidth))) + 8;
+  const right = Math.max(left + 1, width - 6);
   const y = linear(yTicks[0], yTicks[yTicks.length - 1], bottom, top);
   const x = (i: number) => (n === 1 ? (left + right) / 2 : left + (i / (n - 1)) * (right - left));
 
@@ -108,7 +108,7 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
                   </g>
                 );
               })}
-              {baseline !== undefined && (
+              {baseline !== undefined && !yTicks.includes(baseline) && (
                 <text x={left + 4} y={y(baseline) - top > 18 ? y(baseline) - 5 : y(baseline) + 14} fontSize="12" fontWeight="600" fill="var(--ink-2)" stroke="var(--chart-surface)" strokeWidth="4" paintOrder="stroke" className="font-num">{yFormat(baseline)}</text>
               )}
               {current !== null && lines.map((l) => {

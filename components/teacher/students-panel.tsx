@@ -29,16 +29,16 @@ export function StudentsPanel({ section, students, onChanged }: { section: Secti
   const columns: Column<StudentRow>[] = [
     {
       key: "name", header: hidden ? "Nickname" : "Student", sortValue: label,
-      render: (s) => <span className="block"><span className="block whitespace-nowrap font-medium text-ink">{label(s)}</span>{!hidden && <span className="block text-sm text-ink-2">{s.alias}</span>}</span>,
+      render: (s) => <span className="block"><span className="block font-medium sm:whitespace-nowrap text-ink">{label(s)}</span>{!hidden && <span className="block text-sm text-ink-2">{s.alias}</span>}</span>,
     },
     { key: "value", header: "Value", align: "right", hideBelow: "sm", sortValue: (s) => s.totalCents, render: (s) => money(s.totalCents) },
-    { key: "return", header: "Return", align: "right", sortValue: (s) => s.gainPct, render: (s) => <Delta value={s.gainPct} size="sm" /> },
+    { key: "return", header: "Return", align: "right", sortValue: (s) => s.gainPct, render: (s) => <Delta value={s.gainPct} /> },
     { key: "cash", header: "Cash", align: "right", hideBelow: "lg", sortValue: (s) => s.cashPct, render: (s) => share(s.cashPct) },
     { key: "trades", header: "Trades", align: "right", hideBelow: "md", sortValue: (s) => s.tradeCount, render: (s) => s.tradeCount },
     { key: "spread", header: "Spread-out score", align: "right", hideBelow: "lg", sortValue: (s) => (s.holdingsCount ? s.diversification : NaN), render: (s) => (s.holdingsCount ? Math.round(s.diversification) : "None") },
     { key: "last", header: "Last trade", hideBelow: "lg", sortValue: (s) => (s.lastTradeAt ? Date.parse(s.lastTradeAt) : NaN), render: (s) => <span className="text-ink-2">{s.lastTradeAt ? timeAgo(s.lastTradeAt) : "Never"}</span> },
     { key: "flags", header: "Check on", hideBelow: "md", sortValue: (s) => s.flags.length, render: (s) => <FlagBadges flags={s.flags} /> },
-    { key: "manage", header: "Manage", align: "right", render: (s) => <Button size="sm" variant="secondary" onClick={() => setManagingId(s.id)} aria-label={`Manage ${label(s)}`}>Manage</Button> },
+    { key: "manage", header: "Manage", align: "right", render: (s) => <Button size="sm" variant="secondary" className="max-sm:px-1.5" onClick={() => setManagingId(s.id)} aria-label={`Manage ${label(s)}`}>Manage</Button> },
   ];
 
   return (

@@ -17,9 +17,9 @@ export const FLAG: Record<FlagId, { label: string; meaning: string; tone: "warni
 };
 export const FLAG_IDS = Object.keys(FLAG) as FlagId[];
 
-export function FlagBadges({ flags }: { flags: FlagId[] }) {
+export function FlagBadges({ flags, className = "" }: { flags: FlagId[]; className?: string }) {
   if (!flags.length) return null;
-  return <span className="flex flex-wrap gap-1">{flags.map((f) => <Badge key={f} tone={FLAG[f].tone}>{FLAG[f].label}</Badge>)}</span>;
+  return <span className={`flex flex-wrap gap-1 ${className}`}>{flags.map((f) => <Badge key={f} tone={FLAG[f].tone}>{FLAG[f].label}</Badge>)}</span>;
 }
 
 /** Pressable filters with counts. `value` null means no filter. */
@@ -43,7 +43,7 @@ export function FlagFilter({ students, value, onChange }: { students: StudentRow
   );
 }
 
-const SHOWN = 6;
+const SHOWN = 4;
 
 export function CheckIns({ students, showSection }: { students: StudentRow[]; showSection: boolean }) {
   const { label } = useStudentLabel();
@@ -61,12 +61,12 @@ export function CheckIns({ students, showSection }: { students: StudentRow[]; sh
           <FlagFilter students={flagged} value={flag} onChange={(f) => { setFlag(f); setAll(false); }} />
           <ul className="mt-4 divide-y divide-line">
             {list.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
-                <span className="min-w-0">
+              <li key={s.id} className="flex items-center justify-between gap-4 py-2.5">
+                <span className="min-w-0 flex-1">
                   <Link href={`/teacher/students/${s.id}`} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent">{label(s)}</Link>
-                  {showSection && <span className="ml-2 text-sm text-ink-2">{s.sectionName}</span>}
+                  {showSection && <span className="mt-0.5 block text-sm text-ink-2">{s.sectionName}</span>}
                 </span>
-                <FlagBadges flags={s.flags} />
+                <FlagBadges flags={s.flags} className="max-w-3/5 justify-end" />
               </li>
             ))}
           </ul>

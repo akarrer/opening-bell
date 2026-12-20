@@ -67,7 +67,7 @@ export function ActivityView() {
               )}
               <div className="mb-4 overflow-x-auto">
                 <Segmented<Filter>
-                  label={t("Which orders to show")} className={lang === "es" ? "max-sm:grid max-sm:grid-cols-2" : undefined} value={filter} onChange={setFilter}
+                  label={t("Which orders to show")} className="max-sm:grid max-sm:grid-cols-2" value={filter} onChange={setFilter}
                   options={[
                     { value: "all", label: t("All|orders") },
                     { value: "pending", label: t("Waiting ({n})", { n: count("pending") }) },
