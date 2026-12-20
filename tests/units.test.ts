@@ -7,6 +7,7 @@ import { parseSymbol } from "@/lib/server/market/symbols";
 import { YahooProvider } from "@/lib/server/market/yahoo";
 import { costCents, costPortion, proceedsCents, sharesFor, sharesWorth, splitDelta, toMicros } from "@/lib/server/money";
 import { normalizeName } from "@/lib/server/names";
+import { rankByGain } from "@/lib/server/valuation";
 import { diversification, maxDrawdown, returnBuckets, summarize, volatility } from "@/lib/server/stats";
 
 describe("money", () => {
@@ -149,5 +150,13 @@ describe("Yahoo parsing", () => {
     await expect(new YahooProvider().chart("NOPE", "1d", "1d")).rejects.toThrow("unknown symbol");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 429 })));
     await expect(new YahooProvider().chart("ABC", "1d", "1d")).rejects.toThrow("429");
+  });
+});
+
+describe("ranks", () => {
+  it("gives the same place to everyone who sees the same gain", () => {
+    const rows = [{ alias: "Dove", gainPct: -0.0000021 }, { alias: "Bear", gainPct: 0.0000034 }, { alias: "Ant", gainPct: 0 }, { alias: "Cat", gainPct: 0.0123 }, { alias: "Elk", gainPct: -0.02 }];
+    expect(rankByGain(rows).map((r) => [r.rank, r.alias])).toEqual([[1, "Cat"], [2, "Ant"], [2, "Bear"], [2, "Dove"], [5, "Elk"]]);
+    expect(rankByGain(rows).some((r) => Object.is(r.gainPct, -0))).toBe(false);
   });
 });

@@ -189,8 +189,15 @@ export async function studentHistory(studentId: string): Promise<HistoryPoint[]>
 
 // ---------- class ranking ----------
 
-const rankings = globalThis as typeof globalThis & { __openingBellRanks?: SharedCache<{ id: string; alias: string; gainPct: number }[]> };
+const rankings = globalThis as typeof globalThis & { __openingBellRanks?: SharedCache<{ id: string; alias: string; gainPct: number; rank: number }[]> };
 const RANK_TTL = 15_000;
+
+/** Ranks by the percent students see (two decimals), so people showing the same gain share a place. */
+export function rankByGain<R extends { alias: string; gainPct: number }>(rows: R[]): (R & { rank: number })[] {
+  const seen = rows.map((r) => ({ ...r, gainPct: Math.round(r.gainPct * 10_000) / 10_000 + 0 }))
+    .sort((a, b) => b.gainPct - a.gainPct || (a.alias < b.alias ? -1 : 1));
+  return seen.map((r) => ({ ...r, rank: 1 + seen.filter((o) => o.gainPct > r.gainPct).length }));
+}
 
 /** Aliases only: nothing here can reveal a classmate's name or id. */
 export async function leaderboard(studentId: string): Promise<LeaderboardRow[]> {
@@ -205,11 +212,8 @@ export async function leaderboard(studentId: string): Promise<LeaderboardRow[]> 
   const rows = await cache.get(sectionId, RANK_TTL, async () => {
     const accounts = await currentAccounts({ classOf: studentId });
     const prices = await pricesForAccounts(accounts, now());
-    return accounts.map((a) => ({ id: a.id, alias: a.alias, gainPct: gainOf(valueAccount(a, prices)) }))
-      .sort((a, b) => b.gainPct - a.gainPct || (a.alias < b.alias ? -1 : 1));
+    return rankByGain(accounts.map((a) => ({ id: a.id, alias: a.alias, gainPct: gainOf(valueAccount(a, prices)) })));
   });
-  return rows.map((r) => ({
-    rank: 1 + rows.filter((o) => o.gainPct > r.gainPct).length, alias: r.alias, gainPct: r.gainPct, isMe: r.id === studentId,
-  }));
+  return rows.map((r) => ({ rank: r.rank, alias: r.alias, gainPct: r.gainPct, isMe: r.id === studentId }));
 }
 export const forgetRanking = (sectionId: string) => { rankings.__openingBellRanks?.delete(sectionId); };

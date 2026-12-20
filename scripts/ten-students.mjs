@@ -67,11 +67,20 @@ async function student(id, name, { lang = "en", ...options }, run) {
       }
       for (const el of document.querySelectorAll("main fieldset label")) { const r = el.getBoundingClientRect(); if (r.height && r.height < 40) hit.add(`choice "${el.textContent.trim()}" ${Math.round(r.height)} tall`); }
       if (hit.size) out.push(`hard to tap: ${[...hit].slice(0, 8).join(", ")}`);
+      // Steps and mistakes move focus. The bar at the top must not cover what it lands on.
+      const focus = document.activeElement?.closest("main") && !document.querySelector("dialog[open]") && document.activeElement, bar = [...document.querySelectorAll("header")].find((h) => getComputedStyle(h).position === "sticky")?.getBoundingClientRect();
+      if (focus && bar && focus.getBoundingClientRect().top < bar.bottom) out.push(`"${(focus.textContent || focus.tagName).trim().slice(0, 30)}" is behind the top bar`);
+      // The same gain on screen means the same place.
+      const places = new Map();
+      for (const li of location.pathname === "/ranks" ? document.querySelectorAll("main ol li") : []) { const t = li.innerText.split("\n").map((x) => x.trim()).filter(Boolean), gain = t.at(-1), place = t[0]; if (places.has(gain) && places.get(gain) !== place) out.push(`${gain} is in two places: ${places.get(gain)} and ${place}`); places.set(gain, place); }
       for (const svg of document.querySelectorAll("svg.lucide-clock, svg[aria-label*='clock']")) if (svg) out.push("shows an analog clock");
       return out;
     }, lang);
     bad.forEach((b) => fail(`${label}: ${b}`));
+    // Taking a picture of the whole page can move it. Put it back where the student had it.
+    const y = await page.evaluate(() => scrollY);
     await page.screenshot({ path: join(shots, `${id}-${++n}-${label}.png`), fullPage: true });
+    await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
   };
   const tools = {
     page, context, look, fail,
