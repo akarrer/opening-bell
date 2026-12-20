@@ -57,11 +57,15 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
     <div ref={top} tabIndex={-1} className="outline-none" aria-label={t("Edit layout")}>
       <PageHeader
         title={t("Edit layout")}
-        description={t("Drag a card by its handle, or use the arrow buttons. Turn off anything you don't want to see.")}
+        description={<>
+          {/* Phones have no handle to drag. */}
+          <span className="sm:hidden">{t("Use the arrows to move a card. Turn off anything you don't want to see.")}</span>
+          <span className="max-sm:hidden">{t("Drag a card by its handle, or use the arrow buttons. Turn off anything you don't want to see.")}</span>
+        </>}
         actions={
           <>
-            <Button variant="ghost" onClick={() => { setDraft(DEFAULT_PREFERENCES.widgets); announce(t("Layout is back to the original. Save to keep it.")); }}>{t("Use the original layout")}</Button>
-            <Button variant="secondary" onClick={onDone}>{t("Cancel")}</Button>
+            <Button variant="ghost" className="max-sm:order-last max-sm:-ml-4" onClick={() => { setDraft(DEFAULT_PREFERENCES.widgets); announce(t("Layout is back to the original. Save to keep it.")); }}>{t("Use the original layout")}</Button>
+            <Button variant="secondary" className="max-sm:order-1" onClick={onDone}>{t("Cancel")}</Button>
             <Button onClick={() => { setPreferences({ widgets: draft }); toast({ tone: "good", title: t("Layout saved") }); onDone(); }}>{t("Save layout")}</Button>
           </>
         }

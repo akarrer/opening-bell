@@ -17,8 +17,12 @@ const COLUMNS: Column<AuditEntry>[] = [
   { key: "action", header: "What happened", sortValue: (a) => a.action, render: (a) => <><span className="block font-medium text-ink">{words(a.action)}</span><span className="block text-sm text-ink-2 sm:hidden">{a.detail}</span></> },
   { key: "detail", header: "Details", hideBelow: "sm", render: (a) => <span className="text-ink-2">{a.detail}</span> },
 ];
-/** "student.pin_reset" -> "Student pin reset" */
+const ACTIONS: Record<string, string> = {
+  "student.view": "Opened a student record", "student.rename": "Changed a student's name", "student.pin_reset": "Reset a PIN", "student.move": "Moved a student",
+  "student.delete": "Deleted a student", "student.export": "Downloaded a student record", "section.delete": "Deleted a section", "export.identified": "Downloaded names",
+};
 function words(action: string): string {
+  if (ACTIONS[action]) return ACTIONS[action];
   const text = action.replace(/[._-]+/g, " ").trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

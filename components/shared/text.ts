@@ -46,3 +46,12 @@ export function listWords(words: string[]): string {
 
 /** Only U.S. listings follow New York hours. Foreign symbols carry a suffix, like SHEL.L. */
 export const isUsListing = (symbol: string) => !symbol.includes(".");
+
+/** "NasdaqGS" and "NYSEArca" are parts of Nasdaq and the NYSE. Coins have no exchange students would know, so they get none. */
+export function exchangeName(asset: { exchange: string; assetClass: AssetClass }): string {
+  if (asset.assetClass === "crypto") return "";
+  if (/^nasdaq/i.test(asset.exchange)) return "Nasdaq";
+  if (/^nyse/i.test(asset.exchange)) return "NYSE";
+  if (/^cboe/i.test(asset.exchange)) return "Cboe";
+  return /^otc/i.test(asset.exchange) ? "OTC" : asset.exchange;
+}

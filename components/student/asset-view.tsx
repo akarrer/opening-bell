@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Star } from "lucide-react";
-import { Alert, AssetBadge, Button, Delta, LinkButton, Segmented, TickerMark, useToast } from "@/components/ui";
+import { Alert, Button, Delta, LinkButton, Segmented, TickerMark, useToast } from "@/components/ui";
 import { LineChart } from "@/components/charts";
 import { api } from "@/lib/api";
 import type { AssetDetail, Range } from "@/lib/types";
-import { clockTime, dateShort, dateTime, money, monthYear, price, share, wentWords } from "@/lib/format";
+import { ASSET_LABEL, clockTime, dateShort, dateTime, money, monthYear, price, share, wentWords } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
 import { toApiError } from "@/lib/hooks/session";
@@ -17,7 +17,7 @@ import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
 import { Define } from "@/components/shared/define";
 import { useAnnounce } from "@/components/shared/shell";
 import { shares } from "@/components/shared/portfolio-parts";
-import { plainName, shortName } from "@/components/shared/text";
+import { exchangeName, plainName, shortName } from "@/components/shared/text";
 import { OrderTicket } from "./order-ticket";
 import { WHAT_IS } from "./trade-view";
 
@@ -75,6 +75,7 @@ export function AssetView({ symbol }: { symbol: string }) {
 function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: number }) {
   const { lang, t } = useLang();
   const { quote } = detail;
+  const exchange = exchangeName(quote);
   const day = dateShort(quote.asOf, lang);
   const stale = quote.marketOpen && quote.assetClass !== "fund" && updatedAt - Date.parse(quote.asOf) > STALE_MS;
   return (
@@ -83,7 +84,7 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
         <TickerMark symbol={quote.symbol} assetClass={quote.assetClass} size="lg" />
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl font-semibold leading-tight text-ink">{plainName(quote)}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-2">{quote.symbol} · {quote.exchange} <AssetBadge assetClass={quote.assetClass} /></p>
+          <p className="mt-1 text-sm text-ink-2">{quote.symbol}{exchange && <span className="max-sm:hidden"> · {exchange}</span>} · {t(ASSET_LABEL[quote.assetClass])}</p>
         </div>
         <WatchButton detail={detail} />
       </div>

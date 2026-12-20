@@ -205,6 +205,7 @@ export const ES = {
   "{n} orders waiting": "{n} órdenes en espera",
   "See or cancel": "Ver o cancelar",
   "And {n} more.": "Y {n} más.",
+  "{amount} of your cash is set aside for this. You have {left} left to spend.": "Apartamos {amount} de tu efectivo para esto. Te quedan {left} para gastar.",
   "Account value": "Valor de la cuenta",
   "Total value": "Valor total",
   "since you started with $10,000": "desde que empezaste con $10,000",
@@ -238,6 +239,8 @@ export const ES = {
   "Recent orders": "Órdenes recientes",
   "Your last five orders": "Tus últimas cinco órdenes",
   "{title} moved to place {n} of {total}": "{title}: ahora en el lugar {n} de {total}",
+  "Use the arrows to move a card. Turn off anything you don't want to see.":
+    "Usa las flechas para mover una tarjeta. Apaga lo que no quieras ver.",
   "Drag a card by its handle, or use the arrow buttons. Turn off anything you don't want to see.":
     "Arrastra una tarjeta por los puntos o usa las flechas. Apaga lo que no quieras ver.",
   "Layout is back to the original. Save to keep it.": "El diseño volvió al original. Guárdalo para conservarlo.",

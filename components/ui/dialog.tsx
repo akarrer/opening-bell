@@ -27,7 +27,8 @@ export function Dialog({ open, onClose, title, description, footer, size = "md",
       onClick={(e) => { if (e.target === e.currentTarget && pressedBackdrop.current) onClose(); }}
       className={cx("m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-hidden rounded-card border border-line-strong bg-raised p-0 text-ink shadow-raised backdrop:bg-black/60", WIDTH[size], className)}>
       {open && (
-        <div className="flex max-h-[calc(100dvh-2rem-2px)] flex-col">
+        // When zoomed in there is little height, so everything scrolls together instead of the middle only.
+        <div className="flex max-h-[calc(100dvh-2rem-2px)] flex-col [@media(max-height:30rem)]:block [@media(max-height:30rem)]:overflow-y-auto">
           <header className="px-5 pt-4 pb-3">
             <div className="flex items-start justify-between gap-4">
               <h2 id={`${id}-t`} className="font-display text-xl leading-tight font-bold">{title}</h2>

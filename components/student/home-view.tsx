@@ -117,6 +117,7 @@ function PendingOrders({ portfolio }: { portfolio: Portfolio }) {
   const { lang, t } = useLang();
   const orders = portfolio.pendingOrders;
   if (!orders.length) return null;
+  const setAside = portfolio.cashCents - portfolio.buyingPowerCents;
   return (
     <section aria-labelledby="waiting" className="mb-6 rounded-card bg-warn-soft px-card py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -127,6 +128,8 @@ function PendingOrders({ portfolio }: { portfolio: Portfolio }) {
         {orders.slice(0, 3).map((o) => <li key={o.id}>{orderTitle(o, lang)}. <span className="text-ink-2">{pendingWhen(o, lang)}.</span></li>)}
         {orders.length > 3 && <li className="text-ink-2">{t("And {n} more.", { n: orders.length - 3 })}</li>}
       </ul>
+      {/* Without this, the cash below and "Cash to spend" at the top look like they disagree. */}
+      {setAside > 0 && <p className="mt-2 text-ink-2">{t("{amount} of your cash is set aside for this. You have {left} left to spend.", { amount: money(setAside), left: money(portfolio.buyingPowerCents) })}</p>}
     </section>
   );
 }

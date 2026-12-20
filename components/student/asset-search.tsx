@@ -10,7 +10,7 @@ import { useResource } from "@/lib/hooks/use-resource";
 import { useDebounced } from "@/lib/hooks/use-debounced";
 import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
-import { assetHref, ASSET_PLURAL, plainName } from "@/components/shared/text";
+import { assetHref, ASSET_PLURAL, exchangeName, plainName } from "@/components/shared/text";
 
 type Filter = AssetClass | "all";
 const FILTER_LABEL: Record<AssetClass, Phrase> = { stock: "Stocks", etf: "ETFs|tab", fund: "Funds", crypto: "Crypto|tab" };
@@ -80,7 +80,7 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
                 <TickerMark symbol={r.symbol} assetClass={r.assetClass} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-ink">{plainName(r)}</span>
-                  <span className="block truncate text-sm text-ink-2">{r.note ? `${tm(r.note)} · ${r.symbol}` : `${r.symbol} · ${r.exchange}`}</span>
+                  <span className="block truncate text-sm text-ink-2">{r.note ? `${tm(r.note)} · ${r.symbol}` : [r.symbol, exchangeName(r)].filter(Boolean).join(" · ")}</span>
                 </span>
                 <AssetBadge assetClass={r.assetClass} />
               </li>
