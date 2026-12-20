@@ -9,7 +9,7 @@ import { ASSET_LABEL, dateShort, moneyCompact, pct, share } from "@/lib/format";
 import { useStudentLabel } from "@/lib/hooks/teacher";
 import { Define } from "@/components/shared/define";
 import { Meter, Reading } from "@/components/shared/reading";
-import { plural } from "@/components/shared/text";
+import { plainName, plural } from "@/components/shared/text";
 import { CheckIns } from "./flags";
 
 /** Below this many students a spread says more about one person than about the class. */
@@ -183,8 +183,8 @@ function MostHeld({ data }: { data: Analytics }) {
     <Card title="What students own most">
       {!top.length ? <p className="text-ink-2">No one owns anything yet.</p> : (
         <>
-          <Reading>{top[0].name} is owned by {top[0].holders} of {plural(data.studentCount, "student")}.</Reading>
-          <BarList items={top.map((h) => ({ key: h.symbol, label: h.symbol, sub: h.name, value: h.holders }))} valueFormat={(n) => plural(n, "student")} />
+          <Reading>{plainName(top[0])} is owned by {top[0].holders} of {plural(data.studentCount, "student")}.</Reading>
+          <BarList items={top.map((h) => ({ key: h.symbol, label: h.symbol.replace(/-USD$/, ""), sub: plainName(h), value: h.holders }))} valueFormat={(n) => plural(n, "student")} />
         </>
       )}
     </Card>

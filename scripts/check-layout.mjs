@@ -239,7 +239,11 @@ async function check({ size, cookies, path, open, name, pictures }) {
       let off = await page.evaluate(measure);
       if (off.length) { await page.waitForTimeout(250); const still = await page.evaluate(measure); off = off.filter((p) => still.includes(p)); }
       for (const p of off) report(`${size} ${name}: ${p}`, `${theme}${density === "compact" ? " tight" : ""}`);
-      if (density === "comfortable" && pictures.includes(theme)) await page.screenshot({ path: join(shots, `${size}-${name}${theme === "light" ? "" : `-${theme}`}.png`), fullPage: !open });
+      if (density === "comfortable" && pictures.includes(theme)) {
+        // Charts redraw after the spacing changes. A picture taken too soon shows them half done.
+        await page.waitForTimeout(200);
+        await page.screenshot({ path: join(shots, `${size}-${name}${theme === "light" ? "" : `-${theme}`}.png`), fullPage: !open });
+      }
     }
   } catch (e) { report(`${size} ${name}: couldn't be checked: ${e.message.split("\n")[0]}`); }
   await context.close();

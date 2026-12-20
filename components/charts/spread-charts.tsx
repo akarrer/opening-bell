@@ -53,7 +53,7 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
   );
 }
 
-/** One row per group on a shared scale: thin line = lowest to highest, bar = middle half, tick = median. */
+/** One row per group on a shared scale: thin line = lowest to highest, bar = middle half, tick = the middle one (median). */
 export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
   rows: { key: string; label: string; stats: Stats | null }[]; valueFormat(n: number): string;
   marker?: { value: number; label: string }; onSelect?(key: string): void; className?: string;
@@ -72,15 +72,15 @@ export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
     <ChartFrame label="Range of results for each group" height={rows.length * ROW + 60} empty={filled.length === 0} className={className}
       legend={[{ label: "Lowest to highest", color: "var(--line-strong)", kind: "line" }, { label: "Middle half", color: "var(--accent)", kind: "wash" }, ...(marker ? [{ label: marker.label, value: valueFormat(marker.value), color: "var(--ink-2)", kind: "dash" as const }] : [])]}
       table={{
-        columns: ["Group", "Lowest", "Lower quarter", "Median", "Upper quarter", "Highest"],
+        columns: ["Group", "Lowest", "Lower quarter", "Middle", "Upper quarter", "Highest"],
         rows: [...rows.map((r) => [r.label, ...(r.stats ? [r.stats.min, r.stats.q1, r.stats.median, r.stats.q3, r.stats.max].map(valueFormat) : ["—", "—", "—", "—", "—"])]), ...(marker ? [[marker.label, "—", "—", valueFormat(marker.value), "—", "—"]] : [])],
       }}>
       <div ref={ref}>
-        {wide && <div className={cx("grid text-sm font-medium text-ink-2", grid)} aria-hidden="true"><span className="col-start-3 pl-2 text-right">Median</span></div>}
+        {wide && <div className={cx("grid text-sm font-medium text-ink-2", grid)} aria-hidden="true"><span className="col-start-3 pl-2 text-right">Middle</span></div>}
         <ul>
           {rows.map((r) => {
             const s = r.stats;
-            const text = s ? `Median ${valueFormat(s.median)}. Middle half ${valueFormat(s.q1)} to ${valueFormat(s.q3)}. Lowest ${valueFormat(s.min)}, highest ${valueFormat(s.max)}.` : "No trades yet.";
+            const text = s ? `Middle ${valueFormat(s.median)}. Middle half ${valueFormat(s.q1)} to ${valueFormat(s.q3)}. Lowest ${valueFormat(s.min)}, highest ${valueFormat(s.max)}.` : "No trades yet.";
             const body = (
               <>
                 <span className="self-center truncate pr-2 text-left font-semibold">{r.label}</span>

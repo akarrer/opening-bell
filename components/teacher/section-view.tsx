@@ -13,7 +13,7 @@ import { useSections, useStudentLabel } from "@/lib/hooks/teacher";
 import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
 import { Reading } from "@/components/shared/reading";
 import { PageHeader } from "@/components/shared/shell";
-import { plural } from "@/components/shared/text";
+import { plainName, plural, sectorName } from "@/components/shared/text";
 import { AnalyticsPanels, TradesOverTime } from "./analytics-panels";
 import { JoinPanel } from "./join-code";
 import { SectionSettings } from "./section-settings";
@@ -94,15 +94,15 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
   const router = useRouter();
   const { label, hidden } = useStudentLabel();
   const holdings: Column<TopHolding>[] = [
-    { key: "name", header: "Investment", sortValue: (h) => h.name, render: (h) => <span className="block"><span className="block font-medium text-ink">{h.name}</span><span className="text-sm text-ink-2">{h.symbol}</span></span> },
+    { key: "name", header: "Investment", sortValue: plainName, render: (h) => <span className="block"><span className="block font-medium text-ink">{plainName(h)}</span><span className="text-sm text-ink-2">{h.symbol}</span></span> },
     { key: "holders", header: "Students", align: "right", sortValue: (h) => h.holders, render: (h) => h.holders },
     { key: "value", header: "Total value", align: "right", sortValue: (h) => h.valueCents, render: (h) => money(h.valueCents) },
   ];
   const traders: Column<StudentRow>[] = [
-    { key: "name", header: hidden ? "Nickname" : "Student", sortValue: label, render: (s) => <><span className="block font-medium text-ink">{label(s)}</span>{s.topHolding && <span className="block text-sm text-ink-2 sm:hidden">{s.topHolding.symbol}, {share(s.topHolding.weight)}</span>}</> },
+    { key: "name", header: hidden ? "Nickname" : "Student", sortValue: label, render: (s) => <><span className="block font-medium text-ink">{label(s)}</span>{s.topHolding && <span className="block text-sm text-ink-2 sm:hidden">{s.topHolding.symbol.replace(/-USD$/, "")}, {share(s.topHolding.weight)}</span>}</> },
     { key: "trades", header: "Trades", align: "right", sortValue: (s) => s.tradeCount, render: (s) => s.tradeCount },
     { key: "owns", header: "Owns", align: "right", hideBelow: "sm", sortValue: (s) => s.holdingsCount, render: (s) => s.holdingsCount },
-    { key: "top", header: "Biggest holding", hideBelow: "sm", sortValue: (s) => s.topHolding?.weight ?? NaN, render: (s) => (s.topHolding ? `${s.topHolding.symbol}, ${share(s.topHolding.weight)}` : "None") },
+    { key: "top", header: "Biggest holding", hideBelow: "sm", sortValue: (s) => s.topHolding?.weight ?? NaN, render: (s) => (s.topHolding ? `${s.topHolding.symbol.replace(/-USD$/, "")}, ${share(s.topHolding.weight)}` : "None") },
     { key: "return", header: "Return", align: "right", sortValue: (s) => s.gainPct, render: (s) => <Delta value={s.gainPct} /> },
   ];
   const [allHeld, setAllHeld] = useState(false);
@@ -119,8 +119,8 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
         <Card title="Parts of the economy">
           {sectors.length === 0 ? <p className="text-ink-2">Nothing to show until students own investments.</p> : (
             <>
-              <Reading>The most money is in {sectors.reduce((a, b) => (b.valueCents > a.valueCents ? b : a)).sector}.</Reading>
-              <BarList items={sectors.map((s) => ({ key: s.sector, label: s.sector, sub: share(s.weight), value: s.valueCents }))} valueFormat={money} />
+              <Reading>The most money is in {sectorName(sectors.reduce((a, b) => (b.valueCents > a.valueCents ? b : a)).sector)}.</Reading>
+              <BarList items={sectors.map((s) => ({ key: s.sector, label: sectorName(s.sector), sub: share(s.weight), value: s.valueCents }))} valueFormat={money} />
             </>
           )}
         </Card>

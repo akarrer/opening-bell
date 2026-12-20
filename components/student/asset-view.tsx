@@ -17,7 +17,7 @@ import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
 import { Define } from "@/components/shared/define";
 import { useAnnounce } from "@/components/shared/shell";
 import { shares } from "@/components/shared/portfolio-parts";
-import { exchangeName, plainName, shortName } from "@/components/shared/text";
+import { exchangeName, plainName, sectorName, shortName } from "@/components/shared/text";
 import { OrderTicket } from "./order-ticket";
 import { WHAT_IS } from "./trade-view";
 
@@ -198,7 +198,7 @@ function KeyFacts({ detail }: { detail: AssetDetail }) {
   const facts: { term: string; meaning: string; value: string }[] = [];
   if (dayLow !== null && dayHigh !== null) facts.push({ term: t("Day's range"), meaning: t("The lowest and highest price on the latest trading day."), value: t("{low} to {high}", { low: price(dayLow), high: price(dayHigh) }) });
   if (volume) facts.push({ term: t("Volume"), meaning: t("How much of this was traded by everyone on the latest trading day."), value: compact[lang].format(volume) });
-  if (sector) facts.push({ term: t("Sector"), meaning: t("The part of the economy this company works in."), value: tm(sector) });
+  if (sector) facts.push({ term: t("Sector"), meaning: t("The part of the economy this company works in."), value: tm(sectorName(sector)) });
   if (industry) facts.push({ term: t("Industry"), meaning: t("The kind of business it is, inside its sector."), value: tm(industry) });
   return (
     <section aria-labelledby="facts" className="mt-8">

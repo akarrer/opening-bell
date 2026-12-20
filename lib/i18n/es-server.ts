@@ -107,8 +107,8 @@ export const ES_MESSAGES: Record<string, string> = {
 
 /** Sector and industry names from the price feed. Any that are missing stay in English. */
 export const ES_INDUSTRIES: Record<string, string> = {
-  "Technology": "Tecnología", "Financial Services": "Servicios financieros", "Healthcare": "Salud", "Consumer Cyclical": "Consumo no básico",
-  "Consumer Defensive": "Consumo básico", "Communication Services": "Comunicaciones", "Industrials": "Industria", "Energy": "Energía",
+  "Technology": "Tecnología", "Financial Services": "Servicios financieros", "Healthcare": "Salud", "Shopping and travel": "Compras y viajes",
+  "Food and basics": "Comida y hogar", "Communication Services": "Comunicaciones", "Industrials": "Industria", "Energy": "Energía",
   "Basic Materials": "Materiales básicos", "Real Estate": "Bienes raíces", "Utilities": "Servicios públicos",
   "Advertising Agencies": "Agencias de publicidad", "Aerospace & Defense": "Aeroespacial y defensa", "Agricultural Inputs": "Insumos agrícolas",
   "Airlines": "Aerolíneas", "Airports & Air Services": "Aeropuertos y servicios aéreos", "Aluminum": "Aluminio", "Apparel Manufacturing": "Fabricación de ropa",

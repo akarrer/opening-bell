@@ -24,7 +24,7 @@ export const WHAT_IS: Record<AssetClass, Phrase> = {
 
 const STARTERS: { label: Phrase; needs: AssetClass; terms: string[] }[] = [
   { label: "Companies", needs: "stock", terms: ["Nike", "Apple", "Netflix", "Walmart", "Disney"] },
-  { label: "Baskets", needs: "etf", terms: ["S&P 500 ETF", "Clean energy", "Technology ETF", "World stock"] },
+  { label: "ETFs|tab", needs: "etf", terms: ["S&P 500 ETF", "Clean energy", "Technology ETF", "World stock"] },
   { label: "Funds", needs: "fund", terms: ["Vanguard 500", "Fidelity index"] },
   { label: "Crypto", needs: "crypto", terms: ["Bitcoin", "Ethereum"] },
 ];

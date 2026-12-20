@@ -12,6 +12,10 @@ export function plainName(asset: { name: string; symbol: string }): string {
   return name || asset.symbol;
 }
 
+/** The price feed's names for two sectors say nothing to most people. */
+const SECTORS: Record<string, string> = { "Consumer Cyclical": "Shopping and travel", "Consumer Defensive": "Food and basics" };
+export const sectorName = (sector: string) => SECTORS[sector] ?? sector;
+
 /** For buttons and sentences. Long names fall back to the symbol. */
 export function shortName(asset: { name: string; symbol: string }): string {
   const name = plainName(asset);

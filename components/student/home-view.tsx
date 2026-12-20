@@ -17,7 +17,7 @@ import { usePortfolio } from "@/lib/hooks/student";
 import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
 import { PageHeader } from "@/components/shared/shell";
 import { MarketLine } from "@/components/shared/market-time";
-import { AllocationSummary, HistoryChart, HoldingsTable, OrderList, orderTitle, pendingWhen } from "@/components/shared/portfolio-parts";
+import { AllocationSummary, HistoryChart, HoldingsTable, OrderList, orderTitle, pendingWhen, useDayLabel } from "@/components/shared/portfolio-parts";
 import { assetHref } from "@/components/shared/text";
 import { AssetSearch } from "./asset-search";
 import { LayoutEditor, WIDGET_INFO } from "./layout-editor";
@@ -151,9 +151,10 @@ function Widget({ id, wide, portfolio }: { id: WidgetId; wide: boolean; portfoli
 /** The one number that leads the page, so it sits on the canvas instead of in a card. */
 function ValueWidget({ portfolio: p, wide }: { portfolio: Portfolio; wide: boolean }) {
   const { t } = useLang();
+  const day = useDayLabel(p);
   const facts: [ReactNode, ReactNode][] = [
     [t("Total gain or loss"), <Delta key="g" value={p.gainCents} format="cents" size="inherit" />],
-    [t("Today"), <Delta key="t" value={p.dayChangeCents} format="cents" size="inherit" />],
+    [day, <Delta key="t" value={p.dayChangeCents} format="cents" size="inherit" />],
     [t("Invested"), money(p.investedCents)],
     [t("Cash"), money(p.cashCents)],
   ];
@@ -183,7 +184,7 @@ function HoldingsWidget({ portfolio }: { portfolio: Portfolio }) {
   return (
     <Card title={t(WIDGET_INFO.holdings.title)} padded={false} actions={<LinkButton href="/trade" variant="secondary">{t("Find something to trade")}</LinkButton>}>
       <HoldingsTable
-        holdings={portfolio.holdings} onSelect={(symbol) => router.push(assetHref(symbol))}
+        portfolio={portfolio} onSelect={(symbol) => router.push(assetHref(symbol))}
         empty={<EmptyState title={t("You don't own anything right now")} body={t(portfolio.pendingOrders.length ? "Your order is waiting to fill. It will show up here." : "Your money is all in cash.")} />}
       />
     </Card>

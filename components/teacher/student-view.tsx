@@ -6,13 +6,13 @@ import { useState } from "react";
 import { ArrowLeft, Download } from "lucide-react";
 import { Alert, Button, Card, Delta, EmptyState, Facts, LinkButton, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
-import type { StudentDetail } from "@/lib/types";
+import type { Portfolio, StudentDetail } from "@/lib/types";
 import { dateTime, money, share, timeAgo } from "@/lib/format";
 import { useDownload } from "@/lib/hooks/use-download";
 import { useResource } from "@/lib/hooks/use-resource";
 import { useStudentLabel } from "@/lib/hooks/teacher";
 import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
-import { AllocationSummary, HistoryChart, HoldingsTable, OrderList } from "@/components/shared/portfolio-parts";
+import { AllocationSummary, HistoryChart, HoldingsTable, OrderList, useDayLabel } from "@/components/shared/portfolio-parts";
 import { PageHeader } from "@/components/shared/shell";
 import { FlagBadges } from "./flags";
 import { ManageStudentDialog } from "./manage-student";
@@ -67,7 +67,7 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
         <Stat size="hero" label="Total value" value={money(portfolio.totalCents)} delta={portfolio.gainPct} deltaLabel="since starting with $10,000" />
         <Facts items={[
           ["Cash", `${money(portfolio.cashCents)} (${share(student.cashPct)})`],
-          ["Today", <Delta key="t" value={portfolio.dayChangeCents} format="cents" size="inherit" />],
+          [<DayLabel key="d" portfolio={portfolio} />, <Delta key="t" value={portfolio.dayChangeCents} format="cents" size="inherit" />],
           ["Trades", student.tradeCount],
           ["Spread-out score", student.holdingsCount ? `${Math.round(student.diversification)} of 100` : "None yet"],
           ["Biggest drop from a high", student.maxDrawdown === null ? "Not ready" : share(Math.abs(student.maxDrawdown))],
@@ -79,7 +79,7 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
           <Card title="Account and the S&P 500"><HistoryChart history={history} who="student" /></Card>
           <Card title="Where the money is"><AllocationSummary portfolio={portfolio} /></Card>
         </div>
-        <Card title="Holdings" padded={false}><HoldingsTable holdings={portfolio.holdings} empty="This student doesn't own anything right now." /></Card>
+        <Card title="Holdings" padded={false}><HoldingsTable portfolio={portfolio} empty="This student doesn't own anything right now." /></Card>
         <Card title="Trades and reasons" description={orders.length ? `${reasons} of ${orders.length} orders have a reason.` : undefined}>
           {orders.length === 0 ? <p className="text-ink-2">No orders yet.</p> : (
             <>
@@ -94,4 +94,8 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
       )}
     </>
   );
+}
+
+function DayLabel({ portfolio }: { portfolio: Portfolio }) {
+  return <>{useDayLabel(portfolio)}</>;
 }

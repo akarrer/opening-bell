@@ -82,6 +82,13 @@ export function marketStatus(now: number): MarketStatus {
 const weekday = { en: new Intl.DateTimeFormat("en-US", { weekday: "long" }), es: new Intl.DateTimeFormat("es-US", { weekday: "long" }) };
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
+/** Whether US stocks have traded yet on the reader's own calendar day. */
+export function tradedToday(now: number): boolean {
+  const { y, m, d } = inNewYork(now);
+  // Late at night out west it's already tomorrow in New York, so look at yesterday's session there too.
+  return [d, d - 1].some((day) => { const s = sessionOn(y, m, day); return s !== null && s.opens <= now && startOfDay(s.opens) === startOfDay(now); });
+}
+
 /** "today", "tomorrow" or "Monday", as the person reading it would say. */
 export function dayWord(ms: number, now: number, lang: Lang): string {
   const days = Math.round((startOfDay(ms) - startOfDay(now)) / DAY);

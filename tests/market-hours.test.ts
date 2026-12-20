@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { howLong, marketStatus, sessionOn } from "@/lib/market-hours";
+import { howLong, marketStatus, sessionOn, tradedToday } from "@/lib/market-hours";
 
 const at = (iso: string) => marketStatus(Date.parse(iso));
 const opens = (iso: string) => new Date(at(iso).opens).toISOString();
@@ -9,6 +9,14 @@ describe("market hours", () => {
     expect(opens("2026-12-19T22:00:00Z")).toBe("2026-12-21T14:30:00.000Z"); // Saturday -> Monday, 7:30 AM in Denver
     expect(opens("2026-07-08T05:00:00Z")).toBe("2026-07-08T13:30:00.000Z");
     expect(opens("2026-03-07T12:00:00Z")).toBe("2026-03-09T13:30:00.000Z"); // clocks change that Sunday
+  });
+  it("calls a change today's only once the market has opened that day", () => {
+    const traded = (iso: string) => tradedToday(Date.parse(iso));
+    expect(traded("2026-12-19T18:00:00Z")).toBe(false); // Saturday
+    expect(traded("2026-12-21T14:29:00Z")).toBe(false); // Monday, before the bell
+    expect(traded("2026-12-21T14:31:00Z")).toBe(true);
+    expect(traded("2026-12-21T22:00:00Z")).toBe(true); // Monday, after the close
+    expect(traded("2026-12-25T18:00:00Z")).toBe(false); // Christmas
   });
   it("knows open from closed, to the minute", () => {
     expect(at("2026-12-21T14:29:59Z").open).toBe(false);
