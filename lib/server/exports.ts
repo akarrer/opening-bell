@@ -2,7 +2,8 @@ import type { StudentRow } from "@/lib/types";
 import { currentAccounts, type Account } from "./accounts";
 import { measure } from "./analytics";
 import { audit } from "./audit";
-import { iso, marketDay } from "./dates";
+import { dayIn, iso, marketDay } from "./dates";
+import { CLASS_TZ, clockTime } from "@/lib/format";
 import { notFound } from "./errors";
 import { fromMicros } from "./money";
 import { studentName } from "./names";
@@ -28,7 +29,7 @@ const COLUMNS: Column[] = [
   ["Holdings", (r) => r.holdingsCount], ["Trades", (r) => r.tradeCount], ["Diversification (0-100)", (r) => r.diversification],
   ["Top holding", (r) => r.topHolding?.symbol ?? null], ["Top holding (%)", (r) => percent(r.topHolding?.weight)],
   ["Yearly volatility (%)", (r) => percent(r.volatility)], ["Biggest drop (%)", (r) => percent(r.maxDrawdown)],
-  ["Last trade", (r) => r.lastTradeAt], ["Flags", (r) => r.flags.join("; ")],
+  ["Last trade (Mountain Time)", (r) => (r.lastTradeAt ? `${dayIn(CLASS_TZ, Date.parse(r.lastTradeAt))} ${clockTime(r.lastTradeAt)}` : null)], ["Flags", (r) => r.flags.join("; ")],
 ];
 
 async function toCsv(accounts: Account[], identified: boolean): Promise<string> {

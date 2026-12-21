@@ -4,6 +4,8 @@ import type { AssetClass } from "./types";
 // One way to write numbers in every language, as students see them at school, so columns line up and
 // server and browser agree. Only words and dates change with the language.
 const LOCALE = "en-US";
+/** Every class is in Denver, so every date and time is Mountain Time, whatever the device's own clock is set to. */
+export const CLASS_TZ = "America/Denver";
 const MINUS = "\u2212";
 const DASH = "\u2014";
 
@@ -50,15 +52,17 @@ export const qty = (n: number) => signed(n, (v) => (v > 0 && v < 0.000001 ? "<0.
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const dates = (locale: string) => ({
-  shortLocal: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }),
+  shortLocal: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: CLASS_TZ }),
   shortUtc: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
-  shortYearLocal: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric" }),
+  shortYearLocal: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric", timeZone: CLASS_TZ }),
   shortYearUtc: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
-  monthYear: new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }),
+  monthYear: new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: CLASS_TZ }),
 });
 const DATES = { en: dates(LOCALE), es: dates("es-US") };
-const time = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit" });
-/** "7:30 AM" in every language, in the time zone of the device. */
+const time = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit", timeZone: CLASS_TZ });
+const classYear = new Intl.DateTimeFormat(LOCALE, { year: "numeric", timeZone: CLASS_TZ });
+const yearOf = (at: Date) => Number(classYear.format(at));
+/** "7:30 AM" in every language, in Mountain Time. */
 export const clockTime = (at: number | string) => time.format(new Date(at));
 /** "Jan 2026" */
 export const monthYear = (iso: string, lang: Lang) => DATES[lang].monthYear.format(new Date(iso));
@@ -68,7 +72,7 @@ export function dateShort(iso: string, lang: Lang = "en"): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return DASH;
   const day = DATE_ONLY.test(iso);
-  const thisYear = (day ? d.getUTCFullYear() : d.getFullYear()) === new Date().getFullYear();
+  const thisYear = (day ? d.getUTCFullYear() : yearOf(d)) === yearOf(new Date());
   const f = DATES[lang];
   return (thisYear ? (day ? f.shortUtc : f.shortLocal) : day ? f.shortYearUtc : f.shortYearLocal).format(d);
 }

@@ -1,18 +1,21 @@
-import { clockTime } from "./format";
+import { CLASS_TZ, clockTime } from "./format";
 import type { Lang } from "./i18n";
 
-// When the U.S. stock market opens and closes, as real moments the browser can show in local time.
+// When the U.S. stock market opens and closes, as real moments. Shown in Mountain Time, where the classes are.
 // For display only. The server decides when an order fills, using the live feed.
 const NY = "America/New_York";
 const DAY = 86_400_000;
 
-const parts = new Intl.DateTimeFormat("en-US", {
-  timeZone: NY, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric",
-});
-function inNewYork(ms: number) {
-  const p = Object.fromEntries(parts.formatToParts(ms).map((x) => [x.type, Number(x.value)]));
-  return { y: p.year, m: p.month, d: p.day, hour: p.hour, minute: p.minute };
-}
+const wallClock = (timeZone: string) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric",
+  });
+  return (ms: number) => {
+    const p = Object.fromEntries(parts.formatToParts(ms).map((x) => [x.type, Number(x.value)]));
+    return { y: p.year, m: p.month, d: p.day, hour: p.hour, minute: p.minute };
+  };
+};
+const inNewYork = wallClock(NY), inClass = wallClock(CLASS_TZ);
 
 /** The moment a New York wall time happens. `d` may run past the end of the month. */
 function newYork(y: number, m: number, d: number, hour: number, minute: number): number {
@@ -78,23 +81,24 @@ export function marketStatus(now: number): MarketStatus {
   throw new Error("No market session in the next 12 days");
 }
 
-const weekday = { en: new Intl.DateTimeFormat("en-US", { weekday: "long" }), es: new Intl.DateTimeFormat("es-US", { weekday: "long" }) };
-const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+const weekday = { en: new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: CLASS_TZ }), es: new Intl.DateTimeFormat("es-US", { weekday: "long", timeZone: CLASS_TZ }) };
+/** The calendar day in Mountain Time, as a number that goes up by one each day. */
+const classDay = (ms: number) => { const { y, m, d } = inClass(ms); return utc(y, m, d) / DAY; };
 
-/** Whether US stocks have traded yet on the reader's own calendar day. */
+/** Whether US stocks have traded yet today, by the Mountain Time calendar. */
 export function tradedToday(now: number): boolean {
   const { y, m, d } = inNewYork(now);
-  // Late at night out west it's already tomorrow in New York, so look at yesterday's session there too.
-  return [d, d - 1].some((day) => { const s = sessionOn(y, m, day); return s !== null && s.opens <= now && startOfDay(s.opens) === startOfDay(now); });
+  // Late at night in Denver it's already tomorrow in New York, so look at yesterday's session there too.
+  return [d, d - 1].some((day) => { const s = sessionOn(y, m, day); return s !== null && s.opens <= now && classDay(s.opens) === classDay(now); });
 }
 
 /** "today", "tomorrow" or "Monday", as the person reading it would say. */
 export function dayWord(ms: number, now: number, lang: Lang): string {
-  const days = Math.round((startOfDay(ms) - startOfDay(now)) / DAY);
+  const days = classDay(ms) - classDay(now);
   if (lang === "es") return days === 0 ? "hoy" : days === 1 ? "mañana" : `el ${weekday.es.format(ms)}`;
   return days === 0 ? "today" : days === 1 ? "tomorrow" : weekday.en.format(ms);
 }
 /** The word before a time. Spanish says "a la 1:00" but "a las 2:00". */
-export const atWord = (ms: number, lang: Lang) => (lang === "en" ? "at" : new Date(ms).getHours() % 12 === 1 ? "a la" : "a las");
+export const atWord = (ms: number, lang: Lang) => (lang === "en" ? "at" : inClass(ms).hour % 12 === 1 ? "a la" : "a las");
 /** "Monday at 7:30 AM", "el lunes a las 7:30 AM" */
 export const whenWords = (ms: number, now: number, lang: Lang) => `${dayWord(ms, now, lang)} ${atWord(ms, lang)} ${clockTime(ms)}`;

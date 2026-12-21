@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { marketStatus, sessionOn, tradedToday } from "@/lib/market-hours";
+import { clockTime, dateShort, dateTime } from "@/lib/format";
+import { marketStatus, sessionOn, tradedToday, whenWords } from "@/lib/market-hours";
 
 const at = (iso: string) => marketStatus(Date.parse(iso));
 const opens = (iso: string) => new Date(at(iso).opens).toISOString();
@@ -23,6 +24,21 @@ describe("market hours", () => {
     expect(at("2026-12-21T14:30:00Z").open).toBe(true);
     expect(at("2026-12-21T20:59:59Z").open).toBe(true);
     expect(opens("2026-12-21T21:00:00Z")).toBe("2026-12-22T14:30:00.000Z");
+  });
+  it("says every time in Mountain Time, whatever the device's clock is set to", () => {
+    const ms = Date.parse("2026-12-21T14:30:00Z"), sundayNight = Date.parse("2026-12-21T06:30:00Z"); // 11:30 PM Sunday in Denver
+    const was = process.env.TZ;
+    try {
+      for (const zone of ["America/New_York", "America/Los_Angeles", "Asia/Tokyo", "UTC"]) {
+        process.env.TZ = zone;
+        expect(clockTime(ms), zone).toBe("7:30 AM");
+        expect(whenWords(ms, sundayNight, "en"), zone).toBe("tomorrow at 7:30 AM");
+        expect(whenWords(ms, sundayNight, "es"), zone).toBe("mañana a las 7:30 AM");
+        expect(whenWords(Date.parse("2026-12-24T18:00:00Z"), ms, "en"), zone).toBe("Thursday at 11:00 AM");
+        expect(dateShort(new Date(sundayNight).toISOString()), zone).toContain("Dec 20");
+        expect(dateTime("2026-07-08T13:30:00Z"), zone).toContain("7:30 AM"); // summer time too
+      }
+    } finally { process.env.TZ = was; }
   });
   it("skips the exchange's 2026 and 2027 holidays", () => {
     for (const day of ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",

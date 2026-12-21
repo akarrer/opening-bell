@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Hourglass, SlidersHorizontal } from "lucide-react";
 import { Alert, Button, Card, Delta, EmptyState, Facts, LinkButton, Skeleton, Stat } from "@/components/ui";
 import { useTheme } from "@/components/theme";
@@ -23,6 +23,7 @@ import { AssetSearch } from "./asset-search";
 import { LayoutEditor, WIDGET_INFO } from "./layout-editor";
 import { MoversList, QuoteList } from "./quote-list";
 import { RankList } from "./rank-list";
+import { WaysToInvest } from "./ways-to-invest";
 
 const isFresh = (p: Portfolio) =>
   p.holdings.length === 0 && p.pendingOrders.length === 0 && p.cashCents === STARTING_CASH_CENTS && p.gainCents === 0;
@@ -41,9 +42,16 @@ function FirstTrade() {
   const { t, tx } = useLang();
   const { section, alias } = useStudentSession();
   const [query, setQuery] = useState("");
+  const searchBox = useRef<HTMLDivElement>(null);
   const movers = useResource("movers", api.movers, { refreshMs: 60_000 });
+  const watchlist = useResource("watchlist", api.watchlist, { refreshMs: 60_000 });
+  const lookUp = (term: string) => {
+    setQuery(term);
+    searchBox.current?.querySelector("input")?.focus();
+  };
   return (
     <>
+      <div className="mb-4"><MarketLine crypto={section.allowedAssets.includes("crypto")} /></div>
       <section aria-labelledby="start" className="rounded-card bg-accent-soft p-card sm:p-8">
         <h1 id="start" className="max-w-2xl font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl">
           {tx("You have {amount} in pretend money to invest", { amount: <span className="font-num">$10,000</span> })}
@@ -51,10 +59,10 @@ function FirstTrade() {
         <p className="mt-3 max-w-prose text-ink-2">
           {t("Prices are real. The money isn't. Start by looking up a company you know. You'll see its price before you decide anything.")}
         </p>
-        <div className="mt-6 max-w-2xl"><AssetSearch allowed={section.allowedAssets} query={query} onQuery={setQuery} /></div>
+        <div ref={searchBox} className="mt-6 max-w-2xl"><AssetSearch allowed={section.allowedAssets} query={query} onQuery={setQuery} /></div>
         <ol className="mt-8 grid gap-4 text-ink sm:grid-cols-3">
           {([
-            ["Find", "Search for a company or fund."],
+            ["Find", "Look up a company or fund. Press Watch to save it for later."],
             ["Decide", section.requireReason ? "Pick an amount and write down why." : "Pick an amount. You can start small."],
             ["Follow", "Come back here to see how it's doing."],
           ] satisfies [Phrase, Phrase][]).map(([title, body], i) => (
@@ -65,6 +73,11 @@ function FirstTrade() {
           ))}
         </ol>
       </section>
+      {/* Research comes before the first trade, so what they saved has to be here too. */}
+      {!!watchlist.data?.length && (
+        <div className="mt-gap"><Card title={t("You're watching")}><QuoteList quotes={watchlist.data} /></Card></div>
+      )}
+      <WaysToInvest allowed={section.allowedAssets} onLook={lookUp} className="mt-8" />
       <div className="mt-8 grid items-start gap-gap lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card title={t("In the market")}>
           <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>

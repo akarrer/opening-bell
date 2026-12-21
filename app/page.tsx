@@ -78,7 +78,7 @@ export default async function Home() {
         <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:py-20">
           <section aria-labelledby="day">
             <h2 id="day" className="font-display text-2xl font-semibold tracking-tight">{t("A day in the market")}</h2>
-            <p className="mt-1.5 text-ink-2">{t("Monday to Friday, except holidays. Times are for where you are.")}</p>
+            <p className="mt-1.5 text-ink-2">{t("Monday to Friday, except holidays. All times are Mountain Time.")}</p>
             <dl className="mt-6 divide-y divide-line border-t border-line">
               {SCHEDULE.map((s) => (
                 <div key={s.title} className="grid gap-x-6 py-4 sm:grid-cols-[6.5rem_1fr]">

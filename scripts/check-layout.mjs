@@ -180,6 +180,7 @@ const say = (page, pattern) => page.getByRole("button", { name: pattern }).first
 const at = `/teacher/sections/${section.id}`;
 // [name, path, how to open the pop-up or state, sizes it exists at]
 const STUDENT = [
+  ["new-home", "/home"], // What every student sees first: nothing bought yet, two things saved.
   ["start", "/"], ["join", "/join"], ["home", "/home"], ["trade", "/trade"], ["investment", "/trade/AAPL"], ["activity", "/activity"], ["ranks", "/ranks"],
   ["popup-account", "/home", (p) => p.locator("header [aria-haspopup=dialog]").click()],
   ["popup-word", "/home", (p) => p.locator("main button[aria-expanded].cursor-help").first().click()],
@@ -244,6 +245,16 @@ async function check({ size, cookies, path, open, name, pictures, widths }) {
       if (me?.preferences) me.preferences.language = name.endsWith("-spanish") ? "es" : "en";
       await r.fulfill({ response: res, json: me });
     });
+    if (name.startsWith("new-home")) {
+      const cents = 1_000_000;
+      await page.route("**/api/student/portfolio", async (r) => {
+        const res = await r.fetch(), p = await res.json();
+        await r.fulfill({ response: res, json: { ...p, totalCents: cents, cashCents: cents, buyingPowerCents: cents, investedCents: 0, gainCents: 0, gainPct: 0, dayChangeCents: 0, dayChangePct: 0, dividendsCents: 0, holdings: [], pendingOrders: [] } });
+      });
+      const saved = async (symbol) => (await (await page.request.get(`${base}/api/market/asset/${symbol}?range=1M`)).json()).quote;
+      const quotes = [await saved("NKE"), await saved("SPY")];
+      await page.route("**/api/student/watchlist", (r) => r.fulfill({ json: quotes }));
+    }
     // No demo order is waiting, so show the newest one as if it were.
     if (name.includes("cancel-order")) await page.route("**/api/student/orders", async (r) => {
       const res = await r.fetch(), orders = await res.json();

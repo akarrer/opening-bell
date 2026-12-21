@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/shared/shell";
 import { MarketLine } from "@/components/shared/market-time";
 import { AssetSearch } from "./asset-search";
 import { MoversList } from "./quote-list";
+import { WaysToInvest } from "./ways-to-invest";
 
 export const WHAT_IS: Record<AssetClass, Phrase> = {
   stock: "A small piece of one company. Its price goes up and down with what people will pay for that company.",
@@ -76,6 +77,7 @@ export function TradeView() {
           </dl>
         </section>
       </div>
+      <WaysToInvest allowed={allowed} className="mt-8" />
     </>
   );
 }

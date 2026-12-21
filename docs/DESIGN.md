@@ -4,7 +4,7 @@
 At 9:30 a.m. a bell rings in New York and the market opens. A bell rings in school, too. Opening Bell sits where
 those meet, so it borrows from two real objects: the **quote board** and the **school bell**.
 - The logo is a bell. **Never draw a clock face**, in art or icons: most of these students can't read one.
-- Show time as digits in the student's own time zone ("Opens Monday at 7:30 AM"), using `lib/market-hours.ts`.
+- Show time as digits in Mountain Time (`CLASS_TZ`), never the device's time zone ("Opens Monday at 7:30 AM"), using `lib/market-hours.ts`.
 - `bg-board` is kept for the top of the start page, where the class code is typed. Don't use it for cards.
 - Everything else is calm and quiet: white cards with a thin line and a faint shadow, thin rules between rows, and
   numbers that line up. No heavy black rules, thick outlines or extra-bold type. They made the app look dated.

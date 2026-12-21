@@ -23,7 +23,7 @@ export function MarketNote() {
   );
 }
 
-/** "7:30 AM": when a normal trading day starts or ends, in the reader's time zone. */
+/** "7:30 AM": when a normal trading day starts or ends, in Mountain Time. */
 export function BellTime({ at }: { at: "opens" | "closes" }) {
   const now = useNow();
   return <>{now === null ? "\u00a0" : clockTime(marketStatus(now)[at])}</>;
