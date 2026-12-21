@@ -145,6 +145,21 @@ describe("Yahoo parsing", () => {
     expect(chart.bars[0]).toEqual({ t: 100_000, open: null, close: null });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+  it("finds a fund's last price while the market is open and the fund has none for today yet", async () => {
+    // What Yahoo sent on Monday 2026-12-21 at noon: AAPL has prints, VFIAX has today's empty bar only.
+    const spark = {
+      AAPL: { timestamp: [500], close: [341.16], chartPreviousClose: 337.76 },
+      VFIAX: { timestamp: [], close: null, chartPreviousClose: 665.75 },
+    };
+    const chart = { chart: { error: null, result: [{
+      meta: { symbol: "VFIAX", currency: "USD", instrumentType: "MUTUALFUND", exchangeTimezoneName: "America/New_York", regularMarketPrice: 675.46, regularMarketTime: 450, chartPreviousClose: 646.01, currentTradingPeriod: { regular: { start: 490, end: 700 } } },
+      timestamp: [100, 200, 300, 490], indicators: { quote: [{ open: [null, null, null, null], close: [645.16, 665.75, 675.46, null] }] },
+    }] } };
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(Response.json(url.includes("/spark") ? spark : chart))));
+    const found = await new YahooProvider().latest(["AAPL", "VFIAX"]);
+    expect(found.get("AAPL")).toEqual({ price: 341.16, prevClose: 337.76, sessionStart: 500_000 });
+    expect(found.get("VFIAX")).toEqual({ price: 675.46, prevClose: 665.75, sessionStart: 300_000 });
+  });
   it("tells an unknown symbol from an outage", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 404 })));
     await expect(new YahooProvider().chart("NOPE", "1d", "1d")).rejects.toThrow("unknown symbol");

@@ -150,7 +150,10 @@ export class MarketService {
       const crypto = asset.assetClass === "crypto";
       const session = crypto ? null : await this.session(asset.timeZone, asset.symbol);
       const marketOpen = crypto || (asset.assetClass !== "fund" && this.isOpen(session));
-      const closedAt = session && latest.sessionStart >= session.start ? session.end : latest.at;
+      // A price from an earlier session (a fund during the day) closed one session-length after that session began.
+      const closedAt = !session ? latest.at
+        : latest.sessionStart >= session.start ? session.end
+        : latest.sessionStart > 0 ? latest.sessionStart + (session.end - session.start) : latest.at;
       prices.set(asset.symbol, {
         asset, marketOpen, price: latest.price * rate, prevClose: latest.prevClose * rate,
         asOf: marketOpen ? latest.at : Math.min(latest.at, closedAt),

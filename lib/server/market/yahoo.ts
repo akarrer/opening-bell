@@ -93,13 +93,28 @@ export class YahooProvider implements MarketProvider {
     const found = new Map<string, RawLatest>();
     const data = sparkSchema.parse(await getJson(
       `/v8/finance/spark?symbols=${symbols.map(encodeURIComponent).join(",")}&range=1d&interval=1d`));
+    const noPrintYet: string[] = [];
     for (const symbol of symbols) {
       const row = data[symbol];
       const price = row?.close.findLast((p) => p !== null);
       const start = row?.timestamp?.at(-1);
       if (row && price && start) found.set(symbol, { price, prevClose: row.chartPreviousClose, sessionStart: start * 1000 });
+      else if (row) noPrintYet.push(symbol);
     }
+    // While the market is open, a mutual fund has no price for today until evening, and spark sends none at all.
+    // Its last daily bar holds the price it really trades at.
+    await Promise.all(noPrintYet.map(async (symbol) => {
+      const last = await this.lastClose(symbol).catch(() => null);
+      if (last) found.set(symbol, last);
+    }));
     return found;
+  }
+
+  private async lastClose(symbol: string): Promise<RawLatest | null> {
+    const bars = (await this.chart(symbol, "5d", "1d")).bars.filter((b) => b.close !== null);
+    const [prev, last] = bars.slice(-2);
+    if (!last) return null;
+    return { price: last.close!, prevClose: prev?.close ?? null, sessionStart: last.t };
   }
 
   async search(query: string): Promise<RawListing[]> {
