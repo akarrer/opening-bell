@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Alert, Badge, Button, Delta, Dialog, EmptyState, Table, TickerMark, type Column } from "@/components/ui";
+import { Alert, AssetBadge, Badge, Button, Delta, Dialog, EmptyState, Table, TickerMark, type Column } from "@/components/ui";
 import { AllocationBar, LineChart } from "@/components/charts";
 import { STARTING_CASH_CENTS, type AssetClass, type HistoryPoint, type Holding, type Order, type Portfolio } from "@/lib/types";
-import { ASSET_LABEL, dateShort, dateTime, money, moneyCompact, pct, price, qty, share, wentWords } from "@/lib/format";
+import { dateShort, dateTime, money, moneyCompact, pct, price, qty, share, wentWords } from "@/lib/format";
 import { marketStatus, tradedToday, whenWords } from "@/lib/market-hours";
 import { useLang } from "@/lib/hooks/lang";
 import { useNow } from "@/lib/hooks/use-now";
@@ -147,7 +147,7 @@ export function HoldingsTable({ portfolio, onSelect, empty }: {
           <TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" />
           <span className="min-w-0">
             <span className="block max-w-26 truncate font-medium text-ink @min-[22rem]:max-w-32 @table-sm:max-w-44">{plainName(h)}</span>
-            <span className="block text-sm text-ink-2">{t(ASSET_LABEL[h.assetClass])}</span>
+            <AssetBadge assetClass={h.assetClass} className="flex" />
           </span>
         </span>
       ),
@@ -178,7 +178,7 @@ export function HoldingsTable({ portfolio, onSelect, empty }: {
 export function AllocationSummary({ portfolio }: { portfolio: Portfolio }) {
   const { t } = useLang();
   const sorted = portfolio.holdings
-    .map((h) => ({ key: h.symbol, label: shortName(h), value: h.valueCents }))
+    .map((h): { key: string; label: string; value: number; kind?: AssetClass } => ({ key: h.symbol, label: shortName(h), value: h.valueCents, kind: h.assetClass }))
     .sort((a, b) => b.value - a.value);
   const items = sorted.slice(0, 6);
   const rest = sorted.slice(6).reduce((sum, i) => sum + i.value, 0);

@@ -43,6 +43,10 @@ accent pairs, plus gain against loss for color-blind readers.
 1. Never show gain or loss by color alone. Use `Delta`: arrow, sign and color.
 2. One primary button per view. `danger` only for things that can't be undone.
 3. Use `Badge` for a status that can change, not as decoration. Use `AssetBadge` for asset types.
+   Each product type has one color and one symbol, everywhere: stock = blue building, ETF = orange bundle of four,
+   mutual fund = teal pie, crypto = violet hexagon (`--kind-*` tokens, `KindIcon`). `TickerMark` plates take the
+   type's tint. Never show the type by color alone: a plate sits next to an `AssetBadge` (symbol and word).
+   Charts of money by type use the same hues (chart slots 1, 2, 3, 7) and `KindIcon` in their key.
 4. Text never wears a chart color. Put a key beside it.
 5. One y-axis per chart. The market is dashed, so it reads without color.
 6. Use `md` or `lg` controls for students. `sm` is under 44px; keep it for dense teacher tools.

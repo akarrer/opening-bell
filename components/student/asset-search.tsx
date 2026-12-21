@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import { AssetBadge, Input, Segmented, Spinner, TickerMark } from "@/components/ui";
+import { AssetBadge, Input, KindIcon, Segmented, Spinner, TickerMark } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { AssetClass, SearchResult } from "@/lib/types";
 import { useResource } from "@/lib/hooks/use-resource";
@@ -101,7 +101,7 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
         <div className="mt-3 overflow-x-auto">
           <Segmented<Filter>
             size="sm" label={t("Type of investment")} value={filter} onChange={(v) => { setFilter(v); setActive(-1); }}
-            options={[{ value: "all", label: t("All") }, ...allowed.map((a) => ({ value: a, label: t(FILTER_LABEL[a]) }))]}
+            options={[{ value: "all", label: t("All") }, ...allowed.map((a) => ({ value: a, label: t(FILTER_LABEL[a]), icon: <KindIcon assetClass={a} className="size-3.5 max-sm:hidden" /> }))]}
           />
         </div>
       )}

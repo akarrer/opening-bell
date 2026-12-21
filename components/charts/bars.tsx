@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import type { Bucket } from "@/lib/types";
+import type { AssetClass, Bucket } from "@/lib/types";
+import { KindIcon } from "../ui/identity";
 import { dateShort, share } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import { cx } from "../ui/cx";
@@ -12,19 +13,24 @@ import { anchorFor, AXIS_TEXT, axisPicks, column, linear, numberWidth, plural, s
 const FIXED: Record<string, { order: number; color: string }> = {
   stock: { order: 0, color: slot(0) }, etf: { order: 1, color: slot(1) }, fund: { order: 2, color: slot(2) },
   cash: { order: 3, color: "var(--chart-benchmark)" }, crypto: { order: 4, color: slot(6) },
+  other: { order: 5, color: "var(--line-strong)" },
 };
 
-export function AllocationBar({ items, valueFormat, className }: { items: { key: string; label: string; value: number }[]; valueFormat(n: number): string; className?: string }) {
+const isKind = (k?: string): k is AssetClass => k === "stock" || k === "etf" || k === "fund" || k === "crypto";
+
+/** Items can name their product type (`kind`): then they take that type's color and sit with the rest of their type. */
+export function AllocationBar({ items, valueFormat, className }: { items: { key: string; label: string; value: number; kind?: AssetClass }[]; valueFormat(n: number): string; className?: string }) {
   const { t: text } = useLang();
   const [hot, setHot] = useState<string | null>(null);
   const positive = items.filter((i) => i.value > 0);
-  const known = positive.every((i) => FIXED[i.key]);
+  const typeOf = (i: (typeof positive)[number]) => i.kind ?? (FIXED[i.key] ? i.key : undefined);
+  const known = positive.every((i) => typeOf(i));
   let parts = known
-    ? [...positive].sort((a, b) => FIXED[a.key].order - FIXED[b.key].order).map((i) => ({ ...i, color: FIXED[i.key].color }))
-    : positive.map((i) => ({ ...i, color: i.key === "cash" ? FIXED.cash.color : slot(positive.filter((p) => p.key !== "cash").indexOf(i)) }));
+    ? [...positive].sort((a, b) => FIXED[typeOf(a)!].order - FIXED[typeOf(b)!].order || b.value - a.value).map((i) => ({ ...i, type: typeOf(i), color: FIXED[typeOf(i)!].color }))
+    : positive.map((i) => ({ ...i, type: undefined as string | undefined, color: i.key === "cash" ? FIXED.cash.color : slot(positive.filter((p) => p.key !== "cash").indexOf(i)) }));
   if (parts.length > 8) {
     const rest = parts.slice(7);
-    parts = [...parts.slice(0, 7), { key: "__other", label: text("Other"), value: rest.reduce((t, i) => t + i.value, 0), color: "var(--chart-benchmark)" }];
+    parts = [...parts.slice(0, 7), { key: "__other", label: text("Other"), value: rest.reduce((t, i) => t + i.value, 0), type: undefined, color: "var(--chart-benchmark)" }];
   }
   const total = parts.reduce((t, i) => t + i.value, 0);
   if (!total) return <p className={cx("text-ink-2", className)}>{text("Nothing to show yet.")}</p>;
@@ -39,7 +45,7 @@ export function AllocationBar({ items, valueFormat, className }: { items: { key:
       <ul className="mt-3">
         {parts.map((p) => (
           <li key={p.key} onPointerEnter={() => setHot(p.key)} className={cx("flex items-center gap-2.5 border-b border-line py-1.5 transition-opacity last:border-b-0", hot && hot !== p.key && "opacity-60")}>
-            <span aria-hidden="true" className="chart-mark size-3 shrink-0 rounded-[2px]" style={{ background: p.color }} />
+            {isKind(p.type) ? <KindIcon assetClass={p.type} className="size-3.5" /> : <span aria-hidden="true" className="chart-mark size-3 shrink-0 rounded-[2px]" style={{ background: p.color }} />}
             <span className="min-w-0 flex-1 truncate">{p.label}</span>
             <span className="font-num text-ink-2">{valueFormat(p.value)}</span>
             <span className="w-14 text-right font-num font-semibold">{share(p.value / total)}</span>

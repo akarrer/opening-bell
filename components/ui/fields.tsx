@@ -49,13 +49,13 @@ export function Select({ label, hint, options, id, className, ...rest }: SelectP
   );
 }
 
-export function Switch({ label, description, checked, onChange, disabled, className }: { label: string; description?: string; checked: boolean; onChange(v: boolean): void; disabled?: boolean; className?: string }) {
+export function Switch({ label, icon, description, checked, onChange, disabled, className }: { label: string; icon?: ReactNode; description?: string; checked: boolean; onChange(v: boolean): void; disabled?: boolean; className?: string }) {
   const id = useId();
   return (
     <button type="button" role="switch" aria-checked={checked} aria-labelledby={`${id}-l`} aria-describedby={description ? `${id}-d` : undefined} disabled={disabled} onClick={() => onChange(!checked)}
       className={cx("flex min-h-11 w-full items-center justify-between gap-4 py-1.5 text-left disabled:cursor-not-allowed disabled:opacity-55", className)}>
       <span>
-        <span id={`${id}-l`} className="block font-semibold text-ink">{label}</span>
+        <span id={`${id}-l`} className="flex items-center gap-2 font-semibold text-ink">{icon}{label}</span>
         {description && <span id={`${id}-d`} className="block text-sm text-ink-2">{description}</span>}
       </span>
       <span aria-hidden="true" className={cx("relative h-7 w-12 shrink-0 rounded-full border-2 transition-colors", checked ? "on-mark border-accent bg-accent" : "border-line-strong bg-sunken")}>

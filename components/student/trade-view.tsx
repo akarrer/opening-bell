@@ -1,10 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Card } from "@/components/ui";
+import { AssetBadge, Card, KindIcon } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { AssetClass } from "@/lib/types";
-import { ASSET_LABEL } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
 import { useStudentSession } from "@/lib/hooks/session";
@@ -50,7 +49,7 @@ export function TradeView() {
         <div className="mt-5 grid gap-2">
           {STARTERS.filter((s) => allowed.includes(s.needs)).map((s) => (
             <div key={s.label} className="flex flex-wrap items-center gap-2">
-              <span className="w-full sm:w-26 text-sm text-ink-2">{t(s.label)}</span>
+              <span className="flex w-full items-center gap-1.5 text-sm text-ink-2 sm:w-26"><KindIcon assetClass={s.needs} className="size-3.5" />{t(s.label)}</span>
               {s.terms.map((term) => (
                 <button key={term} type="button" onClick={() => searchFor(term)} className="min-h-11 rounded-full border border-edge bg-surface px-4 text-sm text-ink hover:border-line-strong hover:bg-sunken">
                   {tm(term)}
@@ -70,7 +69,7 @@ export function TradeView() {
           <dl className="grid gap-4 lg:pt-2">
             {allowed.map((a) => (
               <div key={a}>
-                <dt className="font-medium text-ink">{t(ASSET_LABEL[a])}</dt>
+                <dt><AssetBadge assetClass={a} className="text-base font-medium text-ink" /></dt>
                 <dd className="mt-0.5 text-ink-2">{t(WHAT_IS[a])}</dd>
               </div>
             ))}

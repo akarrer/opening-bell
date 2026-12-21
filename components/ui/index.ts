@@ -7,4 +7,4 @@ export { Dialog } from "./dialog";
 export { Table, type Column, type TableProps } from "./table";
 export { ToastProvider, useToast } from "./toast";
 export { CodeInput, cleanCode, CODE_LENGTH } from "./code-input";
-export { TickerMark, AssetBadge, Logo, BellMark } from "./identity";
+export { TickerMark, AssetBadge, KindIcon, Logo, BellMark } from "./identity";

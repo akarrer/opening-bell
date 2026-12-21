@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, Button, Card, Dialog, Input, Switch, useToast } from "@/components/ui";
+import { Alert, Button, Card, Dialog, Input, KindIcon, Switch, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { ASSET_CLASSES, type AssetClass, type Section, type SectionInput } from "@/lib/types";
 import { toApiError, useSession } from "@/lib/hooks/session";
@@ -88,7 +88,7 @@ export function SectionSettings({ section }: { section: Section }) {
         </div>
         <h3 className="mb-1 mt-6 font-semibold text-ink">What students can buy</h3>
         <div className="grid gap-x-8 sm:grid-cols-2">
-          {ASSET_CLASSES.map((a) => <Switch key={a} {...ASSET_SWITCH[a]} checked={section.allowedAssets.includes(a)} disabled={saving} onChange={(v) => toggleAsset(a, v)} />)}
+          {ASSET_CLASSES.map((a) => <Switch key={a} {...ASSET_SWITCH[a]} icon={<KindIcon assetClass={a} />} checked={section.allowedAssets.includes(a)} disabled={saving} onChange={(v) => toggleAsset(a, v)} />)}
         </div>
       </Card>
 

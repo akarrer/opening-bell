@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Delta, Segmented, TickerMark } from "@/components/ui";
+import { AssetBadge, Delta, Segmented, TickerMark } from "@/components/ui";
 import type { AssetClass, Movers, Quote } from "@/lib/types";
-import { ASSET_LABEL, price } from "@/lib/format";
+import { price } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
 import { assetHref, plainName } from "@/components/shared/text";
 
 export function QuoteList({ quotes }: { quotes: Quote[] }) {
-  const { t } = useLang();
   return (
     <ul className="divide-y divide-line">
       {quotes.map((q) => (
@@ -19,7 +18,7 @@ export function QuoteList({ quotes }: { quotes: Quote[] }) {
             <TickerMark symbol={q.symbol} assetClass={q.assetClass} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-ink">{plainName(q)}</span>
-              <span className="block text-sm text-ink-2">{t(ASSET_LABEL[q.assetClass])}</span>
+              <AssetBadge assetClass={q.assetClass} className="flex" />
             </span>
             <span className="flex flex-col items-end">
               <span className="font-num text-ink">{price(q.price)}</span>

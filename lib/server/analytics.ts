@@ -140,7 +140,7 @@ function breakdown(students: Measured[], prices: Map<string, Price>, total: numb
     for (const h of valued.holdings) {
       add(classes, h.assetClass, h.valueCents);
       add(sectors, h.assetClass === "stock" ? h.sector ?? "Other" : h.assetClass === "crypto" ? "Crypto" : "ETFs and funds", h.valueCents);
-      const row = symbols.get(h.symbol) ?? { symbol: h.symbol, name: prices.get(h.symbol)?.asset.name ?? h.name, holders: 0, valueCents: 0 };
+      const row = symbols.get(h.symbol) ?? { symbol: h.symbol, name: prices.get(h.symbol)?.asset.name ?? h.name, assetClass: h.assetClass, holders: 0, valueCents: 0 };
       symbols.set(h.symbol, { ...row, holders: row.holders + 1, valueCents: row.valueCents + h.valueCents });
     }
   }

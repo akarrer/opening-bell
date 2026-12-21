@@ -121,7 +121,7 @@ export interface Analytics {
   medianHistory: { date: string; median: number; q1: number; q3: number; benchmark: number }[];
   allocation: { key: AssetClass | "cash"; valueCents: number; weight: number }[];
   sectors: { sector: string; valueCents: number; weight: number }[];
-  topHoldings: { symbol: string; name: string; holders: number; valueCents: number }[];
+  topHoldings: { symbol: string; name: string; assetClass: AssetClass; holders: number; valueCents: number }[];
   tradesByDay: { date: string; buys: number; sells: number }[];
   diversificationVsReturn: { studentId: string; alias: string; sectionId: string; diversification: number; gainPct: number }[];
   flags: { id: FlagId; count: number }[];

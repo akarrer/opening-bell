@@ -21,10 +21,10 @@ const KINDS: { symbol: string; assetClass: AssetClass; body: Phrase }[] = [
   { symbol: "BTC", assetClass: "crypto", body: "Digital coins. Prices can jump a lot." },
 ];
 
-const EXAMPLE: { symbol: string; name: string; value: number; change: number }[] = [
-  { symbol: "NKE", name: "Nike", value: 3120.4, change: 0.0412 },
-  { symbol: "SPY", name: "S&P 500 ETF", value: 4286.15, change: 0.0187 },
-  { symbol: "DIS", name: "Disney", value: 1904.62, change: -0.0126 },
+const EXAMPLE: { symbol: string; name: string; assetClass: AssetClass; value: number; change: number }[] = [
+  { symbol: "NKE", name: "Nike", assetClass: "stock", value: 3120.4, change: 0.0412 },
+  { symbol: "SPY", name: "S&P 500 ETF", assetClass: "etf", value: 4286.15, change: 0.0187 },
+  { symbol: "BTC", name: "Bitcoin", assetClass: "crypto", value: 1904.62, change: -0.0126 },
 ];
 
 /** What an account looks like. The numbers are made up, and it says so. */
@@ -42,8 +42,8 @@ function Example({ t }: { t: (phrase: Phrase) => string }) {
       <ul className="mt-4 divide-y divide-line border-t border-line">
         {EXAMPLE.map((e) => (
           <li key={e.symbol} className="flex items-center gap-3 py-3 last:pb-0">
-            <TickerMark symbol={e.symbol} assetClass="stock" size="sm" />
-            <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span>
+            <TickerMark symbol={e.symbol} assetClass={e.assetClass} size="sm" />
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{e.name}</span><AssetBadge assetClass={e.assetClass} className="flex" /></span>
             <span className="flex flex-col items-end"><span className="font-num">{dollars(e.value)}</span><Delta value={e.change} size="sm" /></span>
           </li>
         ))}
@@ -95,7 +95,7 @@ export default async function Home() {
               {KINDS.map((k) => (
                 <li key={k.symbol} className="grid grid-cols-[3.75rem_1fr] gap-x-6 py-4 sm:grid-cols-[6.5rem_1fr]">
                   <TickerMark symbol={k.symbol} assetClass={k.assetClass} className="mt-0.5" />
-                  <div><AssetBadge assetClass={k.assetClass} className="!block !text-lg font-semibold !text-ink" /><p className="text-ink-2">{t(k.body)}</p></div>
+                  <div><AssetBadge assetClass={k.assetClass} className="!flex !text-lg font-semibold !text-ink" /><p className="text-ink-2">{t(k.body)}</p></div>
                 </li>
               ))}
             </ul>

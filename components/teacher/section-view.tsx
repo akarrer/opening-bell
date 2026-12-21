@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
-import { Badge, Button, Card, Delta, Dialog, EmptyState, LinkButton, Table, Tabs, type Column } from "@/components/ui";
+import { AssetBadge, Badge, Button, Card, Delta, Dialog, EmptyState, LinkButton, Table, Tabs, TickerMark, type Column } from "@/components/ui";
 import { BarList } from "@/components/charts";
 import { api } from "@/lib/api";
 import type { Analytics, Section, StudentRow } from "@/lib/types";
@@ -94,7 +94,7 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
   const router = useRouter();
   const { label, hidden } = useStudentLabel();
   const holdings: Column<TopHolding>[] = [
-    { key: "name", header: "Investment", sortValue: plainName, render: (h) => <span className="block"><span className="block font-medium text-ink">{plainName(h)}</span><span className="text-sm text-ink-2">{h.symbol}<span className="@min-[22rem]:hidden"> · {money(h.valueCents)}</span></span></span> },
+    { key: "name", header: "Investment", sortValue: plainName, render: (h) => <span className="flex min-w-0 items-center gap-3"><TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" className="max-[22rem]:hidden" /><span className="min-w-0"><span className="block font-medium text-ink">{plainName(h)}</span><span className="text-sm text-ink-2"><AssetBadge assetClass={h.assetClass} /><span className="@min-[22rem]:hidden"> · {money(h.valueCents)}</span></span></span></span> },
     { key: "holders", header: "Students", align: "right", sortValue: (h) => h.holders, render: (h) => h.holders },
     { key: "value", header: "Total value", align: "right", hideBelow: "xs", sortValue: (h) => h.valueCents, render: (h) => money(h.valueCents) },
   ];
