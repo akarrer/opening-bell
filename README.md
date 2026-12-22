@@ -28,6 +28,4 @@ Or double-click `start-dev.cmd`, then open http://localhost:3010.
 Read `docs/PRIVACY.md` and `docs/BACKEND.md`. The school must approve it, hosting needs a data agreement,
 and the built-in price feed is unofficial, so a school rollout needs a licensed one.
 
-The plan for putting it online is `docs/HOSTING.md`.
-
 More: `docs/CONTRACT.md` (how the pieces fit), `docs/DESIGN.md` (look and feel).

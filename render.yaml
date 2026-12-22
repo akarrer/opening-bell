@@ -1,4 +1,4 @@
-# Settings for Render (render.com). See docs/HOSTING.md before using this.
+# Settings for Render (render.com). See docs/BACKEND.md before using this.
 services:
   - type: web
     name: opening-bell
