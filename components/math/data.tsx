@@ -108,9 +108,9 @@ export function TwoWayTable<T, Id extends string>({ items, questions, start, hea
       <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
         <section aria-label={t("Two-way table")}>
           <Segmented label={t("Show")} size="sm" value={mode} onChange={setMode} options={[{ value: "count", label: heading }, { value: "percent", label: t("Percent of row") }]} />
-          <table className="mt-3 w-full">
+          <table className="mt-3 w-full table-fixed">
             <caption className="sr-only">{`${r.label} / ${c.label}`}</caption>
-            <thead className="align-bottom text-sm text-ink-2"><tr><td /><th scope="col" className="py-2 pl-3 text-right font-semibold">{c.yes}</th><th scope="col" className="py-2 pl-3 text-right font-semibold">{c.no}</th><th scope="col" className="py-2 pl-3 text-right font-semibold">{t("Total")}</th></tr></thead>
+            <thead className="align-bottom text-sm text-ink-2"><tr><td className="w-[34%]" /><th scope="col" className="py-2 pl-3 text-right font-semibold text-balance">{c.yes}</th><th scope="col" className="py-2 pl-3 text-right font-semibold text-balance">{c.no}</th><th scope="col" className="py-2 w-[18%] pl-3 text-right font-semibold">{t("Total")}</th></tr></thead>
             <tbody>{[...rows, total].map((row) => (
               <tr key={row.label} className="border-t border-line last:font-semibold">
                 <th scope="row" className="py-3 text-left font-medium text-ink">{row.label}</th>

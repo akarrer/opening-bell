@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A laptop with little height, such as a Chromebook once the browser bars take their share. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 700px));
+
 /* Opening Bell tokens. Names are public API: see docs/DESIGN.md.
    Colors were solved by script; after any change run
    `node components/theme/contrast-check.mjs`. */

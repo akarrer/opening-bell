@@ -68,6 +68,8 @@ accent pairs, the text on the board, plus gain against loss for color-blind read
   let the color reach outside with `-mx-2 px-2`; don't indent the row.
 - **Lists fill the page.** On a computer, a long list shares the row with a 20rem summary card (Ranks, Activity). On a phone the summary comes first.
 - **Cards side by side** start and end together, so don't add `items-start` to a grid of cards.
+- **The order form fits a Chromebook** (1366 by 620 once the browser bars take their share), button included. The `short:` variant
+  tightens things for screens that wide and that short.
 - **Nothing covers anything else**, at any width. Side-by-side layouts switch only once both sides fit.
 - **Tables** fit at every size. When a column is hidden on a phone, show what matters from it under the name.
 - **Pop-ups:** use `Dialog`. Its title, body and close X share the margins, and its buttons fill the width on a phone. A button

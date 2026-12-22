@@ -64,7 +64,7 @@ export function AssetView({ symbol }: { symbol: string }) {
                 <KeyFacts detail={detail} />
               </div>
             </div>
-            <div className="min-w-0 lg:sticky lg:top-20"><OrderTicket quote={detail.quote} /></div>
+            <div className="min-w-0 lg:sticky lg:top-20 lg:-mt-12"><OrderTicket quote={detail.quote} /></div>
           </div>
         )}
       </ResourceView>

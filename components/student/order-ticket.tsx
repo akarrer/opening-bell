@@ -264,8 +264,8 @@ export function OrderTicket({ quote }: { quote: Quote }) {
 
   return (
     <TicketFrame>
-      <h2 ref={headingRef} tabIndex={-1} className={`mb-3 ${HEADING}`}>{heading}</h2>
-      <form ref={form} className="grid gap-3" noValidate onSubmit={(e) => { e.preventDefault(); nextPressedAt.current = e.timeStamp; review(); }}>
+      <h2 ref={headingRef} tabIndex={-1} className={`mb-3 short:mb-2 ${HEADING}`}>{heading}</h2>
+      <form ref={form} className="grid gap-3 short:gap-2" noValidate onSubmit={(e) => { e.preventDefault(); nextPressedAt.current = e.timeStamp; review(); }}>
         {!allowed && <Alert tone="info">{t("Your class can't buy {kind} right now. You can sell what you own.", { kind })}</Alert>}
         {allowed && owns && (
           <Segmented<Side>
@@ -277,7 +277,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
           <Alert tone="info">{t("All your shares are already in a waiting sell order.")} <Link href="/activity" className="underline">{t("See it in Activity")}</Link></Alert>
         ) : (
           <>
-            <div className="grid gap-3">
+            <div className="grid gap-3 short:gap-2">
               <Segmented<AmountMode>
                 size="sm" label={t("Enter the amount in")} value={mode} onChange={(m) => { setMode(m); clearAmount(); }}
                 options={[{ value: "dollars", label: t("Dollars") }, { value: "shares", label: t(quote.assetClass === "crypto" ? "Coins" : "Shares") }]}
@@ -319,13 +319,13 @@ export function OrderTicket({ quote }: { quote: Quote }) {
             )}
 
             <div>
-              <label htmlFor={reasonId} className="mb-1.5 block font-medium text-ink">
+              <label htmlFor={reasonId} className="mb-1.5 block font-medium text-ink short:mb-1">
                 {t("Why are you making this trade?")}{!section.requireReason && <span className="font-normal text-ink-2"> {t("(optional)")}</span>}
               </label>
               <textarea
                 id={reasonId} rows={2} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)}
                 required={section.requireReason} aria-invalid={reasonError} aria-describedby={`${reasonId}-hint`}
-                className={`w-full rounded-control border bg-surface px-3 py-2 text-ink ${reasonError ? "border-loss" : "border-line-strong"}`}
+                className={`block w-full rounded-control border bg-surface px-3 py-2 text-ink short:h-11 ${reasonError ? "border-loss" : "border-line-strong"}`}
               />
               <p id={`${reasonId}-hint`} className={`mt-1 text-sm ${reasonError ? "text-loss" : "text-ink-2"}`}>
                 {t(reasonError ? "Write a reason before you go on. One sentence is enough." : "Your teacher can read this. Classmates can't.")}

@@ -45,7 +45,7 @@ export function AllocationBar({ items, valueFormat, className }: { items: { key:
       <ul className="mt-3">
         {parts.map((p) => (
           <li key={p.key} onPointerEnter={() => setHot(p.key)} className={cx("flex items-center gap-2.5 border-b border-line py-1.5 transition-opacity last:border-b-0", hot && hot !== p.key && "opacity-60")}>
-            {isKind(p.type) ? <KindIcon assetClass={p.type} className="size-3.5" /> : <span aria-hidden="true" className="chart-mark size-3 shrink-0 rounded-[2px]" style={{ background: p.color }} />}
+            {isKind(p.type) ? <KindIcon assetClass={p.type} className="size-3.5" /> : <span aria-hidden="true" className="chart-mark mx-px size-3 shrink-0 rounded-[2px]" style={{ background: p.color }} />}
             <span className="min-w-0 flex-1 truncate">{p.label}</span>
             <span className="font-num text-ink-2">{valueFormat(p.value)}</span>
             <span className="w-14 text-right font-num font-semibold">{share(p.value / total)}</span>
