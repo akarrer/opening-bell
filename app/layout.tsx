@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Public_Sans } from "next/font/google";
+import { Reddit_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/theme";
 import { PREPAINT } from "@/components/theme/store";
 import { ToastProvider } from "@/components/ui";
@@ -9,8 +9,8 @@ import { currentLang } from "@/lib/server/lang";
 import "./globals.css";
 
 // Downloaded at build time and served by us. Students' browsers never contact a font host.
-const board = Archivo({ subsets: ["latin", "latin-ext", "vietnamese"], axes: ["wdth"], variable: "--font-board" });
-const text = Public_Sans({ subsets: ["latin", "latin-ext", "vietnamese"], variable: "--font-text" });
+// One family for words and numbers. Its "l" has a tail, so I, l and 1 can't be mixed up.
+const text = Reddit_Sans({ subsets: ["latin", "latin-ext", "vietnamese"], variable: "--font-text" });
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -24,7 +24,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const lang = await currentLang();
   return (
-    <html lang={lang} data-theme="light" data-accent="blue" data-density="comfortable" className={`${board.variable} ${text.variable} antialiased`} suppressHydrationWarning>
+    <html lang={lang} data-theme="light" data-accent="blue" data-density="comfortable" className={`${text.variable} antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREPAINT }} />
       </head>

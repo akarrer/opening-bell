@@ -45,7 +45,7 @@ export function RanksView() {
           if (!rows.length) return <EmptyState title={t("No one is ranked yet")} body={t("Ranks show up when the class starts trading.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} />;
           return (
             <div className="grid gap-gap lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-              <section aria-label={t("Your place")} className="rounded-card bg-surface p-card shadow-card [border:var(--card-border)] lg:sticky lg:top-20 lg:order-last">
+              <section aria-label={t("Your place")} className="on-board rounded-card p-card shadow-card [border:var(--card-border)] lg:sticky lg:top-20 lg:order-last">
                 {me && <p className="font-display text-2xl leading-snug text-ink">{tx(rows.filter((r) => r.rank === me.rank).length > 1 ? "You're tied for {place} of {total}." : "You're {place} of {total}.",
                 { place: <b className="font-semibold">{lang === "en" ? ordinal(me.rank) : me.rank}</b>, total: rows.length })}</p>}
                 <Facts className="mt-4 sm:gap-x-8" items={[

@@ -52,9 +52,9 @@ function FirstTrade() {
   return (
     <>
       <div className="mb-4"><MarketLine crypto={section.allowedAssets.includes("crypto")} /></div>
-      <section aria-labelledby="start" className="grid gap-8 rounded-card bg-accent-soft p-card sm:p-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center lg:gap-12">
+      <section aria-labelledby="start" className="on-board grid gap-8 rounded-card p-card [border:var(--card-border)] sm:p-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center lg:gap-12">
         <div className="min-w-0">
-        <h1 id="start" className="max-w-2xl font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl">
+        <h1 id="start" className="max-w-2xl font-display text-[1.625rem] font-bold leading-tight text-ink sm:text-4xl">
           {tx("You have {amount} in pretend money to invest", { amount: <span className="font-num">$10,000</span> })}
         </h1>
         <p className="mt-3 max-w-prose text-ink-2">
@@ -62,14 +62,14 @@ function FirstTrade() {
         </p>
         <div ref={searchBox} className="mt-6 max-w-2xl"><AssetSearch allowed={section.allowedAssets} query={query} onQuery={setQuery} /></div>
         </div>
-        <ol className="grid gap-5 text-ink sm:max-lg:grid-cols-3 lg:rounded-card lg:bg-surface lg:p-6">
+        <ol className="grid gap-5 text-ink sm:max-lg:grid-cols-3 lg:rounded-card lg:bg-sunken lg:p-6">
           {([
             ["Find", "Look up a company or fund. Press Watch to save it for later."],
             ["Decide", section.requireReason ? "Pick an amount and write down why." : "Pick an amount. You can start small."],
             ["Follow", "Come back here to see how it's doing."],
           ] satisfies [Phrase, Phrase][]).map(([title, body], i) => (
             <li key={title} className="flex gap-3">
-              <span className="font-num text-2xl font-semibold leading-none text-accent" aria-hidden>{i + 1}</span>
+              <span className="font-num text-2xl font-semibold leading-none text-brass" aria-hidden>{i + 1}</span>
               <span><b className="block font-semibold">{t(title)}</b><span className="text-ink-2">{t(body)}</span></span>
             </li>
           ))}
@@ -85,7 +85,7 @@ function FirstTrade() {
           <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
         </Card>
         <div className="text-ink-2 lg:px-1">
-          <h2 className="mt-px flex items-center font-display text-lg leading-tight font-semibold text-ink lg:min-h-16">{t("Your nickname is {alias}", { alias })}</h2>
+          <h2 className="mt-px flex items-center font-display text-lg leading-tight font-semibold text-ink lg:min-h-15 lg:pt-1">{t("Your nickname is {alias}", { alias })}</h2>
           <p className="mt-1">{t("That's what classmates see instead of your name.")}</p>
           <p className="mt-4">{t("Your dashboard opens after your first trade. You'll be able to move things around and hide what you don't need.")}</p>
         </div>
@@ -174,7 +174,7 @@ function ValueWidget({ portfolio: p, wide }: { portfolio: Portfolio; wide: boole
     [t("Cash"), money(p.cashCents)],
   ];
   return (
-    <section aria-label={t("Account value")} className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 rounded-card bg-surface p-card shadow-card [border:var(--card-border)] ${wide ? "[align-items:last_baseline] sm:px-6 sm:py-6" : "flex-col !items-start"}`}>
+    <section aria-label={t("Account value")} className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 on-board rounded-card p-card shadow-card [border:var(--card-border)] ${wide ? "[align-items:last_baseline] sm:px-6 sm:py-6" : "flex-col !items-start"}`}>
       <Stat size="hero" label={t("Total value")} value={money(p.totalCents)} delta={p.gainPct} deltaLabel={t("since you started with $10,000")} />
       <Facts items={facts} />
     </section>

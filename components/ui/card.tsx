@@ -8,7 +8,7 @@ export function Card({ title, description, actions, padded = true, children, cla
   return (
     <section className={cx("flex min-w-0 flex-col rounded-card bg-surface text-ink shadow-card [border:var(--card-border)]", className)}>
       {(title || actions) && (
-        <header className="mx-card flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+        <header className="mx-card flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2.5 pb-1.5 max-sm:pt-3">
           <div className="min-w-0">
             {title && <h2 className="font-display text-lg leading-tight font-semibold">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
@@ -17,7 +17,7 @@ export function Card({ title, description, actions, padded = true, children, cla
         </header>
       )}
       {/* A message about having nothing yet sits in the middle of whatever height the card has. */}
-      <div className={cx("min-w-0 flex-1 has-[[data-empty]]:grid has-[[data-empty]]:items-center", padded && "px-card pb-card", padded && (title || actions ? "pt-1" : "pt-card"))}>{children}</div>
+      <div className={cx("min-w-0 flex-1 has-[[data-empty]]:grid has-[[data-empty]]:items-center", padded && "px-card pb-card", padded && (title || actions ? "pt-0.5" : "pt-card"))}>{children}</div>
     </section>
   );
 }

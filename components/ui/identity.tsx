@@ -13,7 +13,7 @@ export function TickerMark({ symbol, assetClass, size = "md", className }: { sym
   const short = assetClass === "crypto" ? symbol.replace(/[-/]?USD$/, "") || symbol : symbol;
   const text = TEXT[size][short.length <= 4 ? 0 : short.length <= 5 ? 1 : 2];
   return (
-    <span title={symbol} data-kind={assetClass} style={{ background: `var(--kind-${assetClass}-soft)`, color: `var(--kind-${assetClass})`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, var(--kind-${assetClass}) 32%, transparent)` }}
+    <span title={symbol} data-kind={assetClass} style={{ background: `var(--kind-${assetClass}-soft)`, color: `var(--kind-${assetClass})`, boxShadow: "inset 0 0 0 1px var(--plate-edge)" }}
       className={cx("inline-grid shrink-0 place-items-center overflow-hidden rounded-[6px] font-num leading-none font-semibold", PLATE[size], text, className)}>
       {short.length > 8 ? `${short.slice(0, 7)}…` : short}
     </span>
@@ -42,12 +42,12 @@ export function AssetBadge({ assetClass, className }: { assetClass: AssetClass; 
   return <span className={cx("inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-ink-2", className)}><KindIcon assetClass={assetClass} className="size-[1em]" />{t(ASSET_LABEL[assetClass])}</span>;
 }
 
-/** A hand bell. Never a clock face: many students can't read one. */
+/** A brass bell. Never a clock face: many students can't read one. */
 export function BellMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <circle cx="16" cy="4.5" r="2.75" fill="currentColor" />
-      <path d="M16 6c-5.6 0-9 4.1-9 9.6 0 4.6-1.2 6.6-3.2 8.2-.9.7-.4 2.2.8 2.2h22.8c1.2 0 1.7-1.5.8-2.2-2-1.6-3.2-3.6-3.2-8.2C25 10.1 21.6 6 16 6Z" fill="var(--accent)" />
+      <path d="M16 6c-5.6 0-9 4.1-9 9.6 0 4.6-1.2 6.6-3.2 8.2-.9.7-.4 2.2.8 2.2h22.8c1.2 0 1.7-1.5.8-2.2-2-1.6-3.2-3.6-3.2-8.2C25 10.1 21.6 6 16 6Z" fill="var(--brass)" />
       <path d="M12.4 27.8a3.7 3.7 0 0 0 7.2 0Z" fill="currentColor" />
     </svg>
   );

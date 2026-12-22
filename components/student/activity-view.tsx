@@ -64,7 +64,7 @@ export function ActivityView() {
           return (
             <div className="grid gap-gap lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
               {filled.length > 0 && (
-                <section aria-labelledby="so-far" className="rounded-card bg-surface p-card shadow-card [border:var(--card-border)] lg:sticky lg:top-20 lg:order-last">
+                <section aria-labelledby="so-far" className="on-board rounded-card p-card shadow-card [border:var(--card-border)] lg:sticky lg:top-20 lg:order-last">
                   <h2 id="so-far" className="font-display text-lg leading-tight font-semibold text-ink">{t("Your trades so far")}</h2>
                   <Facts className="mt-4 lg:!grid lg:grid-cols-2" items={[
                     [t("You bought"), money(spent("buy"))],

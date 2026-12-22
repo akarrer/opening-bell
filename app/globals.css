@@ -25,6 +25,7 @@
   --color-warn-soft: var(--warn-soft);
   --color-board: var(--board);
   --color-board-ink: var(--board-ink);
+  --color-brass: var(--brass);
 
   --radius-card: var(--r-card);
   --radius-control: var(--r-control);
@@ -41,19 +42,17 @@
   --container-table-lg: 66rem;
 
   --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-board), ui-sans-serif, system-ui, sans-serif;
-  --font-display--font-variation-settings: "wdth" 102;
-  --font-num: var(--font-board), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-num--font-feature-settings: "tnum", "lnum";
-  --font-num--font-variation-settings: "wdth" 92;
 }
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --canvas: #f6f8f7; --surface: #ffffff; --raised: #ffffff; --sunken: #edf1ef;
-  --line: #e0e6e3; --line-strong: #74827b;
-  --ink: #12201b; --ink-2: #394a42; --ink-3: #51605a;
+  --canvas: #f4f6fa; --surface: #ffffff; --raised: #ffffff; --sunken: #eaeef5;
+  --line: #e0e5ee; --line-strong: #707c93;
+  --ink: #14203a; --ink-2: #3c4862; --ink-3: #525d76;
   --gain: #047554; --gain-soft: #e6f1ee; --loss: #b71c0e; --loss-soft: #f8e8e7; --warn: #7d5e07; --warn-soft: #f2efe6;
 }
 :root, [data-theme="light"], [data-theme="light"][data-accent="blue"] { --accent: #0b64c6; --on-accent: #ffffff; --accent-soft: #e7f0f9; }
@@ -125,13 +124,15 @@
 
 /* ---------- character: what makes each theme more than a recolor ---------- */
 :root, [data-theme] {
-  --r-card: 12px; --r-control: 8px; --card-border: 1px solid var(--line); --card-shadow: 0 1px 2px rgb(16 32 25 / .05);
+  --r-card: 14px; --r-control: 9px; --card-border: 1px solid var(--line); --card-shadow: 0 1px 2px rgb(20 33 61 / .04), 0 6px 16px -10px rgb(20 33 61 / .12);
   /* The outline of buttons and choices. Fields use line-strong, which is darker, because an empty box has no words to show where it is. */
   --edge: color-mix(in oklab, var(--line), var(--line-strong) 35%);
-  --elevation: 0 10px 30px -12px rgb(10 30 22 / .35), 0 2px 6px rgb(10 30 22 / .1);
-  --board: #15241e; --board-ink: #f4f6ef; --page-bg: none;
+  --elevation: 0 10px 30px -12px rgb(20 33 61 / .35), 0 2px 6px rgb(20 33 61 / .1);
+  --board: #14213d; --board-ink: #f5f7fd; --page-bg: none;
+  --brass: #d99100; --well-edge: transparent; --plate-edge: transparent;
 }
-/* Quote board: charcoal panels, no soft shadows. */
+[data-theme="dark"], [data-theme="midnight"], [data-theme="chalkboard"], [data-theme="contrast"] { --brass: #f5bb45; }
+/* Charcoal panels, no soft shadows. */
 [data-theme="dark"] { --r-card: 10px; --r-control: 7px; --card-shadow: none; --elevation: 0 0 0 1px var(--edge), 0 16px 32px rgb(0 0 0 / .6); --board: #0f0f0e; --board-ink: #f3f1e7; }
 /* After hours: tonal panels with no outlines, rounder. */
 [data-theme="midnight"] { --r-card: 14px; --r-control: 8px; --card-border: 1px solid transparent; --card-shadow: none; --elevation: 0 18px 40px rgb(2 4 16 / .7); --board: #070b1f; --board-ink: #e9edff; }
@@ -142,7 +143,18 @@
 [data-theme="sunrise"] { --r-card: 18px; --r-control: 10px; --card-border: 1px solid transparent; --elevation: 0 14px 34px -10px rgb(120 30 70 / .3); --board: #35122f; --board-ink: #fffafa;
   --page-bg: linear-gradient(180deg, var(--sunken) 0, var(--canvas) 22rem); }
 /* High contrast: no shadows, no tints doing a border's job. */
-[data-theme="contrast"] { --r-card: 0px; --r-control: 0px; --card-border: 2px solid #fff; --card-shadow: none; --elevation: 0 0 0 2px #fff; --board: #000; --board-ink: #fff; }
+[data-theme="contrast"] { --r-card: 0px; --r-control: 0px; --card-border: 2px solid #fff; --card-shadow: none; --elevation: 0 0 0 2px #fff; --board: #000; --board-ink: #fff; --well-edge: #fff; --plate-edge: currentColor; }
+
+/* ---------- the quote board: the one dark panel on a page ----------
+   Everything inside it, buttons and links too, switches to these. Buttons become light, so any accent color works. */
+.on-board {
+  --surface: var(--board); --raised: color-mix(in srgb, var(--board-ink) 12%, var(--board)); --sunken: color-mix(in srgb, var(--board-ink) 10%, var(--board));
+  --line: color-mix(in srgb, var(--board-ink) 18%, var(--board)); --line-strong: color-mix(in srgb, var(--board-ink) 58%, var(--board)); --edge: color-mix(in srgb, var(--board-ink) 36%, var(--board));
+  --ink: var(--board-ink); --ink-2: color-mix(in srgb, var(--board-ink) 82%, var(--board)); --ink-3: color-mix(in srgb, var(--board-ink) 74%, var(--board));
+  --accent: var(--board-ink); --on-accent: var(--board); --accent-soft: color-mix(in srgb, var(--board-ink) 15%, var(--board));
+  --gain: #5fe0b0; --loss: #ff9f90; --brass: #f5bb45;
+  background: var(--board); color: var(--ink);
+}
 
 /* ---------- product types: one color and one symbol each, never color alone ----------
    Same hues as the chart slots the "where the money is" bar uses. Each ink is at least 4.5:1 on every
@@ -199,6 +211,7 @@
   html:has(dialog[open]) { overflow: hidden; }
   body { min-height: 100dvh; background: var(--page-bg) no-repeat; font-family: var(--font-text), ui-sans-serif, system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
   h1, h2, h3 { text-wrap: balance; }
+  h1, h2 { letter-spacing: -.012em; }
   button:not(:disabled), [role="button"], summary, label:has(input), select { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   [data-theme="contrast"] :focus-visible, [data-theme="contrast"]:focus-visible { outline-color: #ffe600; }

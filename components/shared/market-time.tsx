@@ -14,7 +14,7 @@ export function MarketNote() {
     <p className="flex min-h-6 flex-wrap items-center gap-x-2 text-sm text-board-ink">
       {status && (
         <>
-          <span className={`size-2 rounded-full ${status.open ? "bg-board-ink" : "border border-board-ink"}`} aria-hidden />
+          <span className={`size-2 rounded-full ${status.open ? "bg-gain" : "border border-board-ink"}`} aria-hidden />
           <b className="font-semibold">{t(status.open ? "Market open" : "Market closed")}</b>
           <span>{t(status.open ? "Closes {when}" : "Opens {when}", { when: whenWords(status.open ? status.closes : status.opens, now!, lang) })}</span>
         </>

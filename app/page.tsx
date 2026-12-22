@@ -59,16 +59,16 @@ export default async function Home() {
   const t = (phrase: Phrase) => say(lang, phrase);
   return (
     <>
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="on-board"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Logo />
         <div className="flex flex-wrap items-center gap-2"><LanguageButton /><LinkButton href="/login" variant="secondary" className="max-sm:hidden">{t("Teacher sign in")}</LinkButton></div>
-      </header>
+      </div></header>
       <main>
-        <section className="bg-board text-board-ink forced-colors:border-y">
-          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16 lg:py-20">
+        <section className="on-board forced-colors:border-y">
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16 lg:pt-14 lg:pb-20">
             <div className="min-w-0">
               <MarketNote />
-              <h1 className="mt-5 max-w-[18ch] font-display text-4xl leading-[1.1] font-semibold tracking-tight sm:text-5xl">{t("Start with $10,000 of pretend money")}</h1>
+              <h1 className="mt-5 max-w-[18ch] font-display text-4xl leading-[1.1] font-bold tracking-tight sm:text-5xl">{t("Start with $10,000 of pretend money")}</h1>
               <p className="mt-4 mb-9 max-w-[46ch] text-lg leading-relaxed opacity-90">{t("Buy and sell real stocks, funds and crypto at real prices. See how your picks do next to your class.")}</p>
               <CodeForm />
             </div>

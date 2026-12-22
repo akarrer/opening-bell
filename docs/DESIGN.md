@@ -5,20 +5,25 @@ At 9:30 a.m. a bell rings in New York and the market opens. A bell rings in scho
 those meet, so it borrows from two real objects: the **quote board** and the **school bell**.
 - The logo is a bell. **Never draw a clock face**, in art or icons: most of these students can't read one.
 - Show time as digits in Mountain Time (`CLASS_TZ`), never the device's time zone ("Opens Monday at 7:30 AM"), using `lib/market-hours.ts`.
-- `bg-board` is kept for the top of the start page, where the class code is typed. Don't use it for cards.
+- **The board** (`on-board`) is the one dark panel on a page. It holds what the page is about: your total, your place, your
+  trades so far, a new student's first step. On the start page it's the top; for teachers it's the side menu. Use one per page.
+  Add `on-board` to the panel and everything inside switches color by itself. Buttons in it turn light, whatever the accent.
+- The bell is brass (`--brass`). Brass is only for the bell and the step numbers on the board. It isn't a text color on light pages.
 - Everything else is calm and quiet: white cards with a thin line and a faint shadow, thin rules between rows, and
-  numbers that line up. No heavy black rules, thick outlines or extra-bold type. They made the app look dated.
+  numbers that line up. Ticker plates and choice bars are filled, not outlined, except in the contrast theme. No heavy black rules, thick outlines or extra-bold type. They made the app look dated.
 
 Numbers are the loudest thing on a screen. If two things compete, make the one that isn't a number quieter.
 
 ## Type
 | Utility | Face | Use |
 |---|---|---|
-| `font-sans` (default) | Public Sans | All reading text and controls |
-| `font-display` | Archivo, slightly wide | Page and card titles |
-| `font-num` | Archivo, slightly narrow, tabular | Every amount, price, percent, count and ticker |
+| `font-sans` (default) | Reddit Sans | All reading text and controls |
+| `font-display` | Reddit Sans, semibold or bold | Page and card titles |
+| `font-num` | Reddit Sans, tabular | Every amount, price, percent, count and ticker |
 
-Both cover Latin, Latin Extended and Vietnamese. They are served by our own server. Body text is 16px. Nothing is under 12px
+One family for everything. Its "l" has a tail, so I, l and 1 look different, and its digits are all the same width.
+It covers Latin, Latin Extended and Vietnamese, and is served by our own server. If you change the font, measure its letters
+again for `numberWidth` in `components/charts/scale.ts`, or chart labels get cut off. Body text is 16px. Nothing is under 12px
 except long symbols inside a `TickerMark`.
 
 ## Tokens (Tailwind utilities)
@@ -32,12 +37,12 @@ except long symbols inside a `TickerMark`.
 
 ## Themes
 `data-theme`, `data-accent` and `data-density` sit on `<html>`, set before first paint. Any element may carry
-`data-theme` to preview a theme. Themes change shape as well as color: light is ruled paper, dark is a square-edged board,
+`data-theme` to preview a theme. Themes change shape as well as color: light is cool white with a navy board, dark is a square-edged board,
 midnight has no outlines, chalkboard has chalk outlines and double rules, sunrise is round and warm, contrast is
 black and white with 2px borders and 7:1 text.
 
 After any color change run `node components/theme/contrast-check.mjs`. It reads `globals.css` and checks all 30 theme and
-accent pairs, plus gain against loss for color-blind readers.
+accent pairs, the text on the board, plus gain against loss for color-blind readers.
 
 ## Rules
 1. Never show gain or loss by color alone. Use `Delta`: arrow, sign and color.

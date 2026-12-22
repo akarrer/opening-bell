@@ -23,7 +23,7 @@ export const linear = (d0: number, d1: number, r0: number, r1: number) => (v: nu
 export const textWidth = (s: string) => s.length * 6.9;
 
 /** Width of numbers in the axis font, from its real letter widths, so a chart starts at the margin of its card. */
-export const numberWidth = (s: string) => [...s].reduce((w, c) => w + (/[.,: ]/.test(c) ? 3.4 : c === "%" ? 10.2 : 6.6), 0);
+export const numberWidth = (s: string) => [...s].reduce((w, c) => w + (/[.,: ]/.test(c) ? 2.8 : c === "%" ? 9.8 : /[$+\u2212]/.test(c) ? 6.4 : 7.4), 0);
 
 /** Indexes to label on an axis `span` pixels wide: an even stride back from the newest point, so labels never touch. */
 export function axisPicks(labels: string[], span: number): number[] {
