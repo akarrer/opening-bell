@@ -3,7 +3,7 @@
 ## The idea
 At 9:30 a.m. a bell rings in New York and the market opens. A bell rings in school, too. Opening Bell sits where
 those meet, so it borrows from two real objects: the **quote board** and the **school bell**.
-- The logo is a bell. **Never draw a clock face**, in art or icons: most of these students can't read one.
+- The logo is the exchange's bell: brass, hung from a beam, with a price line across it. `BellMark` and `app/icon.svg` share the drawing. **Never draw a clock face**, in art or icons: most of these students can't read one.
 - Show time as digits in Mountain Time (`CLASS_TZ`), never the device's time zone ("Opens Monday at 7:30 AM"), using `lib/market-hours.ts`.
 - **The board** (`on-board`) is the one dark panel on a page. It holds what the page is about: your total, your place, your
   trades so far, a new student's first step. On the start page it's the top; for teachers it's the side menu. Use one per page.
