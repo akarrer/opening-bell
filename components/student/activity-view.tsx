@@ -11,7 +11,7 @@ import { usePortfolio } from "@/lib/hooks/student";
 import { useResource } from "@/lib/hooks/use-resource";
 import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
-import { ResourceView } from "@/components/shared/feedback";
+import { ListSkeleton, ResourceView } from "@/components/shared/feedback";
 import { PageHeader, useAnnounce } from "@/components/shared/shell";
 import { OrderList, orderTitle } from "@/components/shared/portfolio-parts";
 
@@ -49,7 +49,7 @@ export function ActivityView() {
   return (
     <>
       <PageHeader title={t("Activity")} description={t("Every order you've placed, and why you placed it.")} />
-      <ResourceView resource={orders} what={t("your orders")}>
+      <ResourceView resource={orders} what={t("your orders")} skeleton={<ListSkeleton />}>
         {(all) => {
           if (!all.length) {
             return <Card><EmptyState title={t("No orders yet")} body={t("When you buy or sell something, it shows up here with your reason.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} /></Card>;

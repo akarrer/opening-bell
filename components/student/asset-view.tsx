@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Star } from "lucide-react";
-import { Alert, AssetBadge, Button, Delta, LinkButton, Segmented, TickerMark, useToast } from "@/components/ui";
+import { Alert, AssetBadge, Button, Delta, LinkButton, Segmented, TickerMark, useToast, Skeleton } from "@/components/ui";
 import { LineChart } from "@/components/charts";
 import { api } from "@/lib/api";
 import type { AssetDetail, Range } from "@/lib/types";
@@ -13,7 +13,7 @@ import type { Phrase } from "@/lib/i18n";
 import { toApiError } from "@/lib/hooks/session";
 import { useResource } from "@/lib/hooks/use-resource";
 import { usePortfolio } from "@/lib/hooks/student";
-import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
+import { ResourceView } from "@/components/shared/feedback";
 import { Define } from "@/components/shared/define";
 import { useAnnounce } from "@/components/shared/shell";
 import { shares } from "@/components/shared/portfolio-parts";
@@ -50,7 +50,7 @@ export function AssetView({ symbol }: { symbol: string }) {
       <Link href="/trade" className="mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
         <ArrowLeft size={16} aria-hidden /> {t("Back to search")}
       </Link>
-      <ResourceView resource={asset} what={symbol} skeleton={<PageSkeleton />}>
+      <ResourceView resource={asset} what={symbol} skeleton={<AssetSkeleton />}>
         {(detail) => (
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
             <div className="contents lg:block lg:min-w-0">
@@ -241,6 +241,20 @@ function YearRange({ low, high, now }: { low: number; high: number; now: number 
         <span><span className="font-sans text-ink-2">{t("Lowest")} </span>{price(low)}</span>
         <span><span className="font-sans text-ink-2">{t("Highest")} </span>{price(high)}</span>
       </div>
+    </div>
+  );
+}
+
+/** The same shape as the page, so nothing jumps when the price arrives. */
+function AssetSkeleton() {
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div>
+        <Skeleton className="h-14 w-72 max-w-full" />
+        <Skeleton className="mt-5 h-16 w-56 max-w-full" />
+        <Skeleton className="mt-6 h-96" />
+      </div>
+      <Skeleton className="h-150 short:h-136 max-lg:hidden lg:-mt-12" />
     </div>
   );
 }

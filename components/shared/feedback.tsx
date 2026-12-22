@@ -77,3 +77,13 @@ export function PageSkeleton() {
     </div>
   );
 }
+
+/** A long list beside a short summary, as on Activity and Ranks. On a phone the summary comes first. */
+export function ListSkeleton() {
+  return (
+    <div className="grid gap-gap lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <Skeleton className="h-44 lg:order-last" />
+      <Skeleton className="h-96" />
+    </div>
+  );
+}

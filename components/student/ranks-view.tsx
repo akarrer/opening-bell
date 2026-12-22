@@ -8,7 +8,7 @@ import type { LeaderboardRow } from "@/lib/types";
 import { useStudentSession } from "@/lib/hooks/session";
 import { useResource } from "@/lib/hooks/use-resource";
 import { useLang } from "@/lib/hooks/lang";
-import { ResourceView } from "@/components/shared/feedback";
+import { ListSkeleton, ResourceView } from "@/components/shared/feedback";
 import { PageHeader } from "@/components/shared/shell";
 import { ordinal } from "@/components/shared/text";
 import { RankList } from "./rank-list";
@@ -39,7 +39,7 @@ export function RanksView() {
   return (
     <>
       <PageHeader title={t("Ranks")} description={t("{section}, in order of total gain. Everyone shows up by nickname. Yours is {alias}.", { section: section.name, alias })} />
-      <ResourceView resource={ranks} what={t("the ranks")}>
+      <ResourceView resource={ranks} what={t("the ranks")} skeleton={<ListSkeleton />}>
         {(rows) => {
           const me = rows.find((r) => r.isMe);
           if (!rows.length) return <EmptyState title={t("No one is ranked yet")} body={t("Ranks show up when the class starts trading.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} />;
