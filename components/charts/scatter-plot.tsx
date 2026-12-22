@@ -24,7 +24,7 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
   const top = 30, bottom = HEIGHT - 48;
   const left = Math.ceil(Math.max(...yTicks.map((v) => numberWidth(yFormat(v))))) + 8;
   // Half of the last label hangs past the end of the axis, and a dot at the start needs room beside the labels.
-  const right = Math.max(left + 11, width - Math.max(11, Math.ceil(numberWidth(xFormat(xTicks[xTicks.length - 1])) / 2) + 1));
+  const right = Math.max(left + 11, width - Math.max(15, Math.ceil(numberWidth(xFormat(xTicks[xTicks.length - 1])) / 2) + 1));
   const x = linear(xTicks[0], xTicks[xTicks.length - 1], left + 10, right);
   const y = linear(yTicks[0], yTicks[yTicks.length - 1], bottom, top);
   const on = current === null ? null : dots[current];
