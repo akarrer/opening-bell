@@ -26,7 +26,7 @@ Nobody but the lead edits package.json, next.config.ts, lib/types.ts, lib/api.ts
 - `/` landing: code entry is the hero; teacher sign-in secondary. Entering a code goes to `/join?code=ABC234`.
 - `/join` student: new or returning (same three fields: class code, name, 6-digit PIN). `/login` teacher sign in / create account.
 - Student: `/home` dashboard, `/trade` search + movers, `/trade/[symbol]` asset + order ticket, `/activity` orders, `/ranks` leaderboard.
-- Teacher: `/teacher` all-sections overview, `/teacher/sections/[id]` (tabs: Overview, Students, Trades & holdings, Settings),
+- Teacher: `/teacher` all-sections overview, `/teacher/sections/[id]` (tabs: Overview, Students, Trades, Math, Settings),
   `/teacher/students/[id]`, `/teacher/settings` (appearance, audit log, delete account).
 - `/privacy` plain-language privacy page.
 

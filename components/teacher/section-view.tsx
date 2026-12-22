@@ -16,13 +16,15 @@ import { PageHeader } from "@/components/shared/shell";
 import { plainName, plural, sectorName } from "@/components/shared/text";
 import { AnalyticsPanels, TradesOverTime } from "./analytics-panels";
 import { JoinPanel } from "./join-code";
+import { MathLab } from "./math-lab";
 import { SectionSettings } from "./section-settings";
 import { StudentsPanel } from "./students-panel";
 
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "students", label: "Students" },
-  { id: "trades", label: "Trades & holdings" },
+  { id: "trades", label: "Trades" },
+  { id: "math", label: "Math" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -78,6 +80,7 @@ function SectionPage({ section }: { section: Section }) {
               {(data) =>
                 tab === "students" ? <StudentsPanel section={section} students={data.students} onChanged={analytics.reload} />
                 : tab === "trades" ? <TradesAndHoldings data={data} />
+                : tab === "math" ? <MathLab data={data} />
                 : <AnalyticsPanels data={data} />}
             </ResourceView>
           )}

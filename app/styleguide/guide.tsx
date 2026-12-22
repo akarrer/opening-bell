@@ -87,7 +87,7 @@ export function Guide() {
             <Switch label="Locked switch" checked={false} onChange={setOn} disabled />
             <Segmented label="Buy or sell" options={[{ value: "buy", label: "Buy" }, { value: "sell", label: "Sell" }]} value={side} onChange={setSide} />
             <Segmented label="Time range" size="sm" options={["1D", "1W", "1M", "3M", "1Y", "5Y"].map((v) => ({ value: v, label: v }))} value={range} onChange={setRange} />
-            <div className="w-full"><Tabs tabs={[{ id: "overview", label: "Overview" }, { id: "students", label: "Students" }, { id: "trades", label: "Trades & holdings" }, { id: "settings", label: "Settings" }]} value={tab} onChange={setTab} />
+            <div className="w-full"><Tabs tabs={[{ id: "overview", label: "Overview" }, { id: "students", label: "Students" }, { id: "trades", label: "Trades" }, { id: "settings", label: "Settings" }]} value={tab} onChange={setTab} />
               <div role="tabpanel" aria-labelledby={`tab-${tab}`} className="pt-3">Panel: {tab}</div></div>
           </div></Card>
         </Two>

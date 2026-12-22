@@ -108,6 +108,8 @@ export interface StudentRow {
   /** 0-100: 100 * (1 - HHI) over invested positions, looking at each ETF/fund as diversified. */
   diversification: number; topHolding: { symbol: string; weight: number } | null;
   volatility: number | null; maxDrawdown: number | null; lastTradeAt: string | null; flags: FlagId[];
+  /** Kinds of investment owned now. */ owns: AssetClass[];
+  /** Null until the student has traded or while the S&P 500 has no price. */ beatBenchmark: boolean | null;
 }
 export interface StudentDetail { student: StudentRow; portfolio: Portfolio; history: HistoryPoint[]; orders: Order[] }
 export interface Bucket { label: string; from: number | null; to: number | null; count: number }

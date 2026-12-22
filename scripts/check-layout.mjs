@@ -92,8 +92,9 @@ function measure() {
   for (const list of document.querySelectorAll("main [role=tablist]")) if (list.parentElement.scrollWidth - list.parentElement.clientWidth > 1) out.push("some tabs are off the edge");
   for (const table of document.querySelectorAll("main section > * table, main section table")) {
     const card = table.closest("section"), head = card?.querySelector(":scope > header"), last = table.tHead && [...table.tHead.rows[0].cells].filter((c) => c.offsetWidth).at(-1);
-    if (!head || !last?.className.includes("text-right")) continue;
-    const right = card.getBoundingClientRect().right - card.clientLeft - parseFloat(getComputedStyle(head).marginRight), gap = right - textBox(last).right;
+    if (!last?.className.includes("text-right") || (!head && card.className.includes("rounded-card"))) continue;
+    // A section inside a card has no margins of its own, so its table fills it.
+    const right = card.getBoundingClientRect().right - card.clientLeft - (head ? parseFloat(getComputedStyle(head).marginRight) : 0), gap = right - textBox(last).right;
     if (Math.abs(gap) > 2) out.push(`the last column of "${table.caption?.textContent}" ends ${Math.round(gap)}px from the margin`);
   }
   // Words inside a chart stay within their card's margins.
@@ -192,7 +193,7 @@ const STUDENT = [
   ["order-error", "/trade/AAPL", async (p) => { await p.locator("form input[inputmode=decimal]").first().fill("99999"); await p.locator("form button[type=submit]").click(); }],
 ];
 const TEACHER = [
-  ["all-sections", "/teacher"], ["section", at], ["students", `${at}?tab=students`], ["trades", `${at}?tab=trades`], ["section-settings", `${at}?tab=settings`], ["student", `/teacher/students/${busy.id}`], ["settings", "/teacher/settings"],
+  ["all-sections", "/teacher"], ["section", at], ["students", `${at}?tab=students`], ["trades", `${at}?tab=trades`], ["math-functions", `${at}?tab=math`], ["math-data", `${at}?tab=math&unit=6`], ["section-settings", `${at}?tab=settings`], ["student", `/teacher/students/${busy.id}`], ["settings", "/teacher/settings"],
   ["popup-menu", "/teacher", (p) => say(p, /^Menu$/), ["phone", "tablet"]],
   ["popup-new-section", "/teacher", (p) => say(p, /New section/), ["computer"]],
   ["popup-new-section-error", "/teacher", async (p) => { if (!(await p.getByRole("button", { name: /New section/ }).first().isVisible().catch(() => false))) await say(p, /^Menu$/); await say(p, /New section/); await say(p, /Create section/); }],

@@ -43,7 +43,7 @@ export function FlagFilter({ students, value, onChange }: { students: StudentRow
   );
 }
 
-const SHOWN = 4;
+const SHOWN = 5;
 
 export function CheckIns({ students, showSection }: { students: StudentRow[]; showSection: boolean }) {
   const { label } = useStudentLabel();

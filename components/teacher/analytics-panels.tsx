@@ -8,7 +8,7 @@ import type { Analytics } from "@/lib/types";
 import { ASSET_LABEL, dateShort, moneyCompact, pct, share } from "@/lib/format";
 import { useStudentLabel } from "@/lib/hooks/teacher";
 import { Define } from "@/components/shared/define";
-import { Meter, Reading } from "@/components/shared/reading";
+import { Reading } from "@/components/shared/reading";
 import { plainName, plural } from "@/components/shared/text";
 import { CheckIns } from "./flags";
 
@@ -27,18 +27,15 @@ export function AnalyticsPanels({ data }: { data: Analytics }) {
         <CheckIns students={data.students} showSection={all} />
       </div>
       {all && data.sections.length > 1 && <SectionComparison data={data} />}
-      <div className="grid gap-gap xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid gap-gap xl:grid-cols-2">
         <ReturnSpread data={data} />
-        <Participation data={data} />
+        <TradesOverTime data={data} />
       </div>
       <div className="grid gap-gap xl:grid-cols-2">
         <Allocation data={data} />
         <MostHeld data={data} />
       </div>
-      <div className="grid gap-gap xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <TradesOverTime data={data} />
-        <DiversificationPlot data={data} />
-      </div>
+      <DiversificationPlot data={data} />
     </div>
   );
 }
@@ -61,7 +58,8 @@ function Headline({ data }: { data: Analytics }) {
   const facts: [ReactNode, ReactNode][] = [
     [<Define key="m" term="Middle return">Line up every student who has traded, from lowest return to highest. This is the one in the middle, also called the median.</Define>, returns ? <Delta value={returns.median} size="inherit" /> : "None yet"],
     ["S&P 500, same days", benchmarkReturn === null ? "Not ready" : <Delta key="b" value={benchmarkReturn} size="inherit" />],
-    ["Active this week", `${data.activeThisWeek} of ${studentCount}`],
+    ["Have traded", `${tradedCount} of ${studentCount}`],
+    ["Traded in the last 7 days", `${data.activeThisWeek} of ${studentCount}`],
     ["Trades so far", data.tradeCount.toLocaleString("en-US")],
     ["All accounts together", moneyCompact(data.totalValueCents)],
   ];
@@ -149,22 +147,6 @@ function ReturnSpread({ data }: { data: Analytics }) {
   );
 }
 
-function Participation({ data }: { data: Analytics }) {
-  const waiting = data.studentCount - data.tradedCount;
-  return (
-    <Card title="Taking part">
-      <Reading>{waiting === 0 ? "Every student has made at least one trade." : `${plural(waiting, "student")} ${waiting === 1 ? "hasn't" : "haven't"} traded yet.`}</Reading>
-      <div className="grid gap-5">
-        <Meter label="Have made a trade" value={data.tradedCount} total={data.studentCount} />
-        <Meter label="Traded in the last 7 days" value={data.activeThisWeek} total={data.studentCount} />
-      </div>
-      {data.studentCount > 0 && (
-        <p className="mt-5 text-ink-2">That&apos;s {(data.tradeCount / data.studentCount).toFixed(1)} trades per student so far.</p>
-      )}
-    </Card>
-  );
-}
-
 function Allocation({ data }: { data: Analytics }) {
   const parts = data.allocation.filter((a) => a.valueCents > 0);
   const lead = parts.reduce<(typeof parts)[number] | null>((a, b) => (a && a.valueCents >= b.valueCents ? a : b), null);
@@ -178,7 +160,7 @@ function Allocation({ data }: { data: Analytics }) {
 }
 
 function MostHeld({ data }: { data: Analytics }) {
-  const top = data.topHoldings.slice(0, 6);
+  const top = data.topHoldings.slice(0, 5);
   return (
     <Card title="What students own most">
       {!top.length ? <p className="text-ink-2">No one owns anything yet.</p> : (

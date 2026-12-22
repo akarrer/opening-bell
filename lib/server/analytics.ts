@@ -57,9 +57,9 @@ function measureOne(account: Account, prices: Map<string, Price>, series: Map<st
 
   const spy = series.get(BENCHMARK);
   const spyNow = prices.get(BENCHMARK)?.price;
+  const growth = spy && spyNow ? benchmarkGrowth(spy, joined, today, spyNow) : null;
   return {
-    valued, hasTraded, joined, firstDay, values,
-    growth: spy && spyNow ? benchmarkGrowth(spy, joined, today, spyNow) : null,
+    valued, hasTraded, joined, firstDay, values, growth,
     row: {
       id: account.id, name: studentName(account.id, account.nameEnc), alias: account.alias,
       sectionId: account.sectionId, sectionName: account.sectionName,
@@ -67,6 +67,8 @@ function measureOne(account: Account, prices: Map<string, Price>, series: Map<st
       diversification: diversification(holdings), topHolding: top ? { symbol: top.symbol, weight: top.weight } : null,
       volatility: volatility(values), maxDrawdown: maxDrawdown(values),
       lastTradeAt: lastTrade ? iso(lastTrade) : null, flags,
+      owns: [...new Set(holdings.map((h) => h.assetClass))],
+      beatBenchmark: hasTraded && growth ? gainOf(valued) > growth(today) - 1 : null,
     },
   };
 }
@@ -93,7 +95,7 @@ export function summarizeClass(scope: Analytics["scope"], m: Measurement, sectio
     totalValueCents: total,
     returns: summarize(returns),
     benchmarkReturn: benchmarks.length ? mean(benchmarks) : null,
-    beatBenchmarkCount: traders.filter((s) => s.growth && s.row.gainPct > s.growth(m.today) - 1).length,
+    beatBenchmarkCount: traders.filter((s) => s.row.beatBenchmark).length,
     returnBuckets: returnBuckets(returns),
     medianHistory: medianHistory(traders, m.days),
     ...breakdown(everyone, m.prices, total),

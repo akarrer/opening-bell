@@ -1,16 +1,18 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { Stats } from "@/lib/types";
 import { cx } from "../ui/cx";
 import { ChartFrame, PlotArea, Tip, useWidth } from "./frame";
 import { AXIS_TEXT, extent, linear, numberWidth, ticks } from "./scale";
 
-const HEIGHT = 320;
+export interface PlotLine { label: string; slope: number; intercept: number; color: string; dash?: boolean }
 
-export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect, ariaLabel, className }: {
+/** `lines` are drawn right across the plot. The chosen point also shows how far it is from the first one. */
+export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect, lines = [], yRange, height: HEIGHT = 320, ariaLabel, className }: {
   points: { id: string; label: string; x: number; y: number }[]; xLabel: string; yLabel: string;
-  xFormat(n: number): string; yFormat(n: number): string; onSelect?(id: string): void; ariaLabel: string; className?: string;
+  xFormat(n: number): string; yFormat(n: number): string; onSelect?(id: string): void; lines?: PlotLine[]; /** Keeps the same scale while the data changes. */ yRange?: [number, number]; height?: number; ariaLabel: string; className?: string;
 }) {
+  const clip = useId();
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
   // Left to right, so arrow keys move the way the eye does.
@@ -18,15 +20,22 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
   const n = dots.length;
   const current = active === null || active >= n ? null : active;
   const xTicks = ticks(...extent(dots.map((p) => p.x)), Math.max(2, Math.floor(width / 130)));
-  const yTicks = ticks(...extent(dots.map((p) => p.y)), 5);
+  const yTicks = ticks(...extent([...dots.map((p) => p.y), ...(yRange ?? [])]), 5);
   const top = 30, bottom = HEIGHT - 48;
   const left = Math.ceil(Math.max(...yTicks.map((t) => numberWidth(yFormat(t))))) + 8;
-  const right = Math.max(left + 1, width - 11);
-  const x = linear(xTicks[0], xTicks[xTicks.length - 1], left, right);
+  // Half of the last label hangs past the end of the axis, and a dot at the start needs room beside the labels.
+  const right = Math.max(left + 11, width - Math.max(11, Math.ceil(numberWidth(xFormat(xTicks[xTicks.length - 1])) / 2) + 1));
+  const x = linear(xTicks[0], xTicks[xTicks.length - 1], left + 10, right);
   const y = linear(yTicks[0], yTicks[yTicks.length - 1], bottom, top);
   const on = current === null ? null : dots[current];
+  const says = on && lines[0] ? lines[0].slope * on.x + lines[0].intercept : null;
+  // Points in the same place would hide each other, so they share one bigger dot with a count.
+  const spots = new Map<string, { p: (typeof dots)[number]; count: number }>();
+  for (const p of dots) { const k = `${p.x}|${p.y}`; spots.set(k, { p, count: (spots.get(k)?.count ?? 0) + 1 }); }
+  const sharing = on ? (spots.get(`${on.x}|${on.y}`)?.count ?? 1) - 1 : 0;
   return (
     <ChartFrame label={ariaLabel} height={HEIGHT} empty={n === 0} className={className}
+      legend={lines.length ? lines.map((l) => ({ label: l.label, color: l.color, kind: l.dash ? "dash" : "line" })) : undefined}
       table={{ columns: ["Name", xLabel, yLabel], rows: dots.map((p) => [onSelect ? <button key="b" type="button" onClick={() => onSelect(p.id)} className="min-h-9 text-left font-medium text-accent underline underline-offset-4">{p.label}</button> : p.label, xFormat(p.x), yFormat(p.y)]) }}>
       <div ref={ref} style={{ height: HEIGHT }}>
         {width > 0 && (
@@ -39,13 +48,25 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
             }}>
             <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
               {yTicks.map((t) => <g key={t}><line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--chart-grid)"} strokeWidth={t === 0 ? 1.5 : 1} /><text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{yFormat(t)}</text></g>)}
-              {xTicks.map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={bottom} y2={bottom + 5} stroke="var(--line-strong)" /><text {...AXIS_TEXT} x={x(t)} y={bottom + 18} textAnchor="middle">{xFormat(t)}</text></g>)}
+              {xTicks.map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={bottom} y2={bottom + 5} stroke="var(--line-strong)" /><text {...AXIS_TEXT} x={x(t)} y={bottom + 21} textAnchor="middle">{xFormat(t)}</text></g>)}
               <text x={0} y={14} fontSize="13" fontWeight="600" fill="var(--ink-2)">{yLabel}</text>
               <text x={right} y={HEIGHT - 8} fontSize="13" fontWeight="600" fill="var(--ink-2)" textAnchor="end">{xLabel}</text>
-              {dots.map((p, i) => i === current ? null : <circle key={p.id} cx={x(p.x)} cy={y(p.y)} r="5" fill="var(--accent)" fillOpacity={on ? 0.45 : 0.85} stroke="var(--chart-surface)" strokeWidth="2" />)}
+              <clipPath id={clip}><rect x={left} y={top} width={right - left} height={bottom - top} /></clipPath>
+              <g clipPath={`url(#${clip})`}>
+                {lines.map((l) => <line key={l.label} x1={left + 10} x2={right} y1={y(l.slope * xTicks[0] + l.intercept)} y2={y(l.slope * xTicks[xTicks.length - 1] + l.intercept)} stroke={l.color} strokeWidth="2.5" strokeDasharray={l.dash ? "7 5" : undefined} />)}
+                {on && says !== null && <line x1={x(on.x)} x2={x(on.x)} y1={y(on.y)} y2={y(says)} stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="3 3" />}
+              </g>
+              {/* All the outlines go down first, so near neighbors join up instead of slicing into each other. */}
+              {[...spots.values()].map(({ p, count }) => <circle key={p.id} cx={x(p.x)} cy={y(p.y)} r={count > 1 ? 10 : 6} fill="var(--chart-surface)" />)}
+              {[...spots.values()].map(({ p, count }) => (
+                <g key={p.id} opacity={on ? 0.5 : 1}>
+                  <circle cx={x(p.x)} cy={y(p.y)} r={count > 1 ? 9 : 5} fill="var(--accent)" />
+                  {count > 1 && <text x={x(p.x)} y={y(p.y) + 4} fontSize="12" fontWeight="700" fill="var(--on-accent)" textAnchor="middle" className="font-num">{count}</text>}
+                </g>
+              ))}
               {on && <circle cx={x(on.x)} cy={y(on.y)} r="7.5" fill="var(--accent)" stroke="var(--ink)" strokeWidth="2" />}
             </svg>
-            {on && <Tip x={x(on.x)} y={Math.min(y(on.y) - 20, HEIGHT - 110)} width={width} title={on.label} rows={[{ label: xLabel, value: xFormat(on.x) }, { label: yLabel, value: yFormat(on.y) }]} />}
+            {on && <Tip x={x(on.x)} y={Math.min(y(on.y) - 20, HEIGHT - 110)} width={width} title={sharing ? `${on.label} and ${sharing} more here` : on.label} rows={[{ label: xLabel, value: xFormat(on.x) }, { label: yLabel, value: yFormat(on.y) }, ...(says !== null ? [{ label: lines[0].label, value: yFormat(says) }] : [])]} />}
           </PlotArea>
         )}
       </div>
