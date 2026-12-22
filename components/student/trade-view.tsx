@@ -19,7 +19,7 @@ import { WaysToInvest } from "./ways-to-invest";
 export const WHAT_IS: Record<AssetClass, Phrase> = {
   stock: "A small piece of one company. Its price goes up and down with what people will pay for that company.",
   etf: "A basket of many investments you buy as one. It trades all day, like a stock.",
-  fund: "Also a basket of investments, called a mutual fund. It has one price a day, so orders wait for that price.",
+  fund: "A basket of many investments, like an ETF. It has one price a day, so orders wait for that price.",
   crypto: "Digital money, like Bitcoin. It trades day and night, and its price can change a lot in a short time.",
 };
 

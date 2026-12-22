@@ -339,8 +339,8 @@ export const ES = {
   "A small piece of one company. Its price goes up and down with what people will pay for that company.":
     "Una parte pequeña de una empresa. Su precio sube y baja según lo que la gente quiera pagar por esa empresa.",
   "A basket of many investments you buy as one. It trades all day, like a stock.": "Una canasta de muchas inversiones que compras como una sola. Se compra y se vende todo el día, como una acción.",
-  "Also a basket of investments, called a mutual fund. It has one price a day, so orders wait for that price.":
-    "También es una canasta de inversiones, llamada fondo mutuo. Tiene un solo precio al día, así que las órdenes esperan ese precio.",
+  "A basket of many investments, like an ETF. It has one price a day, so orders wait for that price.":
+    "Una canasta de muchas inversiones, como un ETF. Tiene un solo precio al día, así que las órdenes esperan ese precio.",
   "Digital money, like Bitcoin. It trades day and night, and its price can change a lot in a short time.":
     "Dinero digital, como Bitcoin. Se compra y se vende de día y de noche, y su precio puede cambiar mucho en poco tiempo.",
   "Most traded": "Más activas",

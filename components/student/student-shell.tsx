@@ -136,11 +136,12 @@ function BottomNav() {
   const pathname = usePathname();
   return (
     <nav aria-label={t("Main")} className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-      <ul className="grid grid-cols-5">
+      {/* Longer words get wider places, so none of them touch the edge. */}
+      <ul className="flex">
         {NAV.map(({ href, label, icon: Icon }) => {
           const current = isCurrent(pathname, href);
           return (
-            <li key={href}>
+            <li key={href} className="flex-auto">
               <Link
                 href={href} aria-current={current ? "page" : undefined}
                 className={`flex min-h-16 border-t-2 pb-0.5 flex-col items-center justify-center gap-1 text-xs font-medium ${current ? "border-accent text-accent" : "border-transparent text-ink-2"}`}

@@ -152,7 +152,7 @@ function PriceChart({ detail, range, onRange, switching }: {
   return (
     <section aria-labelledby="price-chart" className="mt-6 rounded-card bg-surface p-card shadow-card [border:var(--card-border)]" aria-busy={switching}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="price-chart" className="text-ink-2">
+        <h2 id="price-chart" className="text-pretty text-ink-2">
           {change === null ? t("Price over time") : tx("The price {went} {period}.", { went: <span className="font-medium text-ink">{wentWords(change, lang)}</span>, period })}
         </h2>
         <Segmented<Range> size="sm" className="max-sm:grid max-sm:w-full max-sm:grid-cols-3" label={t("How far back to look")} value={range} onChange={onRange} options={RANGES.map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))} />

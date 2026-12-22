@@ -66,7 +66,7 @@ export function SectionSettings({ section }: { section: Section }) {
   };
 
   return (
-    <div className="grid max-w-3xl gap-gap">
+    <div className="grid max-w-4xl gap-gap">
       <Card title="Name and period">
         <form noValidate className="grid grid-cols-[1fr_auto] items-start gap-4 sm:grid-cols-[1fr_7rem_auto]" onSubmit={(e) => {
           e.preventDefault();
