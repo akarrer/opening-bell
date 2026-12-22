@@ -85,10 +85,13 @@ export function idParam(value: string, what: string): string {
 
 /**
  * Limits by network address. Only a keyed hash is stored, and only until the window ends.
- * The last X-Forwarded-For entry is the one added by the nearest proxy, so callers can't fake it.
+ * The last X-Forwarded-For entry is the one added by the nearest proxy, so callers can't fake it. A host with more than
+ * one proxy in front puts its own address last, and everyone would share a limit. There, set CLIENT_ADDRESS_HEADER to
+ * the header the host always overwrites with the visitor's address.
  */
 export async function limitByAddress(req: Request, name: string, limit: Limit) {
-  const address = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const named = process.env.CLIENT_ADDRESS_HEADER;
+  const address = (named && req.headers.get(named)?.trim()) || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || req.headers.get("x-real-ip") || "unknown";
   await countAttempt(`${name}:${blindIndex("ip", address)}`, limit, "Too many tries from this network. Wait a few minutes, then try again.");
 }
 

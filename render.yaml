@@ -1,0 +1,34 @@
+# Settings for Render (render.com). See docs/HOSTING.md before using this.
+services:
+  - type: web
+    name: opening-bell
+    runtime: node
+    region: oregon
+    plan: 0.5c-512mb
+    # Build tools are listed as dev dependencies, so they have to be asked for.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    # New versions go up only when someone presses Deploy, never in the middle of a class.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: opening-bell-db
+          property: connectionString
+      # Encrypts names and reasons. Copy it to a password manager as soon as it's made.
+      - key: DATA_KEY
+        generateValue: true
+      # Teachers type this to make an account.
+      - key: TEACHER_INVITE_CODE
+        generateValue: true
+      - key: CLIENT_ADDRESS_HEADER
+        value: cf-connecting-ip
+databases:
+  - name: opening-bell-db
+    region: oregon
+    plan: 0.1c-256mb
+    diskSizeGB: 1 # Plenty for text. The default is 15 GB, and storage is billed by the GB. It can grow but not shrink.
+    postgresMajorVersion: "18"
+    # Only the app can reach the database, not the internet.
+    ipAllowList: []

@@ -1,8 +1,8 @@
 // End-to-end check against a running LOCAL server, using throwaway accounts it deletes afterwards.
 // Usage: node scripts/smoke.mjs [http://localhost:3010]
 import { randomBytes, randomUUID } from "node:crypto";
-const base = process.argv[2] ?? "http://localhost:3010";
-if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("Local servers only.");
+import { siteToTest, inviteCode } from "./test-site.mjs";
+const base = siteToTest(process.argv[2]);
 let failed = 0;
 const ok = (name, pass, extra = "") => { if (!pass) failed++; console.log(`${pass ? "pass" : "FAIL"}  ${name}${extra ? `  (${extra})` : ""}`); };
 function client() {
@@ -20,9 +20,9 @@ function client() {
 const password = randomBytes(12).toString("base64url"), pin = "482615";
 const teacher = client(), other = client(), a = client(), b = client(), anon = client();
 const tag = randomBytes(4).toString("hex");
-let r = await teacher("POST", "/auth/teacher/signup", { name: "Smoke Teacher", email: `smoke-${tag}@example.test`, password });
+let r = await teacher("POST", "/auth/teacher/signup", { name: "Smoke Teacher", email: `smoke-${tag}@example.test`, password, inviteCode });
 ok("teacher signup", r.status < 300, r.status); ok("session cookie is HttpOnly + SameSite", /HttpOnly/i.test(r.set[0] ?? "") && /SameSite=Lax/i.test(r.set[0] ?? ""));
-await other("POST", "/auth/teacher/signup", { name: "Other Teacher", email: `other-${tag}@example.test`, password });
+await other("POST", "/auth/teacher/signup", { name: "Other Teacher", email: `other-${tag}@example.test`, password, inviteCode });
 const section = (await teacher("POST", "/teacher/sections", { name: "Smoke Period" })).json;
 ok("section has 6-character code", /^[A-Z0-9]{6}$/.test(section?.joinCode ?? ""));
 r = await anon("GET", `/join/${section.joinCode}`); ok("code lookup", r.status === 200);

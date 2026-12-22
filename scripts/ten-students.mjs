@@ -6,9 +6,9 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { siteToTest, inviteCode } from "./test-site.mjs";
 
-const base = process.argv[2] ?? "http://localhost:3010";
-if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("Local servers only.");
+const base = siteToTest(process.argv[2]);
 const shots = process.argv[3] ?? ".data/ten-students";
 mkdirSync(shots, { recursive: true });
 
@@ -19,7 +19,7 @@ async function call(cookie, method, path, body) {
   return { cookie: set || cookie, data: res.status === 204 ? null : await res.json() };
 }
 const password = randomBytes(12).toString("base64url");
-const teacher = (await call("", "POST", "/auth/teacher/signup", { name: "Test Teacher", email: `ten-${randomBytes(4).toString("hex")}@example.test`, password })).cookie;
+const teacher = (await call("", "POST", "/auth/teacher/signup", { name: "Test Teacher", email: `ten-${randomBytes(4).toString("hex")}@example.test`, password, inviteCode })).cookie;
 const section = (await call(teacher, "POST", "/teacher/sections", { name: "Ten Student Test" })).data;
 
 const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch({ channel: "msedge" }));

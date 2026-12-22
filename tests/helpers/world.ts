@@ -2,10 +2,11 @@ import { PGlite } from "@electric-sql/pglite";
 import fs from "node:fs";
 import crypto, { randomUUID } from "node:crypto";
 import { inject } from "vitest";
+import { Client } from "pg";
 import type { Order, OrderRequest, SectionInput } from "@/lib/types";
 import { insertStudent } from "@/lib/server/auth";
 import { deriveKeys, hashSecret } from "@/lib/server/crypto";
-import { pgliteAdapter, type Db } from "@/lib/server/db";
+import { openDatabase, pgliteAdapter, type Db } from "@/lib/server/db";
 import { FakeMarket, type FakeAsset } from "@/lib/server/market/fake";
 import { MarketService } from "@/lib/server/market/service";
 import { placeOrder } from "@/lib/server/orders";
@@ -35,9 +36,22 @@ export interface World {
 
 let pinHash: Promise<string> | undefined;
 
+async function emptyDatabase(): Promise<Db> {
+  const server = inject("postgres");
+  if (!server) return pgliteAdapter(await PGlite.create({ loadDataDir: new Blob([fs.readFileSync(inject("migratedDb"))]) }));
+  const name = `obtest_${crypto.randomBytes(8).toString("hex")}`, admin = new Client({ connectionString: server });
+  await admin.connect();
+  // Copies of one template can't be made at the same moment, so take turns.
+  await admin.query("SELECT pg_advisory_lock(20261222)");
+  await admin.query(`CREATE DATABASE ${name} TEMPLATE obtest_template`);
+  await admin.end();
+  const url = new URL(server);
+  url.pathname = `/${name}`;
+  return openDatabase(url.href, () => "");
+}
+
 export async function makeWorld(assets: FakeAsset[] = []): Promise<World> {
-  const client = await PGlite.create({ loadDataDir: new Blob([fs.readFileSync(inject("migratedDb"))]) });
-  const db = pgliteAdapter(client);
+  const db = await emptyDatabase();
   let time = open("2026-02-02") + 60_000;
   const now = () => time;
   const feed = new FakeMarket(now).add({ symbol: "SPY", type: "ETF", bars: flat(500) });
