@@ -15,7 +15,7 @@ export function Tabs({ tabs, value, onChange, className }: { tabs: { id: string;
   };
   return (
     <div className={cx("overflow-x-auto border-b border-line", className)}>
-      <div ref={list} role="tablist" className="flex gap-6 pt-1 max-sm:justify-between max-sm:gap-2.5 max-sm:text-sm max-[360px]:gap-1 max-[360px]:text-[.8125rem]" onKeyDown={onKeyDown}>
+      <div ref={list} role="tablist" className="flex gap-6 pt-1 max-sm:justify-between max-sm:gap-1.5 max-sm:text-sm" onKeyDown={onKeyDown}>
         {tabs.map((t) => {
           const on = t.id === value;
           return (
