@@ -42,14 +42,15 @@ export function AssetBadge({ assetClass, className }: { assetClass: AssetClass; 
   return <span className={cx("inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-ink-2", className)}><KindIcon assetClass={assetClass} className="size-[1em]" />{t(ASSET_LABEL[assetClass])}</span>;
 }
 
-/** The bell that opens and closes the market: brass, hung from a beam, with a price line across it. Never a clock face: many students can't read one. */
+/** The bell that opens and closes the market: brass, on a wall bracket. Below about 24px use the drawing in app/icon.svg. Never a clock face: many students can't read one. */
 export function BellMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6.4 2.3h19.2M16 2.3V7" stroke="currentColor" strokeWidth="2.8" />
-      <path d="M16 6c-5 0-7.6 3-8 7.4-.4 4.6-1.2 7-4.6 9.9-.9.8-.4 2.5.9 2.5h23.4c1.3 0 1.8-1.7.9-2.5-3.4-2.9-4.2-5.3-4.6-9.9C23.6 9 21 6 16 6Z" fill="var(--brass)" />
-      <path d="M10.7 20.4l3.6-4.1 3.2 2.6 4-6.1" stroke="#14213d" strokeWidth="2.6" />
-      <path d="M12.3 27.6a3.8 3.8 0 0 0 7.4 0Z" fill="currentColor" />
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <rect x="1" y="1" width="3.6" height="16.4" rx="1.8" fill="currentColor" />
+      <path d="M3 4.4h13.8a2.2 2.2 0 0 1 2.2 2.2V10" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12.6 13.32C12.8 9.79 15.03 8.2 19 8.2S25.2 9.79 25.4 13.32C25.7 16.74 26.48 18.69 28.5 20.4H9.5C11.52 18.69 12.3 16.74 12.6 13.32Z" fill="var(--brass)" />
+      <rect x="7" y="22.2" width="24" height="3.6" rx="1.8" fill="var(--brass)" />
+      <path d="M15.9 27.6a3.1 3.1 0 0 0 6.2 0Z" fill="currentColor" />
     </svg>
   );
 }
