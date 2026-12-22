@@ -90,6 +90,7 @@ export function summarizeClass(scope: Analytics["scope"], m: Measurement, sectio
     scope,
     studentCount: everyone.length,
     tradedCount: traders.length,
+    waitingCount: everyone.filter((s) => s.valued.account.pending.length > 0).length,
     activeThisWeek: everyone.filter((s) => s.valued.account.entries.some((e) => isTrade(e) && e.at >= weekAgo)).length,
     tradeCount: trades.length,
     totalValueCents: total,

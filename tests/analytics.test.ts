@@ -116,3 +116,12 @@ describe("activity flags and size", () => {
     console.info(`analytics for 150 students, 450 trades: ${Math.round(took)} ms`);
   });
 });
+
+it("counts students whose first order is waiting for the market to open", async () => {
+  const w = await makeWorld([{ symbol: "UP", bars: bars([[100, 100], [110, 110]]) }, { symbol: "SPY", type: "ETF", bars: bars([[500, 500], [525, 525]]) }]);
+  w.setTime(close("2026-02-02") + 60_000);
+  const teacher = await w.teacher(), section = await w.section(teacher);
+  await w.order(await w.student(section, "Eve"), { symbol: "UP", dollarsCents: 100_000 });
+  await w.student(section, "Fay");
+  expect(await sectionAnalytics(teacher, section)).toMatchObject({ studentCount: 2, tradedCount: 0, waitingCount: 1, flags: expect.arrayContaining([{ id: "not_started", count: 1 }]) });
+});

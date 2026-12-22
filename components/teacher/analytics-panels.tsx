@@ -47,9 +47,11 @@ function TooFew({ what, have }: { what: string; have: number }) {
 }
 
 function Headline({ data }: { data: Analytics }) {
-  const { returns, benchmarkReturn, beatBenchmarkCount, studentCount, tradedCount } = data;
+  const { returns, benchmarkReturn, beatBenchmarkCount, studentCount, tradedCount, waitingCount } = data;
   const sentence = tradedCount === 0
-    ? (studentCount ? `None of your ${plural(studentCount, "student")} has traded yet.` : "No students have joined yet.")
+    // On a first day with the market closed, orders are in but nothing has filled.
+    ? waitingCount ? `${waitingCount} of ${plural(studentCount, "student")} ${waitingCount === 1 ? "has" : "have"} an order waiting to fill.`
+      : (studentCount === 1 ? "Your 1 student hasn't traded yet." : studentCount ? `None of your ${studentCount} students have traded yet.` : "No students have joined yet.")
     : benchmarkReturn === null
       ? `${tradedCount} of ${plural(studentCount, "student")} ${tradedCount === 1 ? "has" : "have"} traded.`
       : `${beatBenchmarkCount} of ${plural(tradedCount, "student")} who traded ${beatBenchmarkCount === 1 ? "is" : "are"} ahead of the S&P 500.`;
@@ -57,6 +59,7 @@ function Headline({ data }: { data: Analytics }) {
     [<Define key="m" term="Middle return">Line up every student who has traded, from lowest return to highest. This is the one in the middle, also called the median.</Define>, returns ? <Delta value={returns.median} size="inherit" /> : "None yet"],
     ["S&P 500, same days", benchmarkReturn === null ? "Not ready" : <Delta key="b" value={benchmarkReturn} size="inherit" />],
     ["Have traded", `${tradedCount} of ${studentCount}`],
+    ...(waitingCount ? [["Have an order waiting", `${waitingCount} of ${studentCount}`] as [ReactNode, ReactNode]] : []),
     ["Traded in the last 7 days", `${data.activeThisWeek} of ${studentCount}`],
     ["Trades so far", data.tradeCount.toLocaleString("en-US")],
     ["All accounts together", moneyCompact(data.totalValueCents)],

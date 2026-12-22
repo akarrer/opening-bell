@@ -43,7 +43,7 @@ function check(where, a, people) {
     if (row.maxDrawdown !== null) { const v = p.history.map((h) => h.valueCents); let worst = 0; for (let i = 0; i < v.length; i++) for (let j = i; j < v.length; j++) worst = Math.max(worst, 1 - v[j] / v[i]); const crypto = p.orders.some((o) => o.assetClass === "crypto"); if (!crypto) same(`${who} biggest drop`, row.maxDrawdown, worst, PRICE); }
   }
   const active = people.filter((p) => trades(p).length), gains = active.map((p) => p.student.gainPct);
-  same(`${where} students`, a.studentCount, people.length); same(`${where} traded`, a.tradedCount, active.length);
+  same(`${where} students`, a.studentCount, people.length); same(`${where} traded`, a.tradedCount, active.length); same(`${where} waiting`, a.waitingCount, people.filter((p) => p.orders.some((o) => o.status === "pending")).length);
   same(`${where} trades`, a.tradeCount, add(people.map((p) => trades(p).length)));
   same(`${where} total`, a.totalValueCents, add(people.map((p) => p.portfolio.totalCents)), near(a.totalValueCents));
   const week = Date.now() - 7 * 864e5;

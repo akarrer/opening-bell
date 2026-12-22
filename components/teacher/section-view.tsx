@@ -70,11 +70,11 @@ function SectionPage({ section }: { section: Section }) {
       <div role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className="pt-6">
         {tab === "settings" ? <SectionSettings key={section.id} section={section} />
           : section.studentCount === 0 ? (
-            <div className="max-w-3xl">
-              <h2 className="mb-1 font-display text-2xl font-semibold text-ink">No students yet</h2>
+            <section aria-labelledby="empty" className="on-board rounded-card p-card shadow-card [border:var(--card-border)] sm:p-8">
+              <h2 id="empty" className="mb-1 font-display text-2xl font-semibold text-ink">No students yet</h2>
               <p className="mb-6 text-ink-2">Put this code on the board. Students show up here as they join.</p>
               <JoinPanel section={section} />
-            </div>
+            </section>
           ) : (
             <ResourceView resource={analytics} what="this section's results" skeleton={<PageSkeleton />}>
               {(data) =>

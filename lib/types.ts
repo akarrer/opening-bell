@@ -128,7 +128,7 @@ export interface Stats { mean: number; median: number; q1: number; q3: number; m
 /** Same shape for one section and for all sections together. */
 export interface Analytics {
   scope: { kind: "section" | "all"; id: string | null; name: string };
-  studentCount: number; tradedCount: number; activeThisWeek: number; tradeCount: number; totalValueCents: number;
+  studentCount: number; tradedCount: number; /** Students with an order that has not filled yet. */ waitingCount: number; activeThisWeek: number; tradeCount: number; totalValueCents: number;
   returns: Stats | null; benchmarkReturn: number | null; beatBenchmarkCount: number;
   returnBuckets: Bucket[];
   medianHistory: { date: string; median: number; q1: number; q3: number; benchmark: number }[];

@@ -52,7 +52,7 @@ export function ActivityView() {
       <ResourceView resource={orders} what={t("your orders")}>
         {(all) => {
           if (!all.length) {
-            return <EmptyState title={t("No orders yet")} body={t("When you buy or sell something, it shows up here with your reason.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} />;
+            return <Card><EmptyState title={t("No orders yet")} body={t("When you buy or sell something, it shows up here with your reason.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} /></Card>;
           }
           const filled = all.filter((o) => o.status === "filled");
           const spent = (side: Order["side"]) => filled.reduce((sum, o) => sum + (o.side === side ? o.totalCents ?? 0 : 0), 0);
