@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hideForeignCopies } from "@/lib/server/market/symbols";
 import { csvCell } from "@/lib/server/exports";
 import { isEasyPin, personName } from "@/lib/server/inputs";
 import { pendingFill, splitCurrency, toDailySeries } from "@/lib/server/market/daily";
@@ -173,5 +174,19 @@ describe("ranks", () => {
     const rows = [{ alias: "Dove", gainPct: -0.0000021 }, { alias: "Bear", gainPct: 0.0000034 }, { alias: "Ant", gainPct: 0 }, { alias: "Cat", gainPct: 0.0123 }, { alias: "Elk", gainPct: -0.02 }];
     expect(rankByGain(rows).map((r) => [r.rank, r.alias])).toEqual([[1, "Cat"], [2, "Ant"], [2, "Bear"], [2, "Dove"], [5, "Elk"]]);
     expect(rankByGain(rows).some((r) => Object.is(r.gainPct, -0))).toBe(false);
+  });
+});
+
+describe("copies of one company on foreign exchanges", () => {
+  const nike = [{ symbol: "NKE", name: "NIKE, Inc." }, { symbol: "NKE.DE", name: "NIKE, Inc." }, { symbol: "NKE.TO", name: "Nike Inc" }, { symbol: "7203.T", name: "Toyota Motor" }];
+  it("keeps the U.S. one, and companies that only trade abroad", () => {
+    expect(hideForeignCopies(nike, "nike").map((r) => r.symbol)).toEqual(["NKE", "7203.T"]);
+  });
+  it("keeps a foreign listing when its symbol is typed", () => {
+    expect(hideForeignCopies(nike, "nke.de").map((r) => r.symbol)).toContain("NKE.DE");
+  });
+  it("keeps U.S. share classes apart", () => {
+    const rows = [{ symbol: "BRK-A", name: "Berkshire Hathaway" }, { symbol: "BRK-B", name: "Berkshire Hathaway" }];
+    expect(hideForeignCopies(rows, "berkshire")).toHaveLength(2);
   });
 });

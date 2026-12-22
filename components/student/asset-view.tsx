@@ -145,7 +145,7 @@ function PriceChart({ detail, range, onRange, switching }: {
   const inDay = (iso: string) => dateShort(iso, lang), inYears = (iso: string) => monthYear(iso, lang);
   const change = points.length > 1 && points[0].price > 0 ? points[points.length - 1].price / points[0].price - 1 : null;
   return (
-    <section aria-labelledby="price-chart" className="mt-6" aria-busy={switching}>
+    <section aria-labelledby="price-chart" className="mt-6 rounded-card bg-surface p-card shadow-card [border:var(--card-border)]" aria-busy={switching}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 id="price-chart" className="text-ink-2">
           {change === null ? t("Price over time") : tx("The price {went} {period}.", { went: <span className="font-medium text-ink">{wentWords(change, lang)}</span>, period })}

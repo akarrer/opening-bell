@@ -3,6 +3,16 @@ import { AppError, badInput } from "../errors";
 const SYMBOL = /^[A-Z0-9][A-Z0-9.&-]{0,19}$/;
 export const isSymbol = (text: string) => SYMBOL.test(text);
 
+/** A big company is listed all over the world, so one search can bring back seven Nikes. Keeps the U.S. one.
+ *  A company with no U.S. listing stays, and so does any listing whose exact symbol was typed. */
+export function hideForeignCopies<T extends { symbol: string; name: string }>(rows: T[], query: string, also: { symbol: string; name: string }[] = []): T[] {
+  const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const foreign = (symbol: string) => symbol.includes("."); // Yahoo writes U.S. share classes with a dash: BRK-B.
+  const home = new Set([...also, ...rows].filter((r) => !foreign(r.symbol)).map((r) => plain(r.name)));
+  const typed = query.trim().toUpperCase();
+  return rows.filter((r) => !foreign(r.symbol) || r.symbol === typed || !home.has(plain(r.name)));
+}
+
 /** Cleans and checks a ticker before it goes anywhere near a URL. */
 export function parseSymbol(input: string): string {
   const symbol = input.trim().toUpperCase();

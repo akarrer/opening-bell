@@ -58,6 +58,8 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
     if (b && band) rows.push({ label: band.label, value: `${yFormat(b.lo)} to ${yFormat(b.hi)}`, color: "var(--accent)", kind: "wash" });
     return rows;
   };
+  // One line on its own gets a soft wash below it. With two lines, or a starting line, the wash would hide one.
+  const washed = lines.length === 1 && baseline === undefined && !data.band.length && lines[0].points.length > 1 ? lines[0] : null;
   const legend: LegendItem[] = lines.map((l) => {
     const last = l.points[l.points.length - 1];
     return { label: l.label, color: l.stroke, kind: l.color === "benchmark" ? "dash" : "line", value: last && yFormat(last.y) };
@@ -92,6 +94,9 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
               {xTicks.map((i) => (
                 <text key={i} {...AXIS_TEXT} x={x(i)} y={height - 6} textAnchor={anchorFor(i, n)}>{xLabels[i]}</text>
               ))}
+              {washed && (
+                <path d={`M${x(washed.points[0].i)} ${bottom}L${washed.points.map((p) => `${x(p.i).toFixed(1)} ${y(p.y).toFixed(1)}`).join("L")}L${x(washed.points[washed.points.length - 1].i)} ${bottom}Z`} fill={washed.stroke} opacity=".1" />
+              )}
               {data.band.length > 1 && (
                 <path d={`M${data.band.map((p) => `${x(p.i)} ${y(p.hi)}`).join("L")}L${[...data.band].reverse().map((p) => `${x(p.i)} ${y(p.lo)}`).join("L")}Z`} fill="var(--accent)" opacity=".16" />
               )}

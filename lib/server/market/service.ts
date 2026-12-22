@@ -10,7 +10,7 @@ import {
   assetClassOf, UnknownSymbolError, type ChartInterval, type ChartRange, type MarketProvider, type MoverList,
   type RawChart, type RawListing, type RawMover,
 } from "./provider";
-import { isSymbol, unknownSymbol, untradable } from "./symbols";
+import { hideForeignCopies, isSymbol, unknownSymbol, untradable } from "./symbols";
 
 export interface Asset {
   symbol: string; name: string; assetClass: AssetClass; exchange: string; currency: string; timeZone: string;
@@ -324,7 +324,7 @@ export class MarketService {
       if (known.length) return known;
       throw rows;
     }
-    const listed: SearchResult[] = rows.flatMap((r) => {
+    const listed: SearchResult[] = hideForeignCopies(rows, query, known).flatMap((r) => {
       const assetClass = assetClassOf(r.type);
       if (!assetClass || !isSymbol(r.symbol) || known.some((k) => k.symbol === r.symbol)) return [];
       const lookalike = assetClass === "crypto" && !isFamiliar(r.symbol);

@@ -52,7 +52,8 @@ function FirstTrade() {
   return (
     <>
       <div className="mb-4"><MarketLine crypto={section.allowedAssets.includes("crypto")} /></div>
-      <section aria-labelledby="start" className="rounded-card bg-accent-soft p-card sm:p-8">
+      <section aria-labelledby="start" className="grid gap-8 rounded-card bg-accent-soft p-card sm:p-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center lg:gap-12">
+        <div className="min-w-0">
         <h1 id="start" className="max-w-2xl font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl">
           {tx("You have {amount} in pretend money to invest", { amount: <span className="font-num">$10,000</span> })}
         </h1>
@@ -60,7 +61,8 @@ function FirstTrade() {
           {t("Prices are real. The money isn't. Start by looking up a company you know. You'll see its price before you decide anything.")}
         </p>
         <div ref={searchBox} className="mt-6 max-w-2xl"><AssetSearch allowed={section.allowedAssets} query={query} onQuery={setQuery} /></div>
-        <ol className="mt-8 grid gap-4 text-ink sm:grid-cols-3">
+        </div>
+        <ol className="grid gap-5 text-ink sm:max-lg:grid-cols-3 lg:rounded-card lg:bg-surface lg:p-6">
           {([
             ["Find", "Look up a company or fund. Press Watch to save it for later."],
             ["Decide", section.requireReason ? "Pick an amount and write down why." : "Pick an amount. You can start small."],

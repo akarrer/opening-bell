@@ -48,6 +48,7 @@ accent pairs, plus gain against loss for color-blind readers.
    type's tint. Never show the type by color alone: a plate sits next to an `AssetBadge` (symbol and word).
    Charts of money by type use the same hues (chart slots 1, 2, 3, 7) and `KindIcon` in their key.
 4. Text never wears a chart color. Put a key beside it.
+   `WaysToInvest` draws each plan as a split bar in those hues, with `KindIcon` and words under it.
 5. One y-axis per chart. The market is dashed, so it reads without color.
 6. Use `md` or `lg` controls for students. `sm` is under 44px; keep it for dense teacher tools.
 7. Pages never scroll sideways. `Table` scrolls inside itself; use `hideBelow` first. Columns hide by the table's own
@@ -60,6 +61,7 @@ accent pairs, plus gain against loss for color-blind readers.
   Inside it, or any larger number, use `<Delta size="inherit" />`.
 - **Everything in a card starts and ends at the card's margins**: lists, links, charts, table columns. To highlight a row,
   let the color reach outside with `-mx-2 px-2`; don't indent the row.
+- **Lists fill the page.** On a computer, a long list shares the row with a 20rem summary card (Ranks, Activity). On a phone the summary comes first.
 - **Cards side by side** start and end together, so don't add `items-start` to a grid of cards.
 - **Nothing covers anything else**, at any width. Side-by-side layouts switch only once both sides fit.
 - **Tables** fit at every size. When a column is hidden on a phone, show what matters from it under the name.

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { Card, Delta, EmptyState, LinkButton, Segmented, useToast } from "@/components/ui";
+import { Card, Delta, EmptyState, Facts, LinkButton, Segmented, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Order } from "@/lib/types";
+import { money } from "@/lib/format";
 import { toApiError, useSession } from "@/lib/hooks/session";
 import { usePortfolio } from "@/lib/hooks/student";
 import { useResource } from "@/lib/hooks/use-resource";
@@ -28,7 +29,7 @@ export function ActivityView() {
   const { expire } = useSession();
   const announce = useAnnounce();
   const toast = useToast();
-  const { lang, t, tx } = useLang();
+  const { lang, t } = useLang();
 
   const cancel = async (order: Order) => {
     try {
@@ -53,18 +54,28 @@ export function ActivityView() {
           if (!all.length) {
             return <EmptyState title={t("No orders yet")} body={t("When you buy or sell something, it shows up here with your reason.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} />;
           }
-          const sells = all.filter((o) => o.status === "filled" && o.realizedCents !== null);
+          const filled = all.filter((o) => o.status === "filled");
+          const spent = (side: Order["side"]) => filled.reduce((sum, o) => sum + (o.side === side ? o.totalCents ?? 0 : 0), 0);
+          const reasons = filled.filter((o) => o.reason).length;
+          const sells = filled.filter((o) => o.realizedCents !== null);
           const realized = sells.reduce((sum, o) => sum + (o.realizedCents ?? 0), 0);
           const count = (f: Filter) => all.filter((o) => matches(o, f)).length;
           const list = all.filter((o) => matches(o, filter));
           return (
-            <div className="max-w-4xl">
-              {sells.length > 0 && (
-                <p className="mb-5 text-ink-2">
-                  {tx(sells.length === 1 ? "From {n} sale, your gain or loss adds up to {total}" : "From {n} sales, your gain or loss adds up to {total}",
-                    { n: sells.length, total: <Delta value={realized} format="cents" /> })}
-                </p>
+            <div className="grid gap-gap lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+              {filled.length > 0 && (
+                <section aria-labelledby="so-far" className="rounded-card bg-surface p-card shadow-card [border:var(--card-border)] lg:sticky lg:top-20 lg:order-last">
+                  <h2 id="so-far" className="font-display text-lg leading-tight font-semibold text-ink">{t("Your trades so far")}</h2>
+                  <Facts className="mt-4 lg:!grid lg:grid-cols-2" items={[
+                    [t("You bought"), money(spent("buy"))],
+                    ...(sells.length ? [[t("You sold"), money(spent("sell"))] as [string, ReactNode]] : []),
+                    [t("Trades"), filled.length],
+                    ...(sells.length ? [[t("Gain or loss from sales"), <Delta key="r" value={realized} format="cents" size="inherit" />] as [string, ReactNode]] : []),
+                  ]} />
+                  <p className="mt-4 border-t border-line pt-4 text-sm text-ink-2">{t("You wrote a reason for {n} of {total}.", { n: reasons, total: filled.length })}</p>
+                </section>
               )}
+              <div className="min-w-0">
               <div className="mb-4 overflow-x-auto">
                 <Segmented<Filter>
                   label={t("Which orders to show")} className="max-sm:grid max-sm:grid-cols-2" value={filter} onChange={setFilter}
@@ -77,6 +88,7 @@ export function ActivityView() {
                 />
               </div>
               <Card>{list.length ? <OrderList orders={list} onCancel={cancel} linkAssets /> : <EmptyState title={t(NONE[filter])} />}</Card>
+              </div>
             </div>
           );
         }}
