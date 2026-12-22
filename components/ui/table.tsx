@@ -21,6 +21,11 @@ function endsRow<R>(columns: Column<R>[], i: number): string | undefined {
   const after = columns.slice(i + 1).map((c) => WIDTHS.indexOf(c.hideBelow as "sm"));
   return after.length ? END[WIDTHS[Math.min(...after)]] : "pr-card";
 }
+
+/** Words right after a column of numbers sit against them, so they get more room. */
+function afterRight<T>(columns: Column<T>[], i: number): string | false {
+  return i > 0 && columns[i - 1].align === "right" && columns[i].align !== "right" && "@table-lg:pl-6";
+}
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 const isNaNValue = (v: number | string) => typeof v === "number" && Number.isNaN(v);
 
@@ -64,7 +69,7 @@ export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, capti
               const Icon = !active ? ChevronsUpDown : sort?.dir === "asc" ? ChevronUp : ChevronDown;
               return (
                 <th key={c.key} scope="col" aria-sort={c.sortValue ? (active ? (sort?.dir === "asc" ? "ascending" : "descending") : "none") : undefined}
-                  className={cx("pr-2.5 pl-2.5 font-medium whitespace-nowrap @max-[21rem]:whitespace-normal first:pl-card @max-table-sm:pl-0 @max-table-sm:first:pl-card", endsRow(columns, i), right && "text-right", c.hideBelow && HIDE[c.hideBelow])}>
+                  className={cx("pr-2.5 pl-2.5 font-medium whitespace-nowrap @max-[21rem]:whitespace-normal first:pl-card @max-table-sm:pl-0 @max-table-sm:first:pl-card", endsRow(columns, i), afterRight(columns, i), right && "text-right", c.hideBelow && HIDE[c.hideBelow])}>
                   {c.sortValue ? (
                     <button type="button" onClick={() => toggle(c)} className={cx("group inline-flex min-h-11 items-center text-inherit gap-1 font-medium hover:text-ink", right && "flex-row-reverse text-right", active && "text-ink")}>
                       {c.header}<Icon className={cx("size-4 shrink-0", !active && "opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60")} aria-hidden="true" />
@@ -81,7 +86,7 @@ export function Table<R>({ columns, rows, rowKey, onRowClick, initialSort, capti
             return (
               <tr key={key} onClick={onRowClick ? (e) => rowClick(e, r) : undefined} className={cx("border-b border-line last:border-b-0", onRowClick && "cursor-pointer hover:bg-sunken")}>
                 {columns.map((c, i) => (
-                  <td key={c.key} className={cx("relative h-row py-1.5 pr-2.5 pl-2.5 first:pl-card @max-table-sm:pl-0 @max-table-sm:first:pl-card", endsRow(columns, i), c.align === "right" && "text-right font-num whitespace-nowrap", c.hideBelow && HIDE[c.hideBelow])}>
+                  <td key={c.key} className={cx("relative h-row py-1.5 pr-2.5 pl-2.5 first:pl-card @max-table-sm:pl-0 @max-table-sm:first:pl-card", endsRow(columns, i), afterRight(columns, i), c.align === "right" && "text-right font-num whitespace-nowrap", c.hideBelow && HIDE[c.hideBelow])}>
                     {i === 0 && onRowClick ? (
                       <>
                         <button type="button" className="row-open sr-only" aria-labelledby={`${id}-o ${id}-${key}`} onClick={() => onRowClick(r)} />

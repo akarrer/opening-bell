@@ -10,7 +10,7 @@ if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Erro
 const shots = process.argv[3] ?? ".data/layout";
 if (shots !== "none") mkdirSync(shots, { recursive: true });
 const demo = JSON.parse(readFileSync(".data/demo-login.json", "utf8"));
-const SIZES = { computer: { width: 1366, height: 900 }, tablet: { width: 820, height: 1100 }, phone: { width: 375, height: 740 } };
+const SIZES = { computer: { width: 1366, height: 900 }, tablet: { width: 820, height: 1100 }, phone: { width: 375, height: 740 }, chromebook: { width: 1366, height: 620 } };
 
 async function signIn(path, body) {
   const res = await fetch(`${base}/api${path}`, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -219,7 +219,7 @@ const THEMES = ["light", "dark", "midnight", "chalkboard", "sunrise", "contrast"
 const LOOKS = THEMES.flatMap((theme) => ["comfortable", "compact"].map((density) => ({ theme, density })));
 const inSpanish = [...student, { name: "opening-bell-lang", value: "es", url: base }];
 const only = process.argv[4] && new RegExp(process.argv[4]); // Try just some screens: a pattern, such as "popup".
-const jobs = Object.keys(SIZES).flatMap((size) => [[student, "", STUDENT], [inSpanish, "-spanish", STUDENT], [teacher, "", TEACHER]].flatMap(([cookies, suffix, screens]) => screens
+const jobs = ["computer", "tablet", "phone"].flatMap((size) => [[student, "", STUDENT], [inSpanish, "-spanish", STUDENT], [teacher, "", TEACHER]].flatMap(([cookies, suffix, screens]) => screens
   .filter(([name, , , sizes]) => (!sizes || sizes.includes(size)) && (!only || only.test(`${size}-${cookies === teacher ? "teacher-" : ""}${name}${suffix}`)))
   .map(([name, path, open]) => ({ size, cookies, path, open, name: `${cookies === teacher ? "teacher-" : ""}${name}${suffix}`, pictures: suffix ? ["light"] : THEMES }))));
 
@@ -228,11 +228,15 @@ const BETWEEN = [320, 430, 560, 640, 700, 768, 818, 900, 1023, 1024, 1120, 1280,
 if (!only || only.test("widths")) for (const [cookies, suffix, screens] of [[student, "", STUDENT], [inSpanish, "-spanish", STUDENT], [teacher, "", TEACHER]])
   for (const [name, path, open] of screens) if (!open) jobs.push({ size: "computer", cookies, path, name: `${cookies === teacher ? "teacher-" : ""}${name}${suffix}`, pictures: [], widths: BETWEEN });
 
+// A Chromebook has about this much room once the browser bars take their share. The whole order form has to fit, down to its button.
+if (!only || only.test("chromebook")) for (const [cookies, suffix] of [[student, ""], [inSpanish, "-spanish"]])
+  jobs.push({ size: "chromebook", cookies, path: "/trade/AAPL", name: `investment${suffix}`, pictures: [], fits: "#ticket button[type=submit]" });
+
 const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch({ channel: "msedge" }));
 const found = new Map(); // problem -> the looks it shows up in
 const report = (problem, look = "every look") => found.set(problem, [...(found.get(problem) ?? []), look]);
 
-async function check({ size, cookies, path, open, name, pictures, widths }) {
+async function check({ size, cookies, path, open, name, pictures, widths, fits }) {
   const context = await browser.newContext({ viewport: SIZES[size], permissions: ["clipboard-read", "clipboard-write"], reducedMotion: "reduce" });
   try {
     await context.addCookies(cookies);
@@ -266,7 +270,11 @@ async function check({ size, cookies, path, open, name, pictures, widths }) {
     await page.addStyleTag({ content: "nextjs-portal{display:none}" });
     await page.evaluate(() => document.fonts.ready);
     if (open) await open(page);
-    if (widths) for (const width of widths) {
+    if (fits) {
+      const box = await page.locator(fits).boundingBox();
+      if (!box || box.y + box.height > SIZES[size].height) report(`${size} ${name}: the button is below the bottom of the screen`);
+    }
+    else if (widths) for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(120); // Charts redraw to fit.
       for (const p of await page.evaluate(measure)) report(`${name}: ${p}`, `${width} wide`);

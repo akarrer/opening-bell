@@ -66,7 +66,7 @@ function Headline({ data }: { data: Analytics }) {
   ];
   return (
     <section aria-label="Summary" className="pb-2">
-      <p className="max-w-4xl font-display text-3xl font-semibold leading-tight text-balance text-ink sm:text-4xl">{sentence}</p>
+      <p className="max-w-4xl font-display text-3xl font-semibold leading-tight text-balance text-ink sm:text-4xl short:max-w-none short:text-3xl">{sentence}</p>
       <Facts items={facts} className="mt-5 sm:!grid sm:grid-cols-[repeat(3,max-content)] xl:!flex" />
     </section>
   );
