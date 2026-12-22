@@ -33,7 +33,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
   const [asTable, setAsTable] = useState(false);
   const id = useId();
   const toggle = (
-    <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className={cx("col-start-1 row-start-3 -mb-2 min-h-11 justify-self-end rounded-control text-sm font-medium text-accent underline-offset-4 hover:underline", legend && "sm:col-start-2 sm:row-start-1 sm:mb-2")}>
+    <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className={cx("col-start-1 row-start-3 -mb-2 min-h-11 justify-self-end rounded-control text-sm font-medium text-accent underline-offset-4 hover:underline", legend && "sm:col-start-2 sm:row-start-1 sm:mb-3")}>
       {t(asTable ? "View as chart" : "View as table")}
     </button>
   );
@@ -43,7 +43,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
   return (
     <div className={cx("grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-4", legend && "sm:grid-cols-[minmax(0,1fr)_auto]", className)}>
       {legend && (
-        <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2 sm:mb-2">
+        <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2 sm:mb-3">
             {legend.map((l) => (
               <li key={l.label} className="inline-flex items-center gap-1.5"><Key {...l} />{l.label}{l.value && <strong className="font-num font-semibold text-ink">{l.value}</strong>}</li>
             ))}

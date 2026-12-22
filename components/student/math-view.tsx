@@ -32,16 +32,14 @@ export function MathView() {
     <>
       <PageHeader title={t("Math")} description={t("Use real prices and your own account to explore functions and data. Nothing here changes your account.")} />
       <div className="grid grid-cols-1 gap-gap">
-        <Segmented label={t("Unit")} value={unit} onChange={(u) => go(u === "6" ? "?unit=6" : "")} className="max-w-md max-sm:w-full"
+        <div className="flex flex-wrap gap-x-6 gap-y-gap">
+        <Segmented label={t("Unit")} value={unit} onChange={(u) => go(u === "6" ? "?unit=6" : "")} className="w-full max-w-md lg:w-96"
           options={[{ value: "5", label: t("Unit 5: Functions") }, { value: "6", label: t("Unit 6: Data") }]} />
+        {unit === "6" && <Segmented label={t("Data set")} value={source} onChange={(d) => go(d === "class" ? "?unit=6&data=class" : "?unit=6")} className="w-full max-w-md lg:w-96"
+          options={[{ value: "market", label: t("Market days") }, { value: "class", label: t("My class") }]} />}
+        </div>
         <ResourceView resource={portfolio} what={t("your account")} skeleton={<Skeleton className="h-96" />}>
-          {(account) => unit === "5" ? <MyFunctions account={account} /> : (
-            <>
-              <Segmented label={t("Data set")} value={source} onChange={(d) => go(d === "class" ? "?unit=6&data=class" : "?unit=6")} className="max-w-md max-sm:w-full"
-                options={[{ value: "market", label: t("Market days") }, { value: "class", label: t("My class") }]} />
-              {source === "market" ? <MarketDays held={heldBy(account)} /> : <MyClass />}
-            </>
-          )}
+          {(account) => unit === "5" ? <MyFunctions account={account} /> : source === "market" ? <MarketDays held={heldBy(account)} /> : <MyClass />}
         </ResourceView>
       </div>
     </>

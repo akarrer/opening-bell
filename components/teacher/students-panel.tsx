@@ -34,7 +34,7 @@ export function StudentsPanel({ section, students, onChanged }: { section: Secti
     { key: "value", header: "Value", align: "right", hideBelow: "sm", sortValue: (s) => s.totalCents, render: (s) => money(s.totalCents) },
     { key: "return", header: "Return", align: "right", sortValue: (s) => s.gainPct, render: (s) => <Delta value={s.gainPct} /> },
     { key: "cash", header: "Cash", align: "right", hideBelow: "lg", sortValue: (s) => s.cashPct, render: (s) => share(s.cashPct) },
-    { key: "trades", header: "Trades", align: "right", hideBelow: "md", sortValue: (s) => s.tradeCount, render: (s) => s.tradeCount },
+    { key: "trades", header: "Trades", align: "right", hideBelow: "sm", sortValue: (s) => s.tradeCount, render: (s) => s.tradeCount },
     { key: "spread", header: "Spread-out score", align: "right", hideBelow: "lg", sortValue: (s) => (s.holdingsCount ? s.diversification : NaN), render: (s) => (s.holdingsCount ? Math.round(s.diversification) : "None") },
     { key: "last", header: "Last trade", hideBelow: "lg", sortValue: (s) => (s.lastTradeAt ? Date.parse(s.lastTradeAt) : NaN), render: (s) => <span className="text-ink-2">{s.lastTradeAt ? timeAgo(s.lastTradeAt) : "Never"}</span> },
     { key: "flags", header: "Check on", hideBelow: "md", sortValue: (s) => s.flags.length, render: (s) => <FlagBadges flags={s.flags} /> },

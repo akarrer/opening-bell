@@ -25,7 +25,7 @@ export default async function PrivacyPage() {
       <div className="mx-auto w-full max-w-3xl">
         <header className="mb-10 flex items-center justify-between gap-4">
           <Link href="/" aria-label={t("Opening Bell start page")}><Logo /></Link>
-          <div className="flex flex-wrap items-center justify-end gap-x-5"><Link href="/" className="inline-flex min-h-11 items-center text-ink-2 underline underline-offset-4">{t("Back to start")}</Link><LanguageButton /></div>
+          <div className="flex flex-wrap items-center justify-end gap-x-5"><Link href="/" className="inline-flex min-h-11 items-center text-ink-2 underline max-sm:hidden underline-offset-4">{t("Back to start")}</Link><LanguageButton /></div>
         </header>
         <main className="grid gap-10">
           <div>

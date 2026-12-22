@@ -147,7 +147,7 @@ export function HoldingsTable({ portfolio, onSelect, empty }: {
         <span className="flex min-w-0 items-center gap-3">
           <TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" />
           <span className="min-w-0">
-            <span className="block max-w-26 truncate font-medium text-ink @min-[22rem]:max-w-32 @table-sm:max-w-44">{plainName(h)}</span>
+            <span className="block max-w-26 truncate font-medium text-ink @min-[22rem]:max-w-32 @table-sm:max-w-44 @min-[76rem]:max-w-72">{plainName(h)}</span>
             <AssetBadge assetClass={h.assetClass} className="flex" />
           </span>
         </span>

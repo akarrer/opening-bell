@@ -46,7 +46,7 @@ export function Fit({ points, x, y, mine: me }: { points: Dot[]; x: Axis; y: Axi
           <Slider label={t("Left end")} value={ends.left} min={y0 - room} max={y1 + room} text={y.format(ends.left)} onChange={(left) => setEnds({ ...ends, left })} />
           <Slider label={t("Right end")} value={ends.right} min={y0 - room} max={y1 + room} text={y.format(ends.right)} onChange={(right) => setEnds({ ...ends, right })} />
           <Input label={t("Use your line to predict")} hint={t("Type a number for “{label}”.", { label: x.label })} inputMode="text" autoComplete="off" className="mt-5 max-w-72" value={guess} onChange={(e) => setGuess(e.target.value)} />
-          <p aria-live="polite" className="mt-2 min-h-12 text-ink">
+          <p aria-live="polite" className="mt-2 min-h-12 text-ink xl:min-h-6">
             {guess.trim() !== "" && (Number.isFinite(typed)
               ? <>{tx("Your line predicts {number}.", { number: <b className="font-num font-semibold">{y.format(at(mine, typed))}</b> })} {typed < x0 || typed > x1 ? t("That's outside the data, so trust it less.") : ""}</>
               : t("Type a number, like 4."))}

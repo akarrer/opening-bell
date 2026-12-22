@@ -8,7 +8,7 @@ export function Card({ title, description, actions, padded = true, children, cla
   return (
     <section className={cx("flex min-w-0 flex-col rounded-card bg-surface text-ink shadow-card [border:var(--card-border)]", className)}>
       {(title || actions) && (
-        <header className="mx-card flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2.5 pb-1.5 max-sm:pt-3">
+        <header className={cx("mx-card flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2.5 max-sm:pt-3", description ? "pb-3" : "pb-1.5")}>
           <div className="min-w-0">
             {title && <h2 className="font-display text-lg leading-tight font-semibold">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}

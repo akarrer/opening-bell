@@ -80,15 +80,13 @@ function FirstTrade() {
         <div className="mt-gap"><Card title={t("You're watching")}><QuoteList quotes={watchlist.data} /></Card></div>
       )}
       <WaysToInvest allowed={section.allowedAssets} onLook={lookUp} className="mt-8" />
-      <div className="mt-8 grid items-start gap-gap lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mt-8 grid gap-gap">
         <Card title={t("In the market")}>
-          <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} />}</ResourceView>
+          <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} limit={8} wide />}</ResourceView>
         </Card>
-        <div className="text-ink-2 lg:px-1">
-          <h2 className="mt-px flex items-center font-display text-lg leading-tight font-semibold text-ink lg:min-h-15 lg:pt-1">{t("Your nickname is {alias}", { alias })}</h2>
-          <p className="mt-1">{t("That's what classmates see instead of your name.")}</p>
-          <p className="mt-4">{t("Your dashboard opens after your first trade. You'll be able to move things around and hide what you don't need.")}</p>
-        </div>
+        <Card title={t("Your nickname is {alias}", { alias })}>
+          <p className="text-ink-2">{t("That's what classmates see instead of your name.")} {t("Your dashboard opens after your first trade. You'll be able to move things around and hide what you don't need.")}</p>
+        </Card>
       </div>
     </>
   );
