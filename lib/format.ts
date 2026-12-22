@@ -17,7 +17,9 @@ const usdCompact = new Intl.NumberFormat(LOCALE, { style: "currency", currency: 
 const usd4 = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
 const usdTiny = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 12 });
 const percent = new Intl.NumberFormat(LOCALE, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const percent1 = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 1 });
+const percent1 = new Intl.NumberFormat(LOCALE, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const percent0 = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 0 });
+const shares3 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 3 });
 const shares = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 });
 
 /** Formats the size, then adds a sign only if something is left after rounding (so never "-$0.00"). */
@@ -45,10 +47,13 @@ export const pct = (fraction: number) => signed(fraction, (v) => percent.format(
 export const wentWords = (fraction: number, lang: Lang) =>
   Math.abs(fraction) < 0.00005 ? say(lang, "didn't change")
     : say(lang, fraction > 0 ? "went up {change}" : "went down {change}", { change: percent.format(Math.abs(fraction)) });
-/** Unsigned share of a whole: 0.254 -> "25.4%" */
+/** Unsigned share of a whole: 0.254 -> "25.4%", 0.06 -> "6.0%", so a column lines up. None and all stay "0%" and "100%". */
 export const share = (fraction: number) =>
-  fraction > 0 && fraction < 0.001 ? "<0.1%" : signed(fraction, (v) => percent1.format(v));
+  fraction > 0 && fraction < 0.001 ? "<0.1%" : signed(fraction, (v) => (v === 0 || v === 1 ? percent0 : percent1).format(v));
+/** Every digit there is, for a box someone can edit or a limit they can't go over. */
 export const qty = (n: number) => signed(n, (v) => (v > 0 && v < 0.000001 ? "<0.000001" : shares.format(v)));
+/** Easier to read: 22.337574 -> "22.338", 0.148716 -> "0.1487". */
+export const qtyShort = (n: number) => (Math.abs(n) >= 1 ? signed(n, (v) => shares3.format(v)) : qty(Number(n.toPrecision(4))));
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const dates = (locale: string) => ({

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Alert, AssetBadge, Badge, Button, Delta, Dialog, EmptyState, Table, TickerMark, type Column } from "@/components/ui";
 import { AllocationBar, LineChart } from "@/components/charts";
 import { STARTING_CASH_CENTS, type AssetClass, type HistoryPoint, type Holding, type Order, type Portfolio } from "@/lib/types";
-import { dateShort, dateTime, money, moneyCompact, pct, price, qty, share, wentWords } from "@/lib/format";
+import { dateShort, dateTime, money, moneyCompact, pct, price, qtyShort, share, wentWords } from "@/lib/format";
 import { marketStatus, tradedToday, whenWords } from "@/lib/market-hours";
 import { useLang } from "@/lib/hooks/lang";
 import { useNow } from "@/lib/hooks/use-now";
@@ -17,7 +17,7 @@ import { Define } from "./define";
 /** Stocks and funds come in shares. Crypto comes in coins. */
 export const unit = (kind: AssetClass, n: number, lang: Lang) =>
   say(lang, kind === "crypto" ? (n === 1 ? "coin" : "coins") : n === 1 ? "share" : "shares");
-export const shares = (n: number, kind: AssetClass, lang: Lang) => `${qty(n)} ${unit(kind, n, lang)}`;
+export const shares = (n: number, kind: AssetClass, lang: Lang) => `${qtyShort(n)} ${unit(kind, n, lang)}`;
 
 /** What an order asked for, or did, in words: "Buy $200.00 of Apple", "Sold 3 shares of Apple". */
 export function orderTitle(o: Order, lang: Lang): string {
@@ -85,7 +85,8 @@ export function OrderList({ orders, onCancel, linkAssets = false }: {
                 {o.totalCents !== null && <p className="shrink-0 font-num text-ink">{money(o.totalCents)}</p>}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
-                <Badge tone={STATUS[o.status].tone}>{t(STATUS[o.status].label)}</Badge>
+                {/* "Bought" already says it filled, so only the others need a label. */}
+                {o.status !== "filled" && <Badge tone={STATUS[o.status].tone}>{t(STATUS[o.status].label)}</Badge>}
                 {o.price !== null && <span>{tx("at {price} each", { price: <span className="font-num">{price(o.price)}</span> })}</span>}
                 <span>{o.filledAt ? dateTime(o.filledAt, lang) : t("Placed {when}", { when: dateTime(o.placedAt, lang) })}</span>
                 {o.realizedCents !== null && (

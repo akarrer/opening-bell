@@ -166,7 +166,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
       return checked ? t("Enter an amount.") : undefined;
     }
     if (estimate.problem === "cash") return t("That's {cost}, but you have {cash} to spend. Enter a smaller amount.", { cost: money(estimate.cents), cash: money(account.buyingPowerCents) });
-    if (estimate.problem === "shares") return t("You can sell up to {shares}, worth about {value}.", { shares: sharesText(available), value: money(Math.round(available * quote.price * 100)) });
+    if (estimate.problem === "shares") return t("You can sell up to {shares}, worth about {value}.", { shares: `${qty(available)} ${units}`, value: money(Math.round(available * quote.price * 100)) });
     return estimate.problem === "small" && checked ? t("Orders must be at least $1.00.") : undefined;
   })();
   const reasonMissing = section.requireReason && !reason.trim();
@@ -307,8 +307,9 @@ export function OrderTicket({ quote }: { quote: Quote }) {
 
             <p className="rounded-control bg-sunken px-3 py-2 text-ink" aria-live="polite">
               {estimate && (!estimate.problem || estimate.problem === "small")
-                ? tx("About {amount}. {cash} left.", { amount: mode === "dollars" ? aboutShares : money(estimate.cents), cash: <b className="font-num font-semibold">{money(estimate.cashAfterCents)}</b> })
-                : tx("You have {amount} to spend.", { amount: <b className="font-num font-semibold">{money(account.buyingPowerCents)}</b> })}
+                ? tx(buying ? "About {amount}. {cash} left." : "About {amount}. You'll have {cash} to spend.", { amount: mode === "dollars" ? aboutShares : money(estimate.cents), cash: <b className="font-num font-semibold">{money(estimate.cashAfterCents)}</b> })
+                : buying ? tx("You have {amount} to spend.", { amount: <b className="font-num font-semibold">{money(account.buyingPowerCents)}</b> })
+                : tx("You can sell {shares}, worth {value}.", { shares: sharesText(available), value: <b className="font-num font-semibold">{money(Math.round(available * quote.price * 100))}</b> })}
             </p>
 
             {heavy && (

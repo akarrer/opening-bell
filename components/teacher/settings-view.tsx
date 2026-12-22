@@ -37,7 +37,7 @@ export function SettingsView() {
         <Card title="Appearance"><AppearancePicker /></Card>
         <Card title="Projecting">
           <Switch
-            label="Hide student names" description="Shows nicknames everywhere, so you can project your screen. There's a button for this at the top of every page."
+            label="Hide student names" description="Shows nicknames everywhere, so you can project your screen. Every page has a button for this too."
             checked={preferences.hideNames} onChange={(hideNames) => setPreferences({ hideNames })}
           />
         </Card>

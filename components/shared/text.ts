@@ -2,7 +2,7 @@ import type { Phrase } from "@/lib/i18n";
 import type { AssetClass } from "@/lib/types";
 
 /** Names that no rule gets right. */
-const KNOWN_AS: Record<string, string> = { NKE: "Nike" };
+const KNOWN_AS: Record<string, string> = { NKE: "Nike", AMZN: "Amazon", SPCX: "SpaceX" };
 
 /** "Apple Inc." reads better as "Apple". For lists, where a long name can be cut off. */
 export function plainName(asset: { name: string; symbol: string }): string {
@@ -18,8 +18,8 @@ export function plainName(asset: { name: string; symbol: string }): string {
   return KNOWN_AS[asset.symbol] ?? (name || asset.symbol);
 }
 
-/** The price feed's names for two sectors say nothing to most people. */
-const SECTORS: Record<string, string> = { "Consumer Cyclical": "Shopping and travel", "Consumer Defensive": "Food and basics" };
+/** The price feed's names for these sectors say nothing to most people. */
+const SECTORS: Record<string, string> = { "Consumer Cyclical": "Shopping and travel", "Consumer Defensive": "Food and basics", "Communication Services": "Media and phones", "Financial Services": "Banks and money", "Basic Materials": "Raw materials" };
 export const sectorName = (sector: string) => SECTORS[sector] ?? sector;
 
 /** For buttons and sentences. Long names fall back to the symbol. */

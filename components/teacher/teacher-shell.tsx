@@ -30,7 +30,7 @@ export function TeacherShell({ children }: { children: ReactNode }) {
               <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" className="flex min-h-11 items-center gap-2 rounded-control pr-3 font-medium hover:bg-sunken">
                 <Menu size={20} aria-hidden /> Menu
               </button>
-              <Link href="/teacher" aria-label="Opening Bell, all sections" className="max-sm:hidden"><Logo /></Link>
+              <Link href="/teacher" aria-label="Opening Bell, all sections" className="flex items-center max-sm:hidden"><Logo /></Link>
               <div className="ml-auto"><HideNamesToggle /></div>
             </header>
             <Main className="mx-auto w-full max-w-[100rem] px-4 pb-16 pt-6 md:px-6 lg:px-8 lg:pt-8">{children}</Main>

@@ -9,9 +9,10 @@ import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
 import { assetHref, plainName } from "@/components/shared/text";
 
-export function QuoteList({ quotes }: { quotes: Quote[] }) {
+/** `wide` makes two columns once there's room, so names and prices stay close together. */
+export function QuoteList({ quotes, wide = false }: { quotes: Quote[]; wide?: boolean }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className={wide ? "grid lg:grid-cols-2 lg:gap-x-12 [&>li]:border-t [&>li]:border-line [&>li:first-child]:border-t-0 lg:[&>li:nth-child(2)]:border-t-0" : "divide-y divide-line"}>
       {quotes.map((q) => (
         <li key={q.symbol}>
           <Link href={assetHref(q.symbol)} className="-mx-2 flex min-h-row items-center gap-3 rounded-control px-2 py-2 hover:bg-sunken">
@@ -38,7 +39,7 @@ const LISTS: { value: MoverList; label: Phrase }[] = [
   { value: "losers", label: "Down most" },
 ];
 
-export function MoversList({ movers, allowed, limit = 5 }: { movers: Movers; allowed: AssetClass[]; limit?: number }) {
+export function MoversList({ movers, allowed, limit = 5, wide }: { movers: Movers; allowed: AssetClass[]; limit?: number; wide?: boolean }) {
   const { t } = useLang();
   const [list, setList] = useState<MoverList>("active");
   const quotes = movers[list].filter((q) => allowed.includes(q.assetClass)).slice(0, limit);
@@ -48,7 +49,7 @@ export function MoversList({ movers, allowed, limit = 5 }: { movers: Movers; all
         <Segmented<MoverList> size="sm" className="max-sm:w-full max-sm:flex-nowrap" label={t("Which list to show")} options={LISTS.map((l) => ({ value: l.value, label: t(l.label) }))} value={list} onChange={setList} />
       </div>
       {quotes.length > 0
-        ? <QuoteList quotes={quotes} />
+        ? <QuoteList quotes={quotes} wide={wide} />
         : <p className="py-4 text-ink-2">{t("Nothing here that your class can trade right now. Try another list.")}</p>}
       <p className="mt-3 text-sm text-ink-2">{t("These are moves from the latest trading day. They don't show what happens next.")}</p>
     </>

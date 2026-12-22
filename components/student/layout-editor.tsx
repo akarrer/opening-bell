@@ -78,7 +78,7 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
               key={w.id}
               onDragOver={(e) => { if (dragging) { e.preventDefault(); dragOver(w.id); } }}
               onDrop={(e) => e.preventDefault()}
-              className={`rounded-card border bg-surface p-card ${w.size === "full" ? "lg:col-span-2" : ""} ${dragging === w.id ? "border-accent" : "border-line-strong"}`}
+              className={`rounded-card bg-surface p-card shadow-card ${w.size === "full" ? "lg:col-span-2" : ""} ${dragging === w.id ? "outline-2 outline-accent" : ""} [border:var(--card-border)]`}
             >
               <div className="flex items-start gap-3">
                 <span
@@ -99,7 +99,7 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-3">
-                <div className="w-44"><Switch label={t(w.visible ? "Showing" : "Hidden")} checked={w.visible} onChange={(visible) => update(w.id, { visible })} /></div>
+                <div className="w-36"><Switch label={t(w.visible ? "Showing" : "Hidden")} checked={w.visible} onChange={(visible) => update(w.id, { visible })} /></div>
                 <div className="max-lg:hidden">
                   <Segmented<DashboardWidget["size"]>
                     size="sm" label={t("Width of {title}", { title })} value={w.size} onChange={(size) => update(w.id, { size })}

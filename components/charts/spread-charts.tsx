@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Stats } from "@/lib/types";
 import { cx } from "../ui/cx";
 import { ChartFrame, Tip, useWidth } from "./frame";
-import { extent, ticks } from "./scale";
+import { extent, ticks, tidy } from "./scale";
 
 /** One row per group on a shared scale: thin line = lowest to highest, bar = middle half, tick = the middle one (median). */
 export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
@@ -14,6 +14,7 @@ export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
   const [hot, setHot] = useState<string | null>(null);
   const filled = rows.flatMap((r) => (r.stats ? [r.stats] : []));
   const scaleTicks = ticks(...extent([...filled.flatMap((s) => [s.min, s.max]), ...(marker ? [marker.value] : [])]), width > 560 ? 5 : 3);
+  const scaleLabels = tidy(scaleTicks.map(valueFormat));
   const lo = scaleTicks[0], hi = scaleTicks[scaleTicks.length - 1];
   const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const wide = width > 560;
@@ -61,7 +62,7 @@ export function RangeRows({ rows, valueFormat, marker, onSelect, className }: {
         <div className={cx("grid h-6 pt-1 text-xs text-ink-2", grid)} aria-hidden="true">
           <span className={cx(axisClass, "font-num")}>
             {/* With no label column beside the axis, the end labels turn inward to stay within the margins. */}
-            {scaleTicks.map((t, i) => <span key={t} className={cx("absolute whitespace-nowrap", wide || (i > 0 && i < scaleTicks.length - 1) ? "-translate-x-1/2" : i ? "-translate-x-[calc(100%-0.625rem)]" : "-translate-x-2.5")} style={{ left: `${at(t)}%` }}>{valueFormat(t)}</span>)}
+            {scaleTicks.map((t, i) => <span key={t} className={cx("absolute whitespace-nowrap", wide || (i > 0 && i < scaleTicks.length - 1) ? "-translate-x-1/2" : i ? "-translate-x-[calc(100%-0.625rem)]" : "-translate-x-2.5")} style={{ left: `${at(t)}%` }}>{scaleLabels[i]}</span>)}
           </span>
         </div>
       </div>

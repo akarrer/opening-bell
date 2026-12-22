@@ -64,7 +64,7 @@ function Headline({ data }: { data: Analytics }) {
   return (
     <section aria-label="Summary" className="pb-2">
       <p className="max-w-4xl font-display text-3xl font-semibold leading-tight text-balance text-ink sm:text-4xl">{sentence}</p>
-      <Facts items={facts} className="mt-5" />
+      <Facts items={facts} className="mt-5 sm:!grid sm:grid-cols-[repeat(3,max-content)] xl:!flex" />
     </section>
   );
 }
@@ -109,7 +109,7 @@ function SectionComparison({ data }: { data: Analytics }) {
   ];
   return (
     <Card title="Compare sections" padded={false}>
-      <div className="p-card pb-6">
+      <div className="px-card pt-0.5 pb-6">
         {charted.length >= 2 ? (
           <>
             <Reading>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChartScatter, House, ListChecks, Trophy, UserRound } from "lucide-react";
+import { ArrowLeftRight, ChartScatter, House, ListChecks, Trophy } from "lucide-react";
 import { Alert, BellMark, Dialog, Logo, Skeleton } from "@/components/ui";
 import { AppearancePicker } from "@/components/theme";
 import { Announcer, Main, SignOutButton, SkipLink } from "@/components/shared/shell";
@@ -109,7 +109,7 @@ function AccountMenu() {
         type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t("Your account, language and colors, {alias}", { alias: session.alias })}
         className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control text-ink hover:bg-sunken xl:px-2"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-accent-soft text-accent"><UserRound size={20} aria-hidden /></span>
+        <span className="grid size-9 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent" aria-hidden>{session.alias.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
         <span className="hidden max-w-36 truncate text-sm font-medium xl:inline">{session.alias}</span>
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t("Your account")} size="md" footer={<SignOutButton />}>

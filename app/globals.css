@@ -211,6 +211,7 @@
   html:has(dialog[open]) { overflow: hidden; }
   body { min-height: 100dvh; background: var(--page-bg) no-repeat; font-family: var(--font-text), ui-sans-serif, system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
   h1, h2, h3 { text-wrap: balance; }
+  p, li, dd { text-wrap: pretty; }
   h1, h2 { letter-spacing: -.012em; }
   button:not(:disabled), [role="button"], summary, label:has(input), select { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

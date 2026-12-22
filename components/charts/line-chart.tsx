@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { dateShort } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import { ChartFrame, PlotArea, Tip, useWidth, type LegendItem, type TipRow } from "./frame";
-import { anchorFor, AXIS_TEXT, axisPicks, extent, linear, numberWidth, slot, ticks } from "./scale";
+import { anchorFor, AXIS_TEXT, axisPicks, extent, linear, numberWidth, slot, ticks, tidy } from "./scale";
 
 export interface LineSeries { id: string; label: string; color?: "accent" | "benchmark" | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; points: { x: string; y: number }[] }
 export interface LineChartProps {
@@ -42,7 +42,7 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
   const current = active === null || active >= n ? null : active;
 
   const yTicks = ticks(data.range[0], data.range[1], Math.max(2, Math.round(height / 60)));
-  const labels = yTicks.map((n) => yFormat(n));
+  const labels = tidy(yTicks.map((n) => yFormat(n)));
   const top = 10, bottom = height - 26;
   const left = Math.ceil(Math.max(...labels.map(numberWidth))) + 8;
   const right = Math.max(left + 1, width - 6);

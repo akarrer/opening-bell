@@ -5,6 +5,7 @@ describe("plainName", () => {
   it.each([
     ["AAPL", "Apple Inc.", "Apple"],
     ["NKE", "NIKE, Inc.", "Nike"],
+    ["AMZN", "Amazon.com, Inc.", "Amazon"],
     ["SPY", "State Street SPDR S&P 500 ETF Trust", "SPDR S&P 500 ETF"],
     ["VOO", "Vanguard S&P 500 ETF", "Vanguard S&P 500 ETF"],
     ["GRAB", "Grab Holdings Limited", "Grab"],

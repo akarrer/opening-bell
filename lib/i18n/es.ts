@@ -421,6 +421,8 @@ export const ES = {
   "You paid {total}, at {price} a {unit}.": "Pagaste {total}, a {price} por {unit}.",
   "You got {total}, at {price} a {unit}.": "Recibiste {total}, a {price} por {unit}.",
   "You can cancel it in Activity before then.": "Puedes cancelarla antes en Actividad.",
+  "You can sell {shares}, worth {value}.": "Puedes vender {shares}, con un valor de {value}.",
+  "About {amount}. You'll have {cash} to spend.": "Aproximadamente {amount}. Tendrás {cash} para gastar.",
   "You have {amount} to spend.": "Tienes {amount} para gastar.",
   "See my account": "Ver mi cuenta",
   "Make another trade": "Hacer otra orden",

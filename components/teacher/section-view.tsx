@@ -53,7 +53,7 @@ function SectionPage({ section }: { section: Section }) {
   return (
     <>
       <PageHeader
-        title={section.name}
+        beside title={section.name}
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {section.period && <span>Period {section.period}</span>}

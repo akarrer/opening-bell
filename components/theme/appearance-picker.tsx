@@ -59,14 +59,14 @@ export function AppearancePicker({ className }: { className?: string }) {
     <div className={cx("flex flex-col gap-6", className)}>
       <fieldset>
         <legend className="mb-2 font-semibold">{t("Theme")}</legend>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
           {(["system", ...THEMES] as const).map((one) => (
             <Choice key={one} name={`${id}-theme`} value={one} checked={theme === one} onPick={() => setPreferences({ theme: one })}>
               <span className={cx("flex h-29 overflow-hidden rounded-control border-2", theme === one ? "border-ink" : "border-line")}>
                 {one === "system" ? <><Preview half theme="light" accent={accent} /><Preview half theme="dark" accent={accent} /></> : <Preview theme={one} accent={accent} />}
               </span>
-              <span className="mt-1.5 flex items-center gap-1.5 leading-tight font-semibold">
-                {theme === one && <Check className="size-4 shrink-0" strokeWidth={3} aria-hidden="true" />}{t(THEME_TEXT[one][0])}
+              <span className="mt-1.5 flex items-start gap-1.5 leading-tight font-semibold">
+                {theme === one && <Check className="mt-0.5 size-4 shrink-0" strokeWidth={3} aria-hidden="true" />}{t(THEME_TEXT[one][0])}
               </span>
               <span className="block text-sm leading-snug text-ink-2">{t(THEME_TEXT[one][1])}</span>
             </Choice>

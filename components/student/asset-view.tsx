@@ -77,12 +77,14 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
   const { quote } = detail;
   const exchange = exchangeName(quote);
   const day = dateShort(quote.asOf, lang);
+  // A long fund name gets its own row on a phone, instead of a tall, narrow column beside the button.
+  const long = plainName(quote).length > 22;
   const stale = quote.marketOpen && quote.assetClass !== "fund" && updatedAt - Date.parse(quote.asOf) > STALE_MS;
   return (
     <header>
-      <div className="flex items-start gap-4">
+      <div className={`flex items-start gap-x-4 gap-y-3 ${long ? "max-sm:flex-wrap max-sm:justify-between" : ""}`}>
         <TickerMark symbol={quote.symbol} assetClass={quote.assetClass} size="lg" />
-        <div className="min-w-0 flex-1">
+        <div className={`min-w-0 flex-1 ${long ? "max-sm:order-last max-sm:basis-full" : ""}`}>
           <h1 className="font-display text-2xl font-semibold leading-tight text-ink">{plainName(quote)}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2"><AssetBadge assetClass={quote.assetClass} className="font-medium text-ink" /><span aria-hidden="true">·</span><span>{quote.symbol}{exchange && <span className="max-sm:hidden"> · {exchange}</span>}</span></p>
         </div>
@@ -142,7 +144,9 @@ function PriceChart({ detail, range, onRange, switching }: {
   const { lang, t, tx } = useLang();
   const { points, quote } = detail;
   const period = t(RANGE_WORDS[detail.range]);
-  const inDay = (iso: string) => dateShort(iso, lang), inYears = (iso: string) => monthYear(iso, lang);
+  // A coin's day ends at midnight UTC, which is the afternoon before in Denver. Use the day it ended, and today for the newest price.
+  const dayOf = (iso: string) => (quote.assetClass !== "crypto" || !iso.includes("T00:00:00") ? iso : iso === points[points.length - 1].t ? quote.asOf : iso.slice(0, 10));
+  const inDay = (iso: string) => dateShort(dayOf(iso), lang), inYears = (iso: string) => monthYear(iso, lang);
   const change = points.length > 1 && points[0].price > 0 ? points[points.length - 1].price / points[0].price - 1 : null;
   return (
     <section aria-labelledby="price-chart" className="mt-6 rounded-card bg-surface p-card shadow-card [border:var(--card-border)]" aria-busy={switching}>
@@ -150,7 +154,7 @@ function PriceChart({ detail, range, onRange, switching }: {
         <h2 id="price-chart" className="text-ink-2">
           {change === null ? t("Price over time") : tx("The price {went} {period}.", { went: <span className="font-medium text-ink">{wentWords(change, lang)}</span>, period })}
         </h2>
-        <Segmented<Range> size="sm" className="max-sm:grid max-sm:grid-cols-3" label={t("How far back to look")} value={range} onChange={onRange} options={RANGES.map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))} />
+        <Segmented<Range> size="sm" className="max-sm:grid max-sm:w-full max-sm:grid-cols-3" label={t("How far back to look")} value={range} onChange={onRange} options={RANGES.map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))} />
       </div>
       <div className={switching ? "opacity-60" : undefined}>
         <LineChart
@@ -170,7 +174,7 @@ function Position({ symbol }: { symbol: string }) {
   const waiting = data?.pendingOrders.filter((o) => o.symbol === symbol).length ?? 0;
   if (!holding && !waiting) return null;
   return (
-    <section aria-labelledby="position" className="rounded-card bg-surface p-card shadow-card [border:var(--card-border)] lg:mt-8">
+    <section aria-labelledby="position" className="rounded-card bg-surface p-card shadow-card [border:var(--card-border)] lg:mt-gap">
       <h2 id="position" className="mb-1 font-semibold text-ink">{t("What you own")}</h2>
       {holding ? (
         <>
@@ -201,7 +205,7 @@ function KeyFacts({ detail }: { detail: AssetDetail }) {
   if (sector) facts.push({ term: t("Sector"), meaning: t("The part of the economy this company works in."), value: tm(sectorName(sector)) });
   if (industry) facts.push({ term: t("Industry"), meaning: t("The kind of business it is, inside its sector."), value: tm(industry) });
   return (
-    <section aria-labelledby="facts" className="mt-8">
+    <section aria-labelledby="facts" className="mt-gap rounded-card bg-surface p-card shadow-card [border:var(--card-border)]">
       <h2 id="facts" className="mb-2 font-display text-lg font-semibold text-ink">{t("About {name}", { name: shortName(quote) })}</h2>
       <p className="mb-5 max-w-prose text-ink-2">{t(WHAT_IS[quote.assetClass])}</p>
       {yearLow !== null && yearHigh !== null && yearHigh > yearLow && (
@@ -210,7 +214,7 @@ function KeyFacts({ detail }: { detail: AssetDetail }) {
       {facts.length > 0 && (
         <dl className="grid gap-x-10 sm:grid-cols-2">
           {facts.map((f) => (
-            <div key={f.term} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+            <div key={f.term} className="flex items-baseline justify-between gap-4 border-t border-line py-2.5">
               <dt className="shrink-0 text-ink-2"><Define term={f.term}>{f.meaning}</Define></dt>
               <dd className="text-right font-num text-ink">{f.value}</dd>
             </div>
@@ -225,7 +229,7 @@ function YearRange({ low, high, now }: { low: number; high: number; now: number 
   const { t } = useLang();
   const spot = Math.min(1, Math.max(0, (now - low) / (high - low)));
   return (
-    <div className="mb-5 max-w-xl">
+    <div className="mb-5">
       <div className="mb-2 text-ink-2">
         <Define term={t("Lowest and highest this year")}>{t("The lowest and highest price over the past 12 months. The dot shows where the price is now.")}</Define>
       </div>
@@ -233,8 +237,8 @@ function YearRange({ low, high, now }: { low: number; high: number; now: number 
         <span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent" style={{ left: `${spot * 100}%` }} />
       </div>
       <div className="mt-2 flex justify-between font-num text-sm text-ink">
-        <span><span className="sr-only">{t("Lowest")} </span>{price(low)}</span>
-        <span><span className="sr-only">{t("Highest")} </span>{price(high)}</span>
+        <span><span className="font-sans text-ink-2">{t("Lowest")} </span>{price(low)}</span>
+        <span><span className="font-sans text-ink-2">{t("Highest")} </span>{price(high)}</span>
       </div>
     </div>
   );

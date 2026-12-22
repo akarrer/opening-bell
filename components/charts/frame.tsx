@@ -32,24 +32,24 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
   const emptyText = given ?? t("No data to show yet.");
   const [asTable, setAsTable] = useState(false);
   const id = useId();
+  const toggle = (
+    <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className={cx("col-start-1 row-start-3 -mb-2 min-h-11 justify-self-end rounded-control text-sm font-medium text-accent underline-offset-4 hover:underline", legend && "sm:col-start-2 sm:row-start-1 sm:mb-2")}>
+      {t(asTable ? "View as chart" : "View as table")}
+    </button>
+  );
   if (empty) {
     return <div role="img" aria-label={`${label}. ${emptyText}`} className={cx("grid place-items-center border-y border-line px-4 text-center text-ink-2", className)} style={{ height: Math.min(height, 180) }}>{emptyText}</div>;
   }
   return (
-    <div className={cx("min-w-0", className)}>
-      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-        {legend && (
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
+    <div className={cx("grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-4", legend && "sm:grid-cols-[minmax(0,1fr)_auto]", className)}>
+      {legend && (
+        <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2 sm:mb-2">
             {legend.map((l) => (
               <li key={l.label} className="inline-flex items-center gap-1.5"><Key {...l} />{l.label}{l.value && <strong className="font-num font-semibold text-ink">{l.value}</strong>}</li>
             ))}
           </ul>
-        )}
-        <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className="ml-auto min-h-11 rounded-control text-sm font-medium text-accent underline-offset-4 hover:underline">
-          {t(asTable ? "View as chart" : "View as table")}
-        </button>
-      </div>
-      <div id={id} style={{ minHeight: height }}>
+      )}
+      <div id={id} className={cx("col-start-1 row-start-2 min-w-0", legend && "sm:col-span-2")} style={{ minHeight: height }}>
         {asTable ? (
           <div className="overflow-auto" style={{ maxHeight: Math.max(height, 240) }} tabIndex={0} role="region" aria-label={t("{label}, table", { label })}>
             <table className="w-full text-sm">
@@ -70,6 +70,8 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
           </div>
         ) : children}
       </div>
+      {/* Beside the key when there is one. Under the chart when there is none, or on a phone, where the key fills the row. */}
+      {toggle}
     </div>
   );
 }

@@ -106,7 +106,7 @@ function Dashboard({ portfolio }: { portfolio: Portfolio }) {
   return (
     <>
       <PageHeader
-        title={t("Your account")} description={<MarketLine crypto={section.allowedAssets.includes("crypto")} />}
+        beside title={t("Your account")} description={<MarketLine crypto={section.allowedAssets.includes("crypto")} />}
         actions={<Button variant="secondary" icon={<SlidersHorizontal size={18} aria-hidden />} onClick={() => setEditing(true)}>{t("Edit layout")}</Button>}
       />
       {portfolio.pricesStale && (
@@ -197,7 +197,7 @@ function HoldingsWidget({ portfolio }: { portfolio: Portfolio }) {
   const { t } = useLang();
   const router = useRouter();
   return (
-    <Card title={t(WIDGET_INFO.holdings.title)} padded={false} actions={<LinkButton href="/trade" variant="secondary">{t("Find something to trade")}</LinkButton>}>
+    <Card title={t(WIDGET_INFO.holdings.title)} padded={false} actions={<LinkButton href="/trade" variant="secondary"><span className="sm:hidden">{t("Trade")}</span><span className="max-sm:hidden">{t("Find something to trade")}</span></LinkButton>}>
       <HoldingsTable
         portfolio={portfolio} onSelect={(symbol) => router.push(assetHref(symbol))}
         empty={<EmptyState title={t("You don't own anything right now")} body={t(portfolio.pendingOrders.length ? "Your order is waiting to fill. It will show up here." : "Your money is all in cash.")} />}

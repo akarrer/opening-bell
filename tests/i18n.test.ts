@@ -112,9 +112,9 @@ describe("Spanish", () => {
 
   it("titles orders", () => {
     const order = { symbol: "NKE", name: "NIKE, Inc.", assetClass: "stock", side: "buy", status: "filled", quantity: 1, requestedDollarsCents: null, requestedQuantity: null } as Order;
-    expect(orderTitle(order, "es")).toBe("Compraste 1 acción de NIKE");
-    expect(orderTitle({ ...order, side: "sell", status: "pending" }, "es")).toBe("Vender todas las acciones de NIKE");
-    expect(orderTitle({ ...order, side: "sell", status: "pending" }, "en")).toBe("Sell all shares of NIKE");
+    expect(orderTitle(order, "es")).toBe("Compraste 1 acción de Nike");
+    expect(orderTitle({ ...order, side: "sell", status: "pending" }, "es")).toBe("Vender todas las acciones de Nike");
+    expect(orderTitle({ ...order, side: "sell", status: "pending" }, "en")).toBe("Sell all shares of Nike");
     expect(pendingWhen({ assetClass: "crypto", symbol: "BTC-USD" }, "es")).toBe("Se completa al próximo precio que recibamos");
   });
 

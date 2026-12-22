@@ -2,7 +2,7 @@
 import { useId, useMemo, useState } from "react";
 import { useLang } from "@/lib/hooks/lang";
 import { ChartFrame, PlotArea, Tip, useWidth } from "./frame";
-import { AXIS_TEXT, extent, linear, numberWidth, ticks } from "./scale";
+import { AXIS_TEXT, extent, linear, numberWidth, ticks, tidy } from "./scale";
 
 export interface PlotLine { label: string; slope: number; intercept: number; color: string; dash?: boolean }
 
@@ -21,8 +21,9 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
   const current = active === null || active >= n ? null : active;
   const xTicks = ticks(...extent(dots.map((p) => p.x)), Math.max(2, Math.floor(width / 130)));
   const yTicks = ticks(...extent([...dots.map((p) => p.y), ...(yRange ?? [])]), 5);
+  const yLabels = tidy(yTicks.map(yFormat));
   const top = 30, bottom = HEIGHT - 48;
-  const left = Math.ceil(Math.max(...yTicks.map((v) => numberWidth(yFormat(v))))) + 8;
+  const left = Math.ceil(Math.max(...yLabels.map(numberWidth))) + 8;
   // Half of the last label hangs past the end of the axis, and a dot at the start needs room beside the labels.
   const right = Math.max(left + 11, width - Math.max(15, Math.ceil(numberWidth(xFormat(xTicks[xTicks.length - 1])) / 2) + 1));
   const x = linear(xTicks[0], xTicks[xTicks.length - 1], left + 10, right);
@@ -48,7 +49,7 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
               return best;
             }}>
             <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
-              {yTicks.map((v) => <g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke={v === 0 ? "var(--line-strong)" : "var(--chart-grid)"} strokeWidth={v === 0 ? 1.5 : 1} /><text {...AXIS_TEXT} x={left - 8} y={y(v) + 4} textAnchor="end">{yFormat(v)}</text></g>)}
+              {yTicks.map((v, i) => <g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke={v === 0 ? "var(--line-strong)" : "var(--chart-grid)"} strokeWidth={v === 0 ? 1.5 : 1} /><text {...AXIS_TEXT} x={left - 8} y={y(v) + 4} textAnchor="end">{yLabels[i]}</text></g>)}
               {xTicks.map((v) => <g key={v}><line x1={x(v)} x2={x(v)} y1={bottom} y2={bottom + 5} stroke="var(--line-strong)" /><text {...AXIS_TEXT} x={x(v)} y={bottom + 21} textAnchor="middle">{xFormat(v)}</text></g>)}
               <text x={0} y={14} fontSize="13" fontWeight="600" fill="var(--ink-2)">{yLabel}</text>
               <text x={right} y={HEIGHT - 8} fontSize="13" fontWeight="600" fill="var(--ink-2)" textAnchor="end">{xLabel}</text>

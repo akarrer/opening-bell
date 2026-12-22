@@ -76,6 +76,7 @@ accent pairs, the text on the board, plus gain against loss for color-blind read
 - **Run `npm run check-layout`** after changing a shared part. It measures all of this on every screen and pop-up, at three
   sizes, in every theme and both spacings. It takes about three minutes and can't save anything. Pictures go in
   `.data/layout`. Look at them too. To check only some: `node scripts/check-layout.mjs http://localhost:3010 .data/layout popup`.
+  Put `none` in place of the folder to measure without saving pictures, which is much faster.
   When you add a pop-up, add it to the list in the script.
 
 ## Languages

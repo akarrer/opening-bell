@@ -1,6 +1,6 @@
 // Measures whether things line up: every screen and pop-up, at three sizes and the widths between them, in every theme and both spacings,
 // and in Spanish for students. It opens pop-ups but can't change anything: every request that would save is blocked. Signs in to the demo school (npm run seed).
-// Usage: node scripts/check-layout.mjs [http://localhost:3010] [folder for screenshots]
+// Usage: node scripts/check-layout.mjs [http://localhost:3010] [folder for screenshots, or "none" to measure only, which is much faster]
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 const base = process.argv[2] ?? "http://localhost:3010";
 if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("Local servers only.");
 const shots = process.argv[3] ?? ".data/layout";
-mkdirSync(shots, { recursive: true });
+if (shots !== "none") mkdirSync(shots, { recursive: true });
 const demo = JSON.parse(readFileSync(".data/demo-login.json", "utf8"));
 const SIZES = { computer: { width: 1366, height: 900 }, tablet: { width: 820, height: 1100 }, phone: { width: 375, height: 740 } };
 
@@ -280,7 +280,7 @@ async function check({ size, cookies, path, open, name, pictures, widths }) {
       let off = await page.evaluate(measure);
       if (off.length) { await page.waitForTimeout(250); const still = await page.evaluate(measure); off = off.filter((p) => still.includes(p)); }
       for (const p of off) report(`${size} ${name}: ${p}`, `${theme}${density === "compact" ? " tight" : ""}`);
-      if (density === "comfortable" && pictures.includes(theme)) {
+      if (shots !== "none" && density === "comfortable" && pictures.includes(theme)) {
         // Charts redraw after the spacing changes. A picture taken too soon shows them half done.
         await page.waitForTimeout(200);
         await page.screenshot({ path: join(shots, `${size}-${name}${theme === "light" ? "" : `-${theme}`}.png`), fullPage: !open });
