@@ -27,7 +27,7 @@ export function Ask({ board, questions, answer }: { board?: boolean; questions: 
 export function Equation({ line, x, y }: { line: Line; x: string; y: string }) {
   const { tx } = useLang();
   return (
-    <div className="mb-4 rounded-control bg-sunken px-4 py-3">
+    <div className="mb-4 rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-4 py-3">
       <p className="font-num text-2xl font-semibold text-ink">{equation(line)}</p>
       <p className="mt-1 text-sm text-ink-2">{tx("{x} is {meaningX}. {y} is {meaningY}.", { x: <i>x</i>, meaningX: x, y: <i>y</i>, meaningY: y })}</p>
     </div>

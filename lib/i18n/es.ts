@@ -333,7 +333,7 @@ export const ES = {
   "Companies": "Empresas",
   "Clean energy": "Energía limpia",
   "Technology ETF": "ETF de tecnología",
-  "World stock": "Acciones del mundo",
+  "World stock": "ETF mundial",
   "These are only examples to search for. They aren't tips on what to buy.": "Son solo ejemplos para buscar. No son consejos de qué comprar.",
   "What can I trade?": "¿En qué puedo invertir?",
   "A small piece of one company. Its price goes up and down with what people will pay for that company.":

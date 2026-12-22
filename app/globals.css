@@ -142,6 +142,11 @@
 /* Early bus: sky behind the page, big soft corners. */
 [data-theme="sunrise"] { --r-card: 18px; --r-control: 10px; --card-border: 1px solid transparent; --elevation: 0 14px 34px -10px rgb(120 30 70 / .3); --board: #35122f; --board-ink: #fffafa;
   --page-bg: linear-gradient(180deg, var(--sunken) 0, var(--canvas) 22rem); }
+/* The chosen option in a row of choices. On dark themes a surface barely shows against its well, so it gets a tint, and in high contrast a solid fill. */
+:root, [data-theme] { --picked: var(--surface); --picked-ink: var(--accent); }
+[data-theme="dark"], [data-theme="midnight"], [data-theme="chalkboard"] { --picked: var(--accent-soft); }
+[data-theme="contrast"] { --picked: var(--accent); --picked-ink: var(--on-accent); }
+[data-theme="contrast"] fieldset .on-mark svg { color: inherit !important; }
 /* High contrast: no shadows, no tints doing a border's job. */
 [data-theme="contrast"] { --r-card: 0px; --r-control: 0px; --card-border: 2px solid #fff; --card-shadow: none; --elevation: 0 0 0 2px #fff; --board: #000; --board-ink: #fff; --well-edge: #fff; --plate-edge: currentColor; }
 

@@ -57,7 +57,7 @@ export function PageHeader({ title, description, actions, beside = false }: { ti
     <header className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h1 className="font-display text-2xl leading-tight font-bold text-ink sm:text-3xl">{title}</h1>
-        {description && <div className="mt-1 max-w-prose text-ink-2">{description}</div>}
+        {description && <div className="mt-1 max-w-prose text-pretty text-ink-2">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

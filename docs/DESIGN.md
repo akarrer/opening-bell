@@ -73,6 +73,11 @@ accent pairs, the text on the board, plus gain against loss for color-blind read
 - **Pop-ups:** use `Dialog`. Its title, body and close X share the margins, and its buttons fill the width on a phone. A button
   beside a field gets `sm:pt-7.5`, so it meets the field on a computer and sits close under it on a phone.
 - **Notes** (`Define`, chart `Tip`) keep themselves on the screen.
+- **The chosen option is never marked by color alone**: a tint or solid fill (`--picked`) in a row of choices, a line on the
+  current page in both menus.
+- **"View as table"** sits beside the chart's key, or under the chart when there is no key or on a phone. It is one button that moves.
+- **Axis labels drop zeros they all share** (`tidy`): "$350", not "$350.00". Shares of a whole keep one decimal except 0% and 100%.
+- **A time never splits** across lines ("7:30 AM").
 - **Run `npm run check-layout`** after changing a shared part. It measures all of this on every screen and pop-up, at three
   sizes, in every theme and both spacings. It takes about three minutes and can't save anything. Pictures go in
   `.data/layout`. Look at them too. To check only some: `node scripts/check-layout.mjs http://localhost:3010 .data/layout popup`.

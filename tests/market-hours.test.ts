@@ -31,12 +31,12 @@ describe("market hours", () => {
     try {
       for (const zone of ["America/New_York", "America/Los_Angeles", "Asia/Tokyo", "UTC"]) {
         process.env.TZ = zone;
-        expect(clockTime(ms), zone).toBe("7:30 AM");
-        expect(whenWords(ms, sundayNight, "en"), zone).toBe("tomorrow at 7:30 AM");
-        expect(whenWords(ms, sundayNight, "es"), zone).toBe("mañana a las 7:30 AM");
-        expect(whenWords(Date.parse("2026-12-24T18:00:00Z"), ms, "en"), zone).toBe("Thursday at 11:00 AM");
+        expect(clockTime(ms), zone).toBe("7:30\u00a0AM");
+        expect(whenWords(ms, sundayNight, "en"), zone).toBe("tomorrow at 7:30\u00a0AM");
+        expect(whenWords(ms, sundayNight, "es"), zone).toBe("mañana a las 7:30\u00a0AM");
+        expect(whenWords(Date.parse("2026-12-24T18:00:00Z"), ms, "en"), zone).toBe("Thursday at 11:00\u00a0AM");
         expect(dateShort(new Date(sundayNight).toISOString()), zone).toContain("Dec 20");
-        expect(dateTime("2026-07-08T13:30:00Z"), zone).toContain("7:30 AM"); // summer time too
+        expect(dateTime("2026-07-08T13:30:00Z"), zone).toContain("7:30\u00a0AM"); // summer time too
       }
     } finally { process.env.TZ = was; }
   });

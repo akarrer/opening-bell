@@ -242,7 +242,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
           {mode === "dollars" && !sellAll ? t("The number of {units} may change a little if the price moves first.", { units }) : t("The total may change a little if the price moves first.")}
         </p>
         {reason.trim() && (
-          <p className="mt-4 break-words rounded-control bg-sunken px-3 py-2 text-sm text-ink"><span className="text-ink-2">{t("Why:")} </span>{reason.trim()}</p>
+          <p className="mt-4 break-words rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-3 py-2 text-sm text-ink"><span className="text-ink-2">{t("Why:")} </span>{reason.trim()}</p>
         )}
         {blocked && <div className="mt-4"><Alert tone="warning">{t("The price moved and this order no longer fits your account. Change the order to fix it.")}</Alert></div>}
         {error && (
@@ -305,7 +305,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
               </div>
             </div>
 
-            <p className="rounded-control bg-sunken px-3 py-2 text-ink" aria-live="polite">
+            <p className="rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-3 py-2 text-ink" aria-live="polite">
               {estimate && (!estimate.problem || estimate.problem === "small")
                 ? tx(buying ? "About {amount}. {cash} left." : "About {amount}. You'll have {cash} to spend.", { amount: mode === "dollars" ? aboutShares : money(estimate.cents), cash: <b className="font-num font-semibold">{money(estimate.cashAfterCents)}</b> })
                 : buying ? tx("You have {amount} to spend.", { amount: <b className="font-num font-semibold">{money(account.buyingPowerCents)}</b> })

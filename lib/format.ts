@@ -49,7 +49,7 @@ export const wentWords = (fraction: number, lang: Lang) =>
     : say(lang, fraction > 0 ? "went up {change}" : "went down {change}", { change: percent.format(Math.abs(fraction)) });
 /** Unsigned share of a whole: 0.254 -> "25.4%", 0.06 -> "6.0%", so a column lines up. None and all stay "0%" and "100%". */
 export const share = (fraction: number) =>
-  fraction > 0 && fraction < 0.001 ? "<0.1%" : signed(fraction, (v) => (v === 0 || v === 1 ? percent0 : percent1).format(v));
+  fraction > 0 && fraction < 0.001 ? "<0.1%" : signed(fraction, (v) => (v === 0 || v >= 0.9995 ? percent0 : percent1).format(v));
 /** Every digit there is, for a box someone can edit or a limit they can't go over. */
 export const qty = (n: number) => signed(n, (v) => (v > 0 && v < 0.000001 ? "<0.000001" : shares.format(v)));
 /** Easier to read: 22.337574 -> "22.338", 0.148716 -> "0.1487". */
@@ -68,7 +68,8 @@ const time = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit
 const classYear = new Intl.DateTimeFormat(LOCALE, { year: "numeric", timeZone: CLASS_TZ });
 const yearOf = (at: Date) => Number(classYear.format(at));
 /** "7:30 AM" in every language, in Mountain Time. */
-export const clockTime = (at: number | string) => time.format(new Date(at));
+/** The space is one that can't break, so "7:30" and "AM" stay on one line. */
+export const clockTime = (at: number | string) => time.format(new Date(at)).replace(/\s/g, "\u00a0");
 /** "Jan 2026" */
 export const monthYear = (iso: string, lang: Lang) => DATES[lang].monthYear.format(new Date(iso));
 
