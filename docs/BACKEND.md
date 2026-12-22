@@ -30,7 +30,7 @@ See `.env.example`. `DATA_KEY` is required in production. Back it up apart from 
 - **One server:** `next build`, `next start` behind HTTPS. The built-in database is fine for one process with a disk that persists. Only one process may use the folder, and a lock file enforces that.
 - **Vercel or several servers:** set `DATABASE_URL` to Postgres. Price caches are per process, so more processes mean more calls to the feed.
 - HTTPS is required in production, because the session cookie is `Secure`.
-- Put a proxy you trust in front. Address limits use the last `X-Forwarded-For` entry. Without a proxy, callers can fake it, and only the per-account lockouts protect sign-in.
+- Put a proxy you trust in front. Address limits use the last `X-Forwarded-For` entry. If the host has more than one proxy, set `CLIENT_ADDRESS_HEADER` to the header it always overwrites with the visitor's address. Without a proxy, callers can fake it, and only the per-account lockouts protect sign-in.
 - **Backups:** Postgres: your host's backups or `pg_dump`. Built-in: stop the app and copy the data folder. Deleted students stay in old backups until those expire, so keep backups for a short, written-down time.
 
 ## Price feed
@@ -42,5 +42,7 @@ Not handled: spin-offs, mergers, ticker changes and delistings. A holding with n
 
 ## Commands
 - `npx vitest run`: tests, with no network.
+- `TEST_POSTGRES_URL=postgres://user@127.0.0.1:5432/postgres npx vitest run`: the same tests on a local Postgres server. They make and drop databases named `obtest_...`.
+- `GET /api/health`: 200 when the app and its database answer, 503 when they don't.
 - `node scripts/check-feed.mjs`: checks the live feed.
 - `node scripts/seed-demo.mjs`: demo data. Stop the dev server first, or use another `DATA_DIR` for both. Sign-in details go to `demo-login.json` in the data folder.
