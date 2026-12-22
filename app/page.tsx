@@ -64,7 +64,7 @@ export default async function Home() {
         <div className="flex flex-wrap items-center gap-2"><LanguageButton /><LinkButton href="/login" variant="secondary" className="max-sm:hidden">{t("Teacher sign in")}</LinkButton></div>
       </div></header>
       <main>
-        <section className="on-board forced-colors:border-y">
+        <section className="on-board -mt-px forced-colors:border-y">
           <div className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16 lg:pt-14 lg:pb-20">
             <div className="min-w-0">
               <MarketNote />

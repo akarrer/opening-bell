@@ -1,15 +1,21 @@
 import type { Phrase } from "@/lib/i18n";
 import type { AssetClass } from "@/lib/types";
 
+/** Names that no rule gets right. */
+const KNOWN_AS: Record<string, string> = { NKE: "Nike" };
+
 /** "Apple Inc." reads better as "Apple". For lists, where a long name can be cut off. */
 export function plainName(asset: { name: string; symbol: string }): string {
   const name = asset.name
     .replace(/,?\s+(Class [A-C] )?(Common Stock|Ordinary Shares?)$/i, "")
-    .replace(/,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Ltd\.?|Limited|plc|N\.V\.|S\.A\.|AG|SE|PBC)$/i, "")
+    .replace(/,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Ltd\.?|Limited|plc|N\.V\.|S\.A\.|AG|SE|PBC|Oyj)$/i, "")
+    .replace(/^(.{3,}?),? (Holdings|Group)$/, "$1")
+    .replace(/^State Street (?=SPDR )/, "")
+    .replace(/ ETF Trust$/, " ETF")
     .replace(/ USD$/, "")
     .replace(/^The /, "")
     .trim();
-  return name || asset.symbol;
+  return KNOWN_AS[asset.symbol] ?? (name || asset.symbol);
 }
 
 /** The price feed's names for two sectors say nothing to most people. */
