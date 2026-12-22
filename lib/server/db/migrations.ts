@@ -135,6 +135,10 @@ CREATE TABLE audit_log (
 CREATE INDEX audit_teacher ON audit_log(teacher_id, at DESC);
 CREATE INDEX audit_student ON audit_log(student_id);
 `,
+}, {
+  // Off until the teacher turns it on: it shows classmates' numbers, without names or nicknames.
+  id: "002_share_math",
+  sql: "ALTER TABLE sections ADD COLUMN share_math boolean NOT NULL DEFAULT false",
 }];
 
 export async function migrate(db: Db): Promise<void> {

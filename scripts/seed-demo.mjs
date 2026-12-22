@@ -100,7 +100,7 @@ async function trade(tx, account, [dayNumber, symbol, side, portion]) {
 
 const classes = [];
 for (const [c, name] of ["Algebra 1", "Geometry", "Personal Finance"].entries()) {
-  const section = await createSection(teacherId, { name, period: String(c + 2), requireReason: c === 2 });
+  const section = await createSection(teacherId, { name, period: String(c + 2), requireReason: c === 2, shareMath: c === 0 });
   await db.query("UPDATE sections SET created_at = $2 WHERE id = $1", [section.id, new Date(calendar[0].t - 3_600_000 + c * 1000).toISOString()]);
   const plans = some(MIX, STUDENTS_PER_CLASS);
   for (let i = 0; i < STUDENTS_PER_CLASS; i++) {

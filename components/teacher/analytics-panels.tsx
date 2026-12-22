@@ -10,10 +10,8 @@ import { useStudentLabel } from "@/lib/hooks/teacher";
 import { Define } from "@/components/shared/define";
 import { Reading } from "@/components/shared/reading";
 import { plainName, plural } from "@/components/shared/text";
+import { MIN_GROUP } from "@/lib/math-lab";
 import { CheckIns } from "./flags";
-
-/** Below this many students a spread says more about one person than about the class. */
-export const MIN_GROUP = 5;
 
 type SectionSummary = Analytics["sections"][number];
 

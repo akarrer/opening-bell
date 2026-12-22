@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageMiss, at, bestLine, equation, letter, pieces, steps, through, tidy, trendOf, twoWay } from "@/lib/math-lab";
+import { dailyChanges, averageMiss, at, bestLine, equation, letter, pieces, steps, through, tidy, trendOf, twoWay } from "@/lib/math-lab";
 
 const M = "\u2212";
 describe("lines through points", () => {
@@ -51,4 +51,21 @@ describe("writing it down", () => {
   ])("%o is %s", (line, text) => expect(equation(line)).toBe(text));
   it("letters go past Z", () => expect([0, 25, 26, 27, 52].map(letter)).toEqual(["A", "Z", "AA", "AB", "BA"]));
   it("never writes a minus zero", () => expect(tidy(-0.00001)).toBe("0"));
+});
+
+describe("daily changes of two prices", () => {
+  const p = (day: string, price: number) => ({ t: `${day}T14:30:00.000Z`, price });
+  it("pairs days both traded and skips the rest", () => {
+    // Bitcoin trades on the weekend and the stock doesn't, so Monday is compared with Friday for both.
+    const stock = [p("2026-02-05", 100), p("2026-02-06", 110), p("2026-02-09", 99)];
+    const coin = [{ t: "2026-02-05T00:00:00.000Z", price: 50 }, { t: "2026-02-06T00:00:00.000Z", price: 40 }, { t: "2026-02-07T00:00:00.000Z", price: 500 }, { t: "2026-02-09T00:00:00.000Z", price: 60 }];
+    const d = dailyChanges(stock, coin);
+    expect(d.map((x) => x.day.slice(0, 10))).toEqual(["2026-02-06", "2026-02-09"]);
+    expect(d[0].x).toBeCloseTo(10); expect(d[0].y).toBeCloseTo(-20);
+    expect(d[1].x).toBeCloseTo(-10); expect(d[1].y).toBeCloseTo(50);
+  });
+  it("has nothing to say about one day", () => {
+    expect(dailyChanges([p("2026-02-05", 1)], [p("2026-02-05", 1)])).toEqual([]);
+    expect(dailyChanges([], [])).toEqual([]);
+  });
 });

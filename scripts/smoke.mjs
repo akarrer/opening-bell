@@ -43,7 +43,7 @@ r = await b("POST", "/student/orders", { symbol: "BTC-USD", side: "sell", sellAl
 r = await b("POST", "/student/orders", { symbol: "AAPL", side: "buy", dollarsCents: -500, clientId: randomUUID() }); ok("negative amount refused", r.status === 400 || r.status === 422, r.status);
 const oid = twice[0].json.id; ok("B can't cancel A's order", (await b("DELETE", `/student/orders/${oid}`)).status === 404);
 r = await a("POST", "/student/orders", { symbol: "BTC-USD", side: "sell", sellAll: true, clientId: randomUUID() }); ok("sell all bitcoin", r.json?.status === "filled", `realized ${r.json?.realizedCents}c`);
-let leak = ""; for (const path of ["/me", "/student/portfolio", "/student/leaderboard", "/student/orders", "/student/history"]) { const t = (await b("GET", path)).text; if (/zebulon|quartz/i.test(t)) leak += path; }
+let leak = ""; for (const path of ["/me", "/student/portfolio", "/student/leaderboard", "/student/math", "/student/orders", "/student/history"]) { const t = (await b("GET", path)).text; if (/zebulon|quartz/i.test(t)) leak += path; }
 ok("classmate B never receives A's name", !leak, leak);
 const roster = (await teacher("GET", `/teacher/sections/${section.id}/analytics`)); ok("teacher sees real names", /Zebulon Quartz/.test(roster.text), `${roster.ms}ms`);
 const sid = roster.json.students[0].id;

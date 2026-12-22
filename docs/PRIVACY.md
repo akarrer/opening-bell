@@ -9,6 +9,7 @@ Opening Bell is built to help a school meet its duties under FERPA. **Software c
 | Student's PIN | One-way hash (scrypt) | Nobody |
 | Nickname such as "Cosmic Otter" | Plain text | The student, their teacher, and classmates if the ranking is on |
 | Pretend trades, holdings, watchlist, display settings, language picked | Plain text, linked to a random id | The student. The teacher sees trades and holdings, and can export all of it. |
+| How each student invests (number of investments and trades, spread-out score, percent in cash and in the biggest holding, owns crypto or a fund) | Worked out when needed, not stored | Classmates, as lettered points without names, nicknames or returns, only if the teacher shares it and 5 or more have traded |
 | Reasons written for trades | Encrypted | The student and their teacher |
 | Teacher's name and email | Plain text | That teacher |
 | Teacher's password | One-way hash (scrypt) | Nobody |
@@ -37,7 +38,7 @@ From a student's page a teacher can download everything kept about that student,
 - Cover requests from parents and students to see records, and have a plan for a breach.
 - Use HTTPS, limit who can reach the server, keep `DATA_KEY` secret, and set how long backups last.
 - **Names in downloads are no longer protected by the app.** Use the version without names unless you need them, and store files where your school allows.
-- Turn on "hide names" before projecting. In a small class, people may guess who a nickname belongs to. Turn the ranking off if that is a worry.
+- Turn on "hide names" before projecting. In a small class, people may guess who a nickname belongs to. Turn the ranking off if that is a worry. The same goes for sharing class data on the Math page: a student who knows a friend's number of trades could pick out their point.
 
 ## Limits to know about
 - A 6-digit PIN is weaker than a password. Five wrong tries lock the account for about five minutes, and teachers can reset PINs.

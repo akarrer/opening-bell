@@ -94,13 +94,24 @@ export interface Portfolio {
 export interface HistoryPoint { date: string; valueCents: number; /** $10,000 in SPY over the same days. */ benchmarkCents: number }
 export interface LeaderboardRow { rank: number; alias: string; gainPct: number; isMe: boolean }
 
+/** One student in the class data set. No id, name, nickname or return, so it can't be matched to the ranks. */
+export interface ClassPoint {
+  owned: number; trades: number; spread: number;
+  /** Whole percents of the account. */ biggest: number; cash: number;
+  crypto: boolean; fund: boolean;
+}
+export type ClassMath =
+  | { state: "off" | "few" }
+  /** `me` is the student's own place in the list, or null before their first trade. */
+  | { state: "ready"; points: ClassPoint[]; me: number | null };
+
 // ---------- teacher ----------
 export interface Section {
   id: string; name: string; period: string | null; joinCode: string; joinOpen: boolean; tradingOpen: boolean;
-  allowedAssets: AssetClass[]; requireReason: boolean; showLeaderboard: boolean; studentCount: number; createdAt: string; archived: boolean;
+  allowedAssets: AssetClass[]; requireReason: boolean; showLeaderboard: boolean; /** Students can use the class data on the Math page. */ shareMath: boolean; studentCount: number; createdAt: string; archived: boolean;
 }
 export type SectionInput = Partial<Pick<Section,
-  "name" | "period" | "joinOpen" | "tradingOpen" | "allowedAssets" | "requireReason" | "showLeaderboard" | "archived">>;
+  "name" | "period" | "joinOpen" | "tradingOpen" | "allowedAssets" | "requireReason" | "showLeaderboard" | "shareMath" | "archived">>;
 export type FlagId = "not_started" | "inactive" | "concentrated" | "high_turnover" | "mostly_cash";
 export interface StudentRow {
   id: string; name: string; alias: string; sectionId: string; sectionName: string;

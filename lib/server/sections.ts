@@ -5,7 +5,7 @@ import type { Row } from "./db";
 import { iso } from "./dates";
 import { AppError, notFound } from "./errors";
 import { runtime } from "./runtime";
-import { forgetRanking } from "./valuation";
+import { forgetClass } from "./valuation";
 
 /** No vowels (no accidental words) and no look-alikes such as 0/O, 1/I/L, 2/Z, 5/S and 8/B. */
 const CODE_LETTERS = "CDFGHJKMNPQRTVWXY34679";
@@ -13,13 +13,13 @@ const newCode = () => Array.from({ length: 6 }, () => CODE_LETTERS[randomInt(COD
 
 const COLUMNS: Record<keyof SectionInput, string> = {
   name: "name", period: "period", joinOpen: "join_open", tradingOpen: "trading_open", allowedAssets: "allowed_assets",
-  requireReason: "require_reason", showLeaderboard: "show_leaderboard", archived: "archived",
+  requireReason: "require_reason", showLeaderboard: "show_leaderboard", shareMath: "share_math", archived: "archived",
 };
 
 const toSection = (r: Row): Section => ({
   id: r.id as string, name: r.name as string, period: r.period as string | null, joinCode: r.join_code as string,
   joinOpen: r.join_open as boolean, tradingOpen: r.trading_open as boolean, allowedAssets: r.allowed_assets as AssetClass[],
-  requireReason: r.require_reason as boolean, showLeaderboard: r.show_leaderboard as boolean,
+  requireReason: r.require_reason as boolean, showLeaderboard: r.show_leaderboard as boolean, shareMath: r.share_math as boolean,
   studentCount: Number(r.student_count), createdAt: iso(new Date(r.created_at as string).getTime()), archived: r.archived as boolean,
 });
 const SELECT = `SELECT c.*, (SELECT count(*) FROM students s WHERE s.section_id = c.id) AS student_count
@@ -49,14 +49,14 @@ async function unusedCode(): Promise<string> {
 export async function createSection(teacherId: string, input: SectionInput & { name: string }): Promise<Section> {
   const { db, now } = await runtime();
   const s = {
-    period: null, joinOpen: true, tradingOpen: true, allowedAssets: ASSET_CLASSES, requireReason: false, showLeaderboard: true,
+    period: null, joinOpen: true, tradingOpen: true, allowedAssets: ASSET_CLASSES, requireReason: false, showLeaderboard: true, shareMath: false,
     archived: false, ...input,
   };
   const [row] = await db.query<{ id: string }>(
-    `INSERT INTO sections (teacher_id, name, period, join_code, join_open, trading_open, allowed_assets, require_reason, show_leaderboard, archived, created_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11) RETURNING id`,
+    `INSERT INTO sections (teacher_id, name, period, join_code, join_open, trading_open, allowed_assets, require_reason, show_leaderboard, share_math, archived, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12) RETURNING id`,
     [teacherId, s.name, s.period, await unusedCode(), s.joinOpen, s.tradingOpen, JSON.stringify(s.allowedAssets), s.requireReason,
-      s.showLeaderboard, s.archived, iso(now())]);
+      s.showLeaderboard, s.shareMath, s.archived, iso(now())]);
   return getSection(teacherId, row.id);
 }
 
@@ -88,5 +88,5 @@ export async function deleteSection(teacherId: string, id: string): Promise<void
     if (!row) throw notFound("class");
     await audit(tx, { teacherId, action: "section.delete", detail: `Deleted the class ${row.name} and ${students.n} student records` });
   });
-  forgetRanking(id);
+  forgetClass(id);
 }

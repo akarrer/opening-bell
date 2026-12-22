@@ -11,7 +11,7 @@ import { nameIndex, sealName, studentName } from "./names";
 import { ordersFor } from "./orders";
 import { runtime } from "./runtime";
 import { endStudentSessions } from "./sessions";
-import { forgetRanking, historyOf, portfolioOf } from "./valuation";
+import { forgetClass, historyOf, portfolioOf } from "./valuation";
 
 export async function studentDetail(teacherId: string, studentId: string): Promise<StudentDetail> {
   const [account] = await currentAccounts({ teacherId, studentId });
@@ -70,7 +70,7 @@ export async function updateStudent(
     }
     return [before.sectionId, sectionId];
   });
-  touched.forEach(forgetRanking);
+  touched.forEach(forgetClass);
 }
 
 /** Erases the student: sessions, orders, ledger, holdings and watchlist go with the row. */
@@ -82,5 +82,5 @@ export async function deleteStudent(teacherId: string, studentId: string): Promi
     await audit(tx, { teacherId, action: "student.delete", detail: `Deleted ${student.alias} from ${student.sectionName}` });
     return student.sectionId;
   });
-  forgetRanking(sectionId);
+  forgetClass(sectionId);
 }

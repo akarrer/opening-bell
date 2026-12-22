@@ -182,7 +182,7 @@ const at = `/teacher/sections/${section.id}`;
 // [name, path, how to open the pop-up or state, sizes it exists at]
 const STUDENT = [
   ["new-home", "/home"], // What every student sees first: nothing bought yet, two things saved.
-  ["start", "/"], ["join", "/join"], ["home", "/home"], ["trade", "/trade"], ["investment", "/trade/AAPL"], ["activity", "/activity"], ["ranks", "/ranks"],
+  ["start", "/"], ["join", "/join"], ["home", "/home"], ["trade", "/trade"], ["investment", "/trade/AAPL"], ["activity", "/activity"], ["ranks", "/ranks"], ["math-functions", "/math"], ["math-days", "/math?unit=6"], ["math-class", "/math?unit=6&data=class"],
   ["popup-account", "/home", (p) => p.locator("header [aria-haspopup=dialog]").click()],
   ["popup-word", "/home", (p) => p.locator("main button[aria-expanded].cursor-help").first().click()],
   ["popup-chart-left", "/home", (p) => hoverChart(p, 0.45)], ["popup-chart-right", "/home", (p) => hoverChart(p, 0.97)],

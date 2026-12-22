@@ -1,4 +1,5 @@
-import type { Holding, HistoryPoint, LeaderboardRow, Portfolio } from "@/lib/types";
+import type { ClassMath, ClassPoint, Holding, HistoryPoint, LeaderboardRow, Portfolio } from "@/lib/types";
+import { classPoint, MIN_GROUP } from "@/lib/math-lab";
 import { currentAccounts, freeCash, isTrade, symbolsOf, type Account, type Entry } from "./accounts";
 import { addDays, daysBetween, iso, isWeekend, marketDay } from "./dates";
 import { AppError, notFound, pricesDown } from "./errors";
@@ -8,6 +9,7 @@ import type { MarketService, Price } from "./market/service";
 import { fromMicros, valueCents } from "./money";
 import { ordersFor } from "./orders";
 import { runtime } from "./runtime";
+import { diversification } from "./stats";
 
 export const BENCHMARK = "SPY";
 
@@ -216,4 +218,29 @@ export async function leaderboard(studentId: string): Promise<LeaderboardRow[]> 
   });
   return rows.map((r) => ({ rank: r.rank, alias: r.alias, gainPct: r.gainPct, isMe: r.id === studentId }));
 }
-export const forgetRanking = (sectionId: string) => { rankings.__openingBellRanks?.delete(sectionId); };
+/** Drops what is remembered about a class after a student or class is moved or deleted. */
+export const forgetClass = (sectionId: string) => { rankings.__openingBellRanks?.delete(sectionId); classData.__openingBellMath?.delete(sectionId); };
+
+const classData = globalThis as typeof globalThis & { __openingBellMath?: SharedCache<{ id: string; point: ClassPoint }[]> };
+/** The class as a data set for the Math page. Letters match the teacher's board, because both sort by id. The ids stay here. */
+export async function classMath(studentId: string): Promise<ClassMath> {
+  const { db, now } = await runtime();
+  const [section] = await db.query(
+    "SELECT c.id, c.share_math FROM sections c JOIN students s ON s.section_id = c.id WHERE s.id = $1", [studentId]);
+  if (!section?.share_math) return { state: "off" };
+  const cache = (classData.__openingBellMath ??= new SharedCache(() => Date.now(), 500));
+  const rows = await cache.get(section.id as string, RANK_TTL, async () => {
+    const accounts = (await currentAccounts({ classOf: studentId })).filter((a) => a.entries.some(isTrade));
+    const prices = await pricesForAccounts(accounts, now());
+    return accounts.sort((a, b) => (a.id < b.id ? -1 : 1)).map((a) => {
+      const { holdings, totalCents } = valueAccount(a, prices);
+      return { id: a.id, point: classPoint({
+        holdingsCount: holdings.length, tradeCount: a.entries.filter(isTrade).length, diversification: diversification(holdings),
+        topHolding: holdings[0] ?? null, cashPct: totalCents > 0 ? a.cashCents / totalCents : 0, owns: holdings.map((h) => h.assetClass),
+      }) };
+    });
+  });
+  if (rows.length < MIN_GROUP) return { state: "few" };
+  const me = rows.findIndex((r) => r.id === studentId);
+  return { state: "ready", points: rows.map((r) => r.point), me: me < 0 ? null : me };
+}

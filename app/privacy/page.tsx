@@ -10,6 +10,7 @@ export const generateMetadata = () => titled("Privacy");
 const WHO_SEES: { what: Phrase; who: Phrase }[] = [
   { what: "Your name", who: "You and your teacher" },
   { what: "Your nickname and total gain", who: "Your class, if your teacher turns on ranks" },
+  { what: "How you invest, as an unnamed point on a graph", who: "Your class, if your teacher shares class data for math" },
   { what: "What you own and your trades", who: "You and your teacher" },
   { what: "The reasons you write", who: "You and your teacher" },
   { what: "Your PIN", who: "No one. Your teacher can reset it but can't look it up." },

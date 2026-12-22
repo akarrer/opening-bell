@@ -49,6 +49,7 @@ export const api = {
   placeOrder: (b: T.OrderRequest) => call<T.Order>("POST", "/student/orders", b),
   cancelOrder: (id: string) => call<T.Order>("DELETE", `/student/orders/${id}`),
   leaderboard: () => get<T.LeaderboardRow[]>("/student/leaderboard"),
+  classMath: () => get<T.ClassMath>("/student/math"),
   watchlist: () => get<T.Quote[]>("/student/watchlist"),
   watch: (symbol: string) => call<void>("PUT", `/student/watchlist/${e(symbol)}`),
   unwatch: (symbol: string) => call<void>("DELETE", `/student/watchlist/${e(symbol)}`),

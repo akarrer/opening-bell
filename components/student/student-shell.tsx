@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, House, ListChecks, Trophy, UserRound } from "lucide-react";
+import { ArrowLeftRight, ChartScatter, House, ListChecks, Trophy, UserRound } from "lucide-react";
 import { Alert, BellMark, Dialog, Logo, Skeleton } from "@/components/ui";
 import { AppearancePicker } from "@/components/theme";
 import { Announcer, Main, SignOutButton, SkipLink } from "@/components/shared/shell";
@@ -18,6 +18,7 @@ const NAV: { href: string; label: Phrase; icon: typeof House }[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/trade", label: "Trade", icon: ArrowLeftRight },
   { href: "/activity", label: "Activity", icon: ListChecks },
+  { href: "/math", label: "Math|menu", icon: ChartScatter },
   { href: "/ranks", label: "Ranks", icon: Trophy },
 ];
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -56,17 +57,17 @@ function Header() {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:gap-6 md:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:px-6 xl:gap-6">
         <Link href="/home" aria-label={t("Opening Bell home")} className="shrink-0"><BellMark className="size-9 sm:hidden" /><Logo className="max-sm:hidden" /></Link>
-        <nav aria-label={t("Main")} className="hidden h-full md:block">
-          <ul className="flex h-full gap-1">
+        <nav aria-label={t("Main")} className="hidden h-full min-w-0 md:block">
+          <ul className="flex h-full xl:gap-1">
             {NAV.map(({ href, label }) => {
               const current = isCurrent(pathname, href);
               return (
                 <li key={href}>
                   <Link
                     href={href} aria-current={current ? "page" : undefined}
-                    className={`flex h-full items-center border-b-2 px-3 font-medium ${current ? "border-accent text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}
+                    className={`flex h-full items-center border-b-2 px-2 font-medium xl:px-3 ${current ? "border-accent text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}
                   >
                     {t(label)}
                   </Link>
@@ -75,7 +76,7 @@ function Header() {
             })}
           </ul>
         </nav>
-        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+        <div className="ml-auto flex items-center gap-2 sm:gap-3 xl:gap-4">
           <LanguageButton className="max-lg:hidden" />
           <BuyingPower />
           <AccountMenu />
@@ -106,10 +107,10 @@ function AccountMenu() {
     <>
       <button
         type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t("Your account, language and colors, {alias}", { alias: session.alias })}
-        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control text-ink hover:bg-sunken lg:px-2"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control text-ink hover:bg-sunken xl:px-2"
       >
         <span className="grid size-9 place-items-center rounded-full bg-accent-soft text-accent"><UserRound size={20} aria-hidden /></span>
-        <span className="hidden max-w-36 truncate text-sm font-medium lg:inline">{session.alias}</span>
+        <span className="hidden max-w-36 truncate text-sm font-medium xl:inline">{session.alias}</span>
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t("Your account")} size="md" footer={<SignOutButton />}>
         <dl className="mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
@@ -135,7 +136,7 @@ function BottomNav() {
   const pathname = usePathname();
   return (
     <nav aria-label={t("Main")} className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {NAV.map(({ href, label, icon: Icon }) => {
           const current = isCurrent(pathname, href);
           return (

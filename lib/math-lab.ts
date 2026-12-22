@@ -1,4 +1,6 @@
-/** The math behind the Math tab: lines through points, two-way tables, and functions of a day. No React, no app data. */
+import type { ClassPoint, PricePoint, StudentRow } from "./types";
+
+/** The math behind the Math pages: lines through points, two-way tables, and functions of a day. No React. */
 export interface Point { x: number; y: number }
 export interface Line { slope: number; intercept: number }
 
@@ -68,5 +70,23 @@ export function equation({ slope, intercept }: Line): string {
   if (!mx) return `y = ${intercept < 0 ? MINUS : ""}${b}`;
   return `y = ${mx} ${intercept < 0 ? MINUS : "+"} ${b}`;
 }
+/** With fewer students, people could guess whose point is whose. */
+export const MIN_GROUP = 5;
+
+/** What the class data set says about one student. The board and the students' screens both use it, so they show the same numbers. */
+export const classPoint = (s: Pick<StudentRow, "holdingsCount" | "tradeCount" | "diversification" | "topHolding" | "cashPct" | "owns">): ClassPoint => ({
+  owned: s.holdingsCount, trades: s.tradeCount, spread: Math.round(s.diversification),
+  biggest: Math.round((s.topHolding?.weight ?? 0) * 100), cash: Math.round(s.cashPct * 100),
+  crypto: s.owns.includes("crypto"), fund: s.owns.includes("etf") || s.owns.includes("fund"),
+});
+
+/** How much two prices changed, in percent, on each day that has both. Days only one of them traded are skipped. */
+export function dailyChanges(a: PricePoint[], b: PricePoint[]): { day: string; x: number; y: number }[] {
+  const day = (p: PricePoint) => p.t.slice(0, 10);
+  const other = new Map(b.map((p) => [day(p), p.price]));
+  const both = a.flatMap((p) => { const y = other.get(day(p)); return y ? [{ t: p.t, x: p.price, y }] : []; });
+  return both.slice(1).map((p, i) => ({ day: p.t, x: (p.x / both[i].x - 1) * 100, y: (p.y / both[i].y - 1) * 100 }));
+}
+
 /** A, B, ... Z, AA, AB. Points on the board carry letters, never names or nicknames. */
 export const letter = (i: number): string => (i >= 26 ? letter(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26));

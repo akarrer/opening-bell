@@ -29,6 +29,6 @@ Or double-click `start-dev.cmd`, then open http://localhost:3010.
 Read `docs/PRIVACY.md` and `docs/BACKEND.md`. The school must approve it, hosting needs a data agreement,
 and the built-in price feed is unofficial, so a school rollout needs a licensed one.
 
-The Math tab and the lessons it goes with: `docs/MATH_UNITS.md`.
+The Math tab, the students' Math page and the lessons they go with: `docs/MATH_UNITS.md`.
 
 More: `docs/CONTRACT.md` (how the pieces fit), `docs/DESIGN.md` (look and feel).

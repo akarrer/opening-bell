@@ -80,7 +80,7 @@ function SectionPage({ section }: { section: Section }) {
               {(data) =>
                 tab === "students" ? <StudentsPanel section={section} students={data.students} onChanged={analytics.reload} />
                 : tab === "trades" ? <TradesAndHoldings data={data} />
-                : tab === "math" ? <MathLab data={data} />
+                : tab === "math" ? <MathLab data={data} section={section} />
                 : <AnalyticsPanels data={data} />}
             </ResourceView>
           )}

@@ -40,7 +40,7 @@ export const passwordInput = z.strictObject({ password: z.string("Enter your pas
 export const sectionUpdateInput = z.strictObject({
   name: line(60, "Give the class a name."),
   period: z.string().trim().max(20, "Use 20 letters or fewer.").nullable().transform((p) => p || null),
-  joinOpen: z.boolean(), tradingOpen: z.boolean(), requireReason: z.boolean(), showLeaderboard: z.boolean(), archived: z.boolean(),
+  joinOpen: z.boolean(), tradingOpen: z.boolean(), requireReason: z.boolean(), showLeaderboard: z.boolean(), shareMath: z.boolean(), archived: z.boolean(),
   allowedAssets: z.array(z.enum(ASSET_CLASSES)).min(1, "Pick at least one kind of investment.")
     .transform((list) => ASSET_CLASSES.filter((a) => list.includes(a))),
 }).partial();

@@ -85,6 +85,7 @@ export function SectionSettings({ section }: { section: Section }) {
           <Switch label="Trading is open" description="Turn this off to pause all new orders." checked={section.tradingOpen} disabled={saving} onChange={(v) => save({ tradingOpen: v }, v ? "Trading is open" : "Trading is paused")} />
           <Switch label="Ask for a reason" description="Students must write why before each trade." checked={section.requireReason} disabled={saving} onChange={(v) => save({ requireReason: v }, v ? "Students must give a reason" : "Reasons are optional")} />
           <Switch label="Show class ranks" description="Students see everyone's gain by nickname, never by name." checked={section.showLeaderboard} disabled={saving} onChange={(v) => save({ showLeaderboard: v }, v ? "Ranks are showing" : "Ranks are hidden")} />
+          <Switch label="Share class data on the Math page" description="Students see how classmates invest, as lettered points. No names, nicknames or returns." checked={section.shareMath} disabled={saving} onChange={(v) => save({ shareMath: v }, v ? "Class data is shared" : "Class data is hidden")} />
         </div>
         <h3 className="mb-1 mt-6 font-semibold text-ink">What students can buy</h3>
         <div className="grid gap-x-8 sm:grid-cols-2">
