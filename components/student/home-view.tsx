@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { Hourglass, SlidersHorizontal } from "lucide-react";
+import { CircleSlash, Hourglass, SlidersHorizontal } from "lucide-react";
 import { Alert, Button, Card, Delta, EmptyState, Facts, LinkButton, Skeleton, Stat } from "@/components/ui";
 import { useTheme } from "@/components/theme";
 import { api } from "@/lib/api";
@@ -12,6 +12,7 @@ import { dateTime, money } from "@/lib/format";
 import { useStudentSession } from "@/lib/hooks/session";
 import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
+import { useNow } from "@/lib/hooks/use-now";
 import { useResource } from "@/lib/hooks/use-resource";
 import { usePortfolio } from "@/lib/hooks/student";
 import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
@@ -52,6 +53,7 @@ function FirstTrade() {
   return (
     <>
       <div className="mb-4"><MarketLine crypto={section.allowedAssets.includes("crypto")} /></div>
+      <MissedOrders />
       <section aria-labelledby="start" className="on-board grid gap-8 rounded-card p-card [border:var(--card-border)] sm:p-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center lg:gap-12">
         <div className="min-w-0">
         <h1 id="start" className="max-w-2xl font-display text-[1.625rem] font-bold leading-tight text-ink sm:text-4xl">
@@ -110,6 +112,7 @@ function Dashboard({ portfolio }: { portfolio: Portfolio }) {
       {portfolio.pricesStale && (
         <div className="mb-6"><Alert tone="warning">{t("Prices may be out of date. These are from {when}. We'll keep checking for new ones.", { when: dateTime(portfolio.pricesAsOf, lang) })}</Alert></div>
       )}
+      <MissedOrders />
       <PendingOrders portfolio={portfolio} />
       {visible.length === 0 ? (
         <EmptyState title={t("Everything is hidden")} body={t("Choose what you want to see on this page.")} action={<Button onClick={() => setEditing(true)}>{t("Edit layout")}</Button>} />
@@ -123,6 +126,42 @@ function Dashboard({ portfolio }: { portfolio: Portfolio }) {
         </div>
       )}
     </>
+  );
+}
+
+const SEEN_KEY = "opening-bell-missed-seen";
+const MISSED_FOR_MS = 7 * 86_400_000;
+
+/** Waiting orders fill while nobody is looking, so one that couldn't fill has to say so here. */
+function MissedOrders() {
+  const { lang, t, tm } = useLang();
+  const now = useNow();
+  const { data } = useResource("orders", api.orders, { refreshMs: 120_000 });
+  const [seen, setSeen] = useState<string[]>(() => {
+    try { return (localStorage.getItem(SEEN_KEY) ?? "").split(","); } catch { return []; }
+  });
+  if (!data || now === null) return null;
+  const missed = data.filter((o) => o.status === "rejected" && !seen.includes(o.id) && now - Date.parse(o.placedAt) < MISSED_FOR_MS);
+  if (!missed.length) return null;
+  const dismiss = () => {
+    const ids = [...seen, ...missed.map((o) => o.id)].filter(Boolean).slice(-50);
+    setSeen(ids);
+    try { localStorage.setItem(SEEN_KEY, ids.join(",")); } catch { /* It will show again next time. */ }
+  };
+  return (
+    <section aria-labelledby="missed" className="mb-gap flex flex-wrap items-center justify-between gap-x-6 rounded-card border border-warn/30 bg-warn-soft px-card pt-3 pb-1 sm:pb-3">
+      <div className="grid gap-1">
+        <h2 id="missed" className="flex items-center gap-2 font-semibold text-ink"><CircleSlash size={18} aria-hidden className="shrink-0 text-warn" /> {t(missed.length === 1 ? "{n} order didn't go through" : "{n} orders didn't go through", { n: missed.length })}</h2>
+        <ul className="grid gap-1 text-ink">
+          {missed.slice(0, 3).map((o) => <li key={o.id}>{orderTitle(o, lang)}. {o.statusNote && <span className="text-ink-2">{tm(o.statusNote)}</span>}</li>)}
+          {missed.length > 3 && <li className="text-ink-2">{t("And {n} more.", { n: missed.length - 3 })}</li>}
+        </ul>
+      </div>
+      <div className="flex gap-5 font-semibold text-ink">
+        <Link href="/activity?show=cancelled" className="inline-flex min-h-11 items-center underline underline-offset-4">{t("See it in Activity")}</Link>
+        <button type="button" onClick={dismiss} className="inline-flex min-h-11 items-center underline underline-offset-4">{t("Got it")}</button>
+      </div>
+    </section>
   );
 }
 

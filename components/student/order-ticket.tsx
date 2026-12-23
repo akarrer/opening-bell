@@ -34,6 +34,12 @@ function whenItFills(quote: Quote, lang: Lang): string {
   return say(lang, "The market is closed. Your order fills {when}, at the opening price.", { when: whenWords(opens, now, lang) });
 }
 
+/** The order waits for a later price instead of filling now. */
+const waits = (quote: Quote) => quote.assetClass === "fund" || (quote.assetClass !== "crypto" && !quote.marketOpen);
+
+/** With less than this share of the waiting orders left in cash, a normal overnight move can leave one of them short. */
+const CUSHION = 0.05;
+
 export function OrderTicket({ quote }: { quote: Quote }) {
   const { lang, t, tx, tm } = useLang();
   const portfolio = usePortfolio();
@@ -239,6 +245,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   if (step === "review" && estimate) {
     // After an unsure result the order may exist, so don't block a retry on the new, lower cash.
     const blocked = estimate.problem !== null && !error?.unsure;
+    const tight = buying && byShare && !blocked && !error?.unsure && waits(quote) && estimate.cashAfterCents < (account.cashCents - account.buyingPowerCents + estimate.cents) * CUSHION;
     return (
       <TicketFrame>
         <h2 ref={headingRef} tabIndex={-1} className={HEADING}>{t("Check your order")}</h2>
@@ -249,9 +256,9 @@ export function OrderTicket({ quote }: { quote: Quote }) {
           {!error?.unsure && <Row label={t("Cash to spend after")} value={money(estimate.cashAfterCents)} />}
         </dl>
         <p className="mt-4 text-ink">{whenItFills(quote, lang)}</p>
-        <p className="mt-1 text-sm text-ink-2">
+        {tight ? <div className="mt-3"><Alert tone="info">{t("The price can go up before your order fills. You'd have only {cash} to cover that, so you may get fewer {units} or none.", { cash: money(estimate.cashAfterCents), units })}</Alert></div> : <p className="mt-1 text-sm text-ink-2">
           {byShare ? t("The total may change a little if the price moves first.") : t("The number of {units} may change a little if the price moves first.", { units })}
-        </p>
+        </p>}
         {reason.trim() && (
           <p className="mt-4 break-words rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-3 py-2 text-sm text-ink"><span className="text-ink-2">{t("Why:")} </span>{reason.trim()}</p>
         )}
@@ -373,7 +380,7 @@ function TicketFrame({ heading, children }: { heading?: string; children: ReactN
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="text-ink-2">{label}</dt>
+      <dt className="shrink-0 text-ink-2">{label}</dt>
       <dd className={`text-right font-num text-ink ${strong ? "text-lg font-semibold" : ""}`}>{value}</dd>
     </div>
   );

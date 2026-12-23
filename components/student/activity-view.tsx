@@ -18,12 +18,12 @@ import { OrderList, orderTitle } from "@/components/shared/portfolio-parts";
 type Filter = "all" | "pending" | "filled" | "cancelled";
 const matches = (o: Order, f: Filter) => f === "all" || o.status === f || (f === "cancelled" && o.status === "rejected");
 const NONE: Record<Filter, Phrase> = {
-  all: "No orders yet", pending: "Nothing is waiting", filled: "No filled orders yet", cancelled: "No cancelled orders",
+  all: "No orders yet", pending: "Nothing is waiting", filled: "No filled orders yet", cancelled: "Nothing was cancelled or turned down",
 };
 
 export function ActivityView() {
   const wanted = useSearchParams().get("show");
-  const [filter, setFilter] = useState<Filter>(wanted === "pending" ? "pending" : "all");
+  const [filter, setFilter] = useState<Filter>(wanted === "pending" || wanted === "cancelled" ? wanted : "all");
   const orders = useResource("orders", api.orders, { refreshMs: 45_000 });
   const portfolio = usePortfolio();
   const { expire } = useSession();
@@ -81,7 +81,7 @@ export function ActivityView() {
                     { value: "all", label: t("All|orders") },
                     { value: "pending", label: t("Waiting ({n})", { n: count("pending") }) },
                     { value: "filled", label: t("Filled|many") },
-                    { value: "cancelled", label: t("Cancelled|many") },
+                    { value: "cancelled", label: t("Not filled|many") },
                   ]}
                 />
               </div>
