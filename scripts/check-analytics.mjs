@@ -1,10 +1,10 @@
 // Works out every number on the analysis pages a second way, from each student's own orders, holdings and daily values,
 // and compares. It shares no code with the app. Read only. Signs in to the demo school (npm run seed).
-// Usage: node scripts/check-analytics.mjs [http://localhost:3010]
+// Usage: node scripts/check-analytics.mjs [http://localhost:3010] [demo]   (the name given to seed-demo.mjs)
 import { readFileSync } from "node:fs";
 const base = process.argv[2] ?? "http://localhost:3010";
 if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("Local servers only.");
-const demo = JSON.parse(readFileSync(".data/demo-login.json", "utf8"));
+const demo = JSON.parse(readFileSync(`.data/${process.argv[3] ?? "demo"}-login.json`, "utf8"));
 const login = await fetch(`${base}/api/auth/teacher/login`, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(demo.teacher) });
 const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 const get = async (p) => { const r = await fetch(`${base}/api${p}`, { headers: { cookie } }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };

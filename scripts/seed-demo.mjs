@@ -4,6 +4,9 @@
 //   node scripts/seed-demo.mjs                 (stop the dev server first)
 //   DATA_DIR=.data-demo node scripts/seed-demo.mjs   (a separate database; start the app with the same DATA_DIR)
 //
+//   node scripts/seed-demo.mjs --students=12 --days=91 --name=three-months   (another made-up teacher beside the first,
+//     with 3 classes of 12 and 91 days of trading. Sign-in details go to three-months-login.json)
+//
 // Running it again replaces the demo teacher and nothing else. Sign-in details are written to
 // demo-login.json in the data folder.
 import "./ts-hooks.mjs";
@@ -27,8 +30,14 @@ const { addDays, marketDay } = await import("../lib/server/dates.ts");
 const { FUND_SESSION } = await import("../lib/server/market/daily.ts");
 const { overallAnalytics } = await import("../lib/server/analytics.ts");
 
-const EMAIL = "demo@openingbell.test";
-const STUDENTS_PER_CLASS = 28;
+const option = (name, usual) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? usual;
+const NAME = option("name", "demo");
+const STUDENTS_PER_CLASS = Number(option("students", 28)), DAYS = Number(option("days", 60));
+if (!/^[a-z0-9-]{1,30}$/.test(NAME) || !(STUDENTS_PER_CLASS >= 1 && STUDENTS_PER_CLASS <= 28) || !(DAYS >= 30 && DAYS <= 150)) {
+  console.error("Use --students=1 to 28, --days=30 to 150, and a --name of small letters, numbers and dashes.");
+  process.exit(1);
+}
+const EMAIL = `${NAME}@openingbell.test`;
 const STOCKS = ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "TSLA", "DIS", "NKE", "SBUX", "KO", "COST", "WMT", "JPM", "AMD", "NFLX", "F", "RBLX", "MCD"];
 const ETFS = ["SPY", "VTI", "QQQ", "VXUS", "SCHD"];
 const FUNDS = ["VFIAX", "VTSAX"];
@@ -65,7 +74,7 @@ const MIX = ["mixed", "mixed", "mixed", "mixed", "mixed", "mixed", "mixed", "mix
 const { db, market, now } = await runtime();
 await db.query("DELETE FROM teachers WHERE email = $1", [EMAIL]);
 
-const start = addDays(marketDay(now()), -60);
+const start = addDays(marketDay(now()), -DAYS);
 console.log(`Loading real prices since ${start}...`);
 const series = await market.daily([...STOCKS, ...ETFS, ...FUNDS, ...COINS], addDays(start, -10));
 const calendar = series.get("SPY")?.bars.filter((b) => b.day >= start);
@@ -118,7 +127,7 @@ for (const [c, name] of ["Algebra 1", "Geometry", "Personal Finance"].entries())
   console.log(`${name}: ${STUDENTS_PER_CLASS} students`);
 }
 
-const file = path.join(ensureDataDir(), "demo-login.json");
+const file = path.join(ensureDataDir(), `${NAME}-login.json`);
 fs.writeFileSync(file, JSON.stringify({ teacher: { email: EMAIL, password }, classes, note: "Every demo student uses the same PIN." }, null, 2) + "\n", { mode: 0o600 });
 
 const began = performance.now();
