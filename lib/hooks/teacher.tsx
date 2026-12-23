@@ -9,7 +9,7 @@ import { useResource, type Resource } from "./use-resource";
 const SectionsContext = createContext<Resource<Section[]> | null>(null);
 
 export function SectionsProvider({ children }: { children: ReactNode }) {
-  const sections = useResource("sections", api.sections, { refreshMs: 60_000 });
+  const sections = useResource("sections", api.sections, { refreshMs: 15_000 });
   return <SectionsContext.Provider value={sections}>{children}</SectionsContext.Provider>;
 }
 

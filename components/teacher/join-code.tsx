@@ -74,8 +74,9 @@ export function CreateSectionDialog({ open, onClose }: { open: boolean; onClose:
   );
 }
 
-/** The join code, big enough to read across a desk, with the ways to share it. */
-export function JoinPanel({ section }: { section: Section }) {
+/** The join code, big enough to read across a desk, with the ways to share it. Pass `onProject` when this panel can go away
+ *  while the code is on the projector, and show `ProjectView` from somewhere that stays. */
+export function JoinPanel({ section, onProject }: { section: Section; onProject?: () => void }) {
   const copy = useCopy();
   const [projecting, setProjecting] = useState(false);
   return (
@@ -84,7 +85,7 @@ export function JoinPanel({ section }: { section: Section }) {
       <p className="text-ink-2">Join code</p>
       <p className="select-all break-all font-num text-6xl font-bold tracking-wider text-ink sm:text-7xl">{section.joinCode}</p>
       <div className="mt-5 flex flex-wrap gap-2">
-        <Button icon={<Presentation size={18} aria-hidden />} onClick={() => setProjecting(true)}>Project this</Button>
+        <Button icon={<Presentation size={18} aria-hidden />} onClick={onProject ?? (() => setProjecting(true))}>Project this</Button>
         <Button variant="secondary" icon={<Copy size={18} aria-hidden />} onClick={() => copy(section.joinCode, "Join code")}>Copy code</Button>
         <Button variant="secondary" icon={<Link2 size={18} aria-hidden />} onClick={() => copy(joinLink(section.joinCode), "Join link")}>Copy link</Button>
       </div>
@@ -94,7 +95,7 @@ export function JoinPanel({ section }: { section: Section }) {
 }
 
 /** Fills the screen for a projector. The count updates as students join; no names appear. */
-function ProjectView({ section, onClose }: { section: Section; onClose: () => void }) {
+export function ProjectView({ section, onClose }: { section: Section; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const sections = useSections();
   const { reload } = sections;

@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   // Every signed-in page shows private student records, so nothing is prerendered or
   // kept mounted after navigation (students share devices).
   cacheComponents: false,
+  devIndicators: false, // Its round badge covers the Home button on a phone.
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   turbopack: {
     // Without this, a stray package-lock.json in a parent folder makes Next.js pick the wrong folder.

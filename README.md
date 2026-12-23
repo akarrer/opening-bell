@@ -74,6 +74,7 @@ npm.cmd run seed
 | `npm run check-analytics` | Rebuilds every analysis number from raw orders and compares |
 | `npm run smoke` | Checks a running local app end to end with throwaway accounts |
 | `npm run ten-students` | Ten made-up students use a running local app in real browsers at once, each with their own habits, two of them in Spanish. Needs Chrome or Edge |
+| `npm run classroom-demo` | Shows one teacher and three made-up students using a running local app at the same time, in four windows. Needs Chrome or Edge |
 | `npm run check-names` | Checks that every well-known name in search still trades |
 | `npm run check-feed` | Checks that live prices still load |
 

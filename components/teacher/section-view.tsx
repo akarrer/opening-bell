@@ -15,7 +15,7 @@ import { Reading } from "@/components/shared/reading";
 import { PageHeader } from "@/components/shared/shell";
 import { plainName, plural, sectorName } from "@/components/shared/text";
 import { AnalyticsPanels, TradesOverTime } from "./analytics-panels";
-import { JoinPanel } from "./join-code";
+import { JoinPanel, ProjectView } from "./join-code";
 import { MathLab } from "./math-lab";
 import { SectionSettings } from "./section-settings";
 import { StudentsPanel } from "./students-panel";
@@ -48,7 +48,10 @@ function SectionPage({ section }: { section: Section }) {
   const wanted = useSearchParams().get("tab");
   const tab = TABS.some((t) => t.id === wanted) ? wanted! : "overview";
   const [inviting, setInviting] = useState(false);
-  const analytics = useResource(`analytics:${section.id}:${section.studentCount}`, () => api.sectionAnalytics(section.id), { refreshMs: 60_000, keepPrevious: true });
+  // Kept here, not in the panel: the "No students yet" panel goes away when the first student joins, and the projector must not.
+  const [projecting, setProjecting] = useState(false);
+  const project = () => setProjecting(true);
+  const analytics = useResource(`analytics:${section.id}:${section.studentCount}`, () => api.sectionAnalytics(section.id), { refreshMs: 15_000, keepPrevious: true });
 
   return (
     <>
@@ -73,7 +76,7 @@ function SectionPage({ section }: { section: Section }) {
             <section aria-labelledby="empty" className="on-board rounded-card p-card shadow-card [border:var(--card-border)] sm:p-8">
               <h2 id="empty" className="mb-1 font-display text-2xl font-semibold text-ink">No students yet</h2>
               <p className="mb-6 text-ink-2">Put this code on the board. Students show up here as they join.</p>
-              <JoinPanel section={section} />
+              <JoinPanel section={section} onProject={project} />
             </section>
           ) : (
             <ResourceView resource={analytics} what="this section's results" skeleton={<PageSkeleton />}>
@@ -85,7 +88,8 @@ function SectionPage({ section }: { section: Section }) {
             </ResourceView>
           )}
       </div>
-      <Dialog open={inviting} onClose={() => setInviting(false)} title={`Join ${section.name}`}><JoinPanel section={section} /></Dialog>
+      <Dialog open={inviting} onClose={() => setInviting(false)} title={`Join ${section.name}`}><JoinPanel section={section} onProject={project} /></Dialog>
+      {projecting && <ProjectView section={section} onClose={() => setProjecting(false)} />}
     </>
   );
 }

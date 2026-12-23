@@ -21,6 +21,7 @@
     "ten-students": "node scripts/ten-students.mjs",
     "check-analytics": "node scripts/check-analytics.mjs",
     "check-layout": "node scripts/check-layout.mjs",
+    "classroom-demo": "node scripts/classroom-demo.mjs",
     "check-names": "node scripts/check-names.mjs"
   },
   "dependencies": {
