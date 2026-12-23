@@ -15,6 +15,9 @@ import { Reading } from "@/components/shared/reading";
 import { PageHeader } from "@/components/shared/shell";
 import { plainName, plural, sectorName } from "@/components/shared/text";
 import { AnalyticsPanels, TradesOverTime } from "./analytics-panels";
+import { cx } from "@/components/ui/cx";
+import { useDateRange } from "@/lib/hooks/date-range";
+import { DatePicker } from "./date-picker";
 import { JoinPanel, ProjectView } from "./join-code";
 import { MathLab } from "./math-lab";
 import { SectionSettings } from "./section-settings";
@@ -45,13 +48,23 @@ export function SectionView({ id }: { id: string }) {
 function SectionPage({ section }: { section: Section }) {
   const router = useRouter();
   const pathname = usePathname();
-  const wanted = useSearchParams().get("tab");
+  const params = useSearchParams();
+  const wanted = params.get("tab");
   const tab = TABS.some((t) => t.id === wanted) ? wanted! : "overview";
   const [inviting, setInviting] = useState(false);
   // Kept here, not in the panel: the "No students yet" panel goes away when the first student joins, and the projector must not.
   const [projecting, setProjecting] = useState(false);
   const project = () => setProjecting(true);
-  const analytics = useResource(`analytics:${section.id}:${section.studentCount}`, () => api.sectionAnalytics(section.id), { refreshMs: 15_000, keepPrevious: true });
+  // Dates apply to the two results tabs. The student list and the Math page are always about today.
+  const [picked, setRange] = useDateRange();
+  const dated = tab === "overview" || tab === "trades";
+  const range = dated ? picked : null;
+  const openTab = (next: string) => {
+    const query = new URLSearchParams(params);
+    if (next === "overview") query.delete("tab"); else query.set("tab", next);
+    router.replace(query.size ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+  const analytics = useResource(`analytics:${section.id}:${section.studentCount}:${range?.from}:${range?.to}`, () => api.sectionAnalytics(section.id, range), { refreshMs: 15_000, keepPrevious: true });
 
   return (
     <>
@@ -69,7 +82,7 @@ function SectionPage({ section }: { section: Section }) {
         }
         actions={<Button variant="secondary" icon={<UserPlus size={18} aria-hidden />} onClick={() => setInviting(true)}>Show join code</Button>}
       />
-      <Tabs tabs={TABS} value={tab} onChange={(next) => router.replace(next === "overview" ? pathname : `${pathname}?tab=${next}`, { scroll: false })} />
+      <Tabs tabs={TABS} value={tab} onChange={openTab} />
       <div role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className="pt-6">
         {tab === "settings" ? <SectionSettings key={section.id} section={section} />
           : section.studentCount === 0 ? (
@@ -80,11 +93,16 @@ function SectionPage({ section }: { section: Section }) {
             </section>
           ) : (
             <ResourceView resource={analytics} what="this section's results" skeleton={<PageSkeleton />}>
-              {(data) =>
-                tab === "students" ? <StudentsPanel section={section} students={data.students} onChanged={analytics.reload} />
-                : tab === "trades" ? <TradesAndHoldings data={data} />
-                : tab === "math" ? <MathLab data={data} section={section} />
-                : <AnalyticsPanels data={data} />}
+              {(data) => dated ? (
+                <>
+                  <DatePicker covered={data.range} value={range} onChange={setRange} />
+                  <div aria-busy={analytics.switching} className={cx("transition-opacity", analytics.switching && "opacity-50")}>
+                    {tab === "trades" ? <TradesAndHoldings data={data} /> : <AnalyticsPanels data={data} />}
+                  </div>
+                </>
+              ) : data.range.custom ? <PageSkeleton /> // still the last tab's dates
+                : tab === "students" ? <StudentsPanel section={section} students={data.students} onChanged={analytics.reload} />
+                : <MathLab data={data} section={section} />}
             </ResourceView>
           )}
       </div>

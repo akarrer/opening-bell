@@ -86,6 +86,40 @@ function check(where, a, people) {
   }
 }
 for (const s of sections) check(s.name, await get(`/teacher/sections/${s.id}/analytics`), [...details.values()].filter((d) => d.section === s.id));
-check("All classes", await get("/teacher/analytics"), [...details.values()]);
+const whole = await get("/teacher/analytics");
+check("All classes", whole, [...details.values()]);
+
+// Any range of dates, from each student's own daily values and orders. Returns count from the close before the first day.
+const before = (d, n = 1) => new Date(Date.parse(d) - n * 864e5).toISOString().slice(0, 10);
+// Coins trade around the clock and their day starts at midnight UTC, so an order filled right then belongs to the new day.
+const easternDay = (t) => /T00:00:00(\.000)?Z$/.test(t) ? t.slice(0, 10) : new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const last = (h, d) => h.filter((x) => x.date <= d).at(-1);
+function rangeOf(p, from, to) {
+  const end = last(p.history, to); if (!end) return null; // hadn't joined
+  const start = last(p.history, before(from)), money = p.portfolio.startingCents, done = p.orders.filter((o) => o.status === "filled" && easternDay(o.filledAt) <= to);
+  const shares = new Map(); for (const o of done) shares.set(o.symbol, (shares.get(o.symbol) ?? 0) + (o.side === "buy" ? o.quantity : -o.quantity));
+  const since = (h) => h.valueCents / (start?.valueCents ?? money) - 1;
+  return { id: p.student.id, section: p.section, traded: done.length > 0, trades: done.filter((o) => easternDay(o.filledAt) >= from).length, total: end.valueCents, gain: since(end),
+    market: end.benchmarkCents / (start?.benchmarkCents ?? money) - 1, owns: [...shares.values()].filter((q) => q > 1e-6).length, on: (d) => (d >= p.history[0].date ? since(last(p.history, d)) : null) };
+}
+function checkRange(where, a, from, to, people) {
+  // A live price can move between requests, so days that end today get the usual room.
+  const room = to >= a.range.today ? PRICE : 1e-4, mine = people.map((p) => rangeOf(p, from, to)).filter(Boolean), in2 = mine.filter((m) => m.traded);
+  same(`${where} students`, a.studentCount, mine.length); same(`${where} traded`, a.tradedCount, in2.length); same(`${where} trades`, a.tradeCount, add(mine.map((m) => m.trades)));
+  same(`${where} trades in the chart`, add(a.tradesByDay.map((d) => d.buys + d.sells)), a.tradeCount); same(`${where} total`, a.totalValueCents, add(mine.map((m) => m.total)), Math.max(5, a.totalValueCents * room));
+  for (const m of mine) { const r = a.students.find((s) => s.id === m.id), who = `${where}, ${r?.alias}`; same(`${who} return`, r?.gainPct, m.gain, room); same(`${who} trades`, r?.tradeCount, m.trades); same(`${who} holdings`, r?.holdingsCount, m.owns); if (m.traded && Math.abs(m.gain - m.market) > room) same(`${who} ahead of S&P`, r?.beatBenchmark, m.gain > m.market); }
+  if (in2.length) { same(`${where} middle`, a.returns.median, cut(in2.map((m) => m.gain), 0.5), room); same(`${where} S&P 500`, a.benchmarkReturn, avg(in2.map((m) => m.market)), room); }
+  for (const s of a.sections) { const inside = in2.filter((m) => m.section === s.id); for (const h of s.history) same(`${where}, ${s.name} on ${h.date}`, h.median, cut(inside.map((m) => m.on(h.date)).filter((v) => v !== null), 0.5), h.date >= a.range.today ? PRICE : room); if (s.history.length) same(`${where}, ${s.name} line ends at its middle return`, s.history.at(-1).median, s.returns.median, 1e-9); }
+}
+const { first, today } = whole.range, span = Math.round((Date.parse(today) - Date.parse(first)) / 864e5), third = before(today, Math.round(span / 3)), half = before(today, Math.round(span / 2)), early = before(today, Math.round(span * 0.8));
+const ranges = [["all dates", first, today], ["last 7 days", before(today, 6), today], ["last 30 days", before(today, 29), today], ["the middle", half, third], ["the start", first, early], ["one day", half, half], ["today", today, today]].map(([n, f, t]) => [n, f < first ? first : f, t]);
+for (const [name, f, t] of ranges) {
+  const q = `?from=${f}&to=${t}`;
+  checkRange(`All classes, ${name}`, await get(`/teacher/analytics${q}`), f, t, [...details.values()]);
+  for (const s of sections) checkRange(`${s.name}, ${name}`, await get(`/teacher/sections/${s.id}/analytics${q}`), f, t, [...details.values()].filter((d) => d.section === s.id));
+}
+// Two ranges side by side miss no trade and count none twice.
+const [left, right] = await Promise.all([get(`/teacher/analytics?from=${first}&to=${before(half)}`), get(`/teacher/analytics?from=${half}&to=${today}`)]);
+same("Trades before and after one day", left.tradeCount + right.tradeCount, whole.tradeCount);
 console.log(`${checks.toLocaleString("en-US")} numbers checked for ${details.size} students`);
 console.log(wrong.length ? `${wrong.length} DON'T MATCH\n${wrong.slice(0, 40).join("\n")}` : "Every number matches"); process.exit(wrong.length ? 1 : 0);

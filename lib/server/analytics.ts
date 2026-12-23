@@ -1,9 +1,9 @@
-import type { Analytics, FlagId, StudentRow } from "@/lib/types";
-import { currentAccounts, isTrade, symbolsOf, type Account } from "./accounts";
+import type { Analytics, DateRange, FlagId, StudentRow } from "@/lib/types";
+import { asOf, currentAccounts, isTrade, symbolsOf, type Account, type Entry } from "./accounts";
 import { studentName } from "./names";
 import { addDays, DAY, daysBetween, iso, marketDay } from "./dates";
 import { notFound } from "./errors";
-import type { DailySeries } from "./market/daily";
+import { indexAtOrBefore, type DailySeries } from "./market/daily";
 import type { Price } from "./market/service";
 import { runtime } from "./runtime";
 import { diversification, maxDrawdown, mean, quantile, returnBuckets, summarize, volatility } from "./stats";
@@ -14,32 +14,58 @@ const FLAGS: FlagId[] = ["big_loss", "not_started", "inactive", "concentrated", 
 /** One student with everything the reports need. `values` lines up with the shared calendar. */
 export interface Measured {
   row: StudentRow; valued: Valued; hasTraded: boolean;
-  joined: string; firstDay: number; values: number[]; growth: ((day: string) => number) | null;
+  /** Trades made on the days covered. */ trades: Entry[];
+  firstDay: number; values: number[];
+  /** What the account was worth just before the first day covered. */ baseCents: number;
+  /** What $1 in the S&P 500 grew to since that same moment. */ growth: ((day: string) => number) | null;
 }
-export interface Measurement { students: Measured[]; days: string[]; today: string; prices: Map<string, Price> }
+export interface Measurement { students: Measured[]; days: string[]; range: Analytics["range"]; prices: Map<string, Price> }
 
 /** Loads prices and history once per symbol, then works every student out from memory. */
-export async function measure(accounts: Account[]): Promise<Measurement> {
+export async function measure(everyone: Account[], wanted?: DateRange): Promise<Measurement> {
   const { market, now } = await runtime();
-  const at = now();
-  const today = marketDay(at);
+  const today = marketDay(now());
+  const to = wanted && wanted.to < today ? wanted.to : today;
+  const past = to < today;
+  // Looking back: only students who had joined by then, with what they held then.
+  const accounts = past ? everyone.filter((a) => marketDay(a.createdAt) <= to).map((a) => asOf(a, to)) : everyone;
+  const at = past ? Date.parse(`${addDays(to, 1)}T05:00:00Z`) : now();
+  const first = everyone.reduce((d, a) => { const j = marketDay(a.createdAt); return j < d ? j : d; }, today);
   const earliest = accounts.reduce((d, a) => { const j = marketDay(a.createdAt); return j < d ? j : d; }, today);
-  const [prices, series] = await Promise.all([
-    pricesForAccounts(accounts, at, [BENCHMARK]),
+  const start = !wanted || wanted.from < earliest ? earliest : wanted.from;
+  const from = start < to ? start : to;
+  const [latest, series] = await Promise.all([
+    pricesForAccounts(accounts, now(), [BENCHMARK]),
     market.daily(new Set([...symbolsOf(accounts), BENCHMARK]), addDays(earliest, -10)),
   ]);
   const spy = series.get(BENCHMARK);
-  const days = spy ? calendar(spy, earliest, today, false) : [today];
-  const students = accounts.map((a) => measureOne(a, prices, series, days, today, at));
-  return { students, days, today, prices };
+  const prices = past ? closesOn(to, latest, series) : latest;
+  const days = spy ? calendar(spy, from, to, false) : [to];
+  const range = { from, to, custom: wanted !== undefined, first, today };
+  const students = accounts.map((a) => measureOne(a, prices, series, days, range, at));
+  return { students, days, range, prices };
 }
 
-function measureOne(account: Account, prices: Map<string, Price>, series: Map<string, DailySeries>, days: string[], today: string, now: number): Measured {
+/** The same assets at their closing price on `day`. */
+function closesOn(day: string, latest: Map<string, Price>, series: Map<string, DailySeries>): Map<string, Price> {
+  return new Map([...latest].flatMap(([symbol, p]) => {
+    const bars = series.get(symbol)?.bars ?? [];
+    const i = indexAtOrBefore(bars, day);
+    return i >= 0 ? [[symbol, { ...p, price: bars[i].close }] as const] : [];
+  }));
+}
+
+function measureOne(account: Account, prices: Map<string, Price>, series: Map<string, DailySeries>, days: string[], range: Analytics["range"], now: number): Measured {
   const valued = valueAccount(account, prices);
   const trades = account.entries.filter(isTrade);
   const hasTraded = trades.length > 0;
   const joined = marketDay(account.createdAt);
+  const inRange = trades.filter((e) => e.day >= range.from);
   const firstDay = Math.max(0, days.findIndex((d) => d >= joined));
+  // Returns count from the close before the first day, or from the starting money for anyone who joined later.
+  const before = addDays(range.from, -1);
+  const baseCents = joined <= before ? replay(account, [before], series)[0] : account.startingCents;
+  const gainPct = baseCents > 0 ? valued.totalCents / baseCents - 1 : 0;
   const values = hasTraded ? replay(account, days.slice(firstDay), series) : [];
   if (values.length) values[values.length - 1] = valued.totalCents;
 
@@ -61,18 +87,18 @@ function measureOne(account: Account, prices: Map<string, Price>, series: Map<st
 
   const spy = series.get(BENCHMARK);
   const spyNow = prices.get(BENCHMARK)?.price;
-  const growth = spy && spyNow ? benchmarkGrowth(spy, joined, today, spyNow) : null;
+  const growth = spy && spyNow ? benchmarkGrowth(spy, joined <= before ? before : joined, range.to, spyNow) : null;
   return {
-    valued, hasTraded, joined, firstDay, values, growth,
+    valued, hasTraded, trades: inRange, firstDay, values, baseCents, growth,
     row: {
       id: account.id, name: studentName(account.id, account.nameEnc), alias: account.alias,
       sectionId: account.sectionId, sectionName: account.sectionName,
-      totalCents, gainPct: gainOf(valued), cashPct, holdingsCount: holdings.length, tradeCount: trades.length,
+      totalCents, gainPct, cashPct, holdingsCount: holdings.length, tradeCount: inRange.length,
       diversification: diversification(holdings), topHolding: top ? { symbol: top.symbol, weight: top.weight } : null,
       volatility: volatility(values), maxDrawdown: maxDrawdown(values),
       lastTradeAt: lastTrade ? iso(lastTrade) : null, flags,
       owns: [...new Set(holdings.map((h) => h.assetClass))],
-      beatBenchmark: hasTraded && growth ? gainOf(valued) > growth(today) - 1 : null,
+      beatBenchmark: hasTraded && growth ? gainPct > growth(range.to) - 1 : null,
     },
   };
 }
@@ -85,13 +111,14 @@ export function summarizeClass(scope: Analytics["scope"], m: Measurement, sectio
   const everyone = m.students;
   const traders = everyone.filter((s) => s.hasTraded);
   const returns = traders.map((s) => s.row.gainPct);
-  const benchmarks = traders.flatMap((s) => (s.growth ? [s.growth(m.today) - 1] : []));
+  const benchmarks = traders.flatMap((s) => (s.growth ? [s.growth(m.range.to) - 1] : []));
   const total = sum(everyone, (s) => s.row.totalCents);
-  const trades = everyone.flatMap((s) => s.valued.account.entries.filter(isTrade));
+  const trades = everyone.flatMap((s) => s.trades);
   const weekAgo = now - 7 * DAY;
 
   return {
     scope,
+    range: m.range,
     studentCount: everyone.length,
     tradedCount: traders.length,
     waitingCount: everyone.filter((s) => s.valued.account.pending.length > 0).length,
@@ -104,7 +131,7 @@ export function summarizeClass(scope: Analytics["scope"], m: Measurement, sectio
     returnBuckets: returnBuckets(returns),
     medianHistory: medianHistory(traders, m.days),
     ...breakdown(everyone, m.prices, total),
-    tradesByDay: tradesByDay(trades, m.today),
+    tradesByDay: tradesByDay(trades, m.range),
     diversificationVsReturn: traders.filter((s) => s.row.holdingsCount > 0).map(({ row }) => ({
       studentId: row.id, alias: row.alias, sectionId: row.sectionId, diversification: row.diversification, gainPct: row.gainPct,
     })),
@@ -118,6 +145,7 @@ export function summarizeClass(scope: Analytics["scope"], m: Measurement, sectio
         returns: summarize(active.map((s) => s.row.gainPct)),
         avgTrades: inside.length ? sum(inside, (s) => s.row.tradeCount) / inside.length : 0,
         avgDiversification: invested.length ? sum(invested, (s) => s.row.diversification) / invested.length : 0,
+        history: medianHistory(active, m.days).map(({ date, median }) => ({ date, median })),
       };
     }),
     students: everyone.map((s) => s.row),
@@ -131,7 +159,7 @@ function medianHistory(traders: Measured[], days: string[]): Analytics["medianHi
   return days.flatMap((date, i) => {
     const here = traders.filter((s) => i >= s.firstDay);
     if (!here.length) return [];
-    const r = here.map((s) => s.values[i - s.firstDay] / s.valued.account.startingCents - 1).sort((a, b) => a - b);
+    const r = here.map((s) => s.values[i - s.firstDay] / s.baseCents - 1).sort((a, b) => a - b);
     const growth = here.flatMap((s) => (s.growth ? [s.growth(date) - 1] : []));
     return [{ date, median: quantile(r, 0.5), q1: quantile(r, 0.25), q3: quantile(r, 0.75), benchmark: growth.length ? mean(growth) : 0 }];
   });
@@ -161,8 +189,8 @@ function breakdown(students: Measured[], prices: Map<string, Price>, total: numb
   };
 }
 
-/** One row per weekday (and any weekend day with trades), from the first trade to today. */
-function tradesByDay(trades: { day: string; kind: string }[], today: string): Analytics["tradesByDay"] {
+/** One row per weekday (and any weekend day with trades), from the first day covered (or the first trade ever) to the last. */
+function tradesByDay(trades: { day: string; kind: string }[], range: Analytics["range"]): Analytics["tradesByDay"] {
   if (!trades.length) return [];
   const counts = new Map<string, { buys: number; sells: number }>();
   for (const t of trades) {
@@ -171,23 +199,23 @@ function tradesByDay(trades: { day: string; kind: string }[], today: string): An
     counts.set(t.day, row);
   }
   const first = [...counts.keys()].reduce((a, b) => (a < b ? a : b));
-  return daysBetween(first, today)
+  return daysBetween(range.custom ? range.from : first, range.to)
     .filter((d) => counts.has(d) || ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()))
     .map((date) => ({ date, ...(counts.get(date) ?? { buys: 0, sells: 0 }) }));
 }
 
-export async function sectionAnalytics(teacherId: string, sectionId: string): Promise<Analytics> {
+export async function sectionAnalytics(teacherId: string, sectionId: string, range?: DateRange): Promise<Analytics> {
   const { db, now } = await runtime();
   const [section] = await db.query<{ id: string; name: string }>("SELECT id, name FROM sections WHERE id = $1 AND teacher_id = $2", [sectionId, teacherId]);
   if (!section) throw notFound("class");
-  const m = await measure(await currentAccounts({ teacherId, sectionId }));
+  const m = await measure(await currentAccounts({ teacherId, sectionId }), range);
   return summarizeClass({ kind: "section", id: section.id, name: section.name }, m, [section], now());
 }
 
-export async function overallAnalytics(teacherId: string): Promise<Analytics> {
+export async function overallAnalytics(teacherId: string, range?: DateRange): Promise<Analytics> {
   const { db, now } = await runtime();
   const sections = await db.query<{ id: string; name: string }>(
     "SELECT id, name FROM sections WHERE teacher_id = $1 AND NOT archived ORDER BY created_at, id", [teacherId]);
-  const m = await measure(await currentAccounts({ teacherId, allActive: true }));
+  const m = await measure(await currentAccounts({ teacherId, allActive: true }), range);
   return summarizeClass({ kind: "all", id: null, name: "All classes" }, m, sections, now());
 }

@@ -26,6 +26,7 @@ async function call<R>(method: string, path: string, body?: unknown, signal?: Ab
 }
 const get = <R>(p: string, signal?: AbortSignal) => call<R>("GET", p, undefined, signal);
 const e = encodeURIComponent;
+const days = (r?: T.DateRange | null) => (r ? `?from=${e(r.from)}&to=${e(r.to)}` : "");
 
 export const api = {
   // session
@@ -59,8 +60,8 @@ export const api = {
   updateSection: (id: string, b: T.SectionInput) => call<T.Section>("PATCH", `/teacher/sections/${id}`, b),
   rotateCode: (id: string) => call<T.Section>("POST", `/teacher/sections/${id}/rotate-code`),
   deleteSection: (id: string) => call<void>("DELETE", `/teacher/sections/${id}`), // erases its students' records
-  sectionAnalytics: (id: string) => get<T.Analytics>(`/teacher/sections/${id}/analytics`),
-  overallAnalytics: () => get<T.Analytics>("/teacher/analytics"),
+  sectionAnalytics: (id: string, range?: T.DateRange | null) => get<T.Analytics>(`/teacher/sections/${id}/analytics${days(range)}`),
+  overallAnalytics: (range?: T.DateRange | null) => get<T.Analytics>(`/teacher/analytics${days(range)}`),
   student: (id: string) => get<T.StudentDetail>(`/teacher/students/${id}`),
   updateStudent: (id: string, b: { name?: string; sectionId?: string; pin?: string }) => call<void>("PATCH", `/teacher/students/${id}`, b),
   deleteStudent: (id: string) => call<void>("DELETE", `/teacher/students/${id}`),

@@ -8,6 +8,9 @@ import { useResource } from "@/lib/hooks/use-resource";
 import { useSections } from "@/lib/hooks/teacher";
 import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
 import { PageHeader } from "@/components/shared/shell";
+import { cx } from "@/components/ui/cx";
+import { useDateRange } from "@/lib/hooks/date-range";
+import { DatePicker } from "./date-picker";
 import { AnalyticsPanels } from "./analytics-panels";
 import { ExportButtons } from "./exports";
 import { JoinPanel, SectionForm } from "./join-code";
@@ -76,12 +79,18 @@ function NoStudents({ sections }: { sections: Section[] }) {
 }
 
 function AllSections() {
-  const analytics = useResource("analytics:all", api.overallAnalytics, { refreshMs: 60_000 });
+  const [range, setRange] = useDateRange();
+  const analytics = useResource(`analytics:all:${range?.from}:${range?.to}`, () => api.overallAnalytics(range), { refreshMs: 60_000, keepPrevious: true });
   return (
     <>
       <PageHeader title="All sections" actions={<ExportButtons url={api.exportAllUrl} filename="all-sections" />} />
       <ResourceView resource={analytics} what="your results" skeleton={<PageSkeleton />}>
-        {(data) => <AnalyticsPanels data={data} />}
+        {(data) => (
+          <>
+            <DatePicker covered={data.range} value={range} onChange={setRange} note="Exports always cover all dates." />
+            <div aria-busy={analytics.switching} className={cx("transition-opacity", analytics.switching && "opacity-50")}><AnalyticsPanels data={data} /></div>
+          </>
+        )}
       </ResourceView>
     </>
   );

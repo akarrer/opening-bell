@@ -106,7 +106,8 @@ export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buc
   const lines = buckets.map((b) => labelLines(name(b), band - 6));
   // If some labels don't fit even on two lines, show every second, third... one in full.
   const every = lines.every(Boolean) ? 1 : Math.max(1, Math.ceil(Math.max(...buckets.map((b) => textWidth(b.label) + 12)) / band));
-  const top = marker ? 30 : 18, bottom = HEIGHT - 36;
+  const top = marker ? 40 : 18, // room for the marker's name above the tallest bar's number
+    bottom = HEIGHT - 36;
   const y = linear(0, yTicks[yTicks.length - 1], bottom, top);
 
   let markerX: number | null = null;

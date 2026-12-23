@@ -3,17 +3,18 @@ import { useMemo, useState } from "react";
 import { dateShort } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import { ChartFrame, NARROW, PlotArea, Tip, useWidth, type LegendItem, type TipRow } from "./frame";
-import { anchorFor, AXIS_TEXT, axisPicks, extent, linear, numberWidth, slot, ticks, tidy } from "./scale";
+import { anchorFor, AXIS_TEXT, axisPicks, extent, linear, numberWidth, slot, textWidth, ticks, tidy } from "./scale";
 
 export interface LineSeries { id: string; label: string; color?: "accent" | "benchmark" | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; points: { x: string; y: number }[] }
 export interface LineChartProps {
   series: LineSeries[]; yFormat(n: number): string; xFormat?(iso: string): string; height?: number; baseline?: number;
   band?: { label: string; points: { x: string; lo: number; hi: number }[] }; ariaLabel: string; className?: string;
+  /** Also writes each line's name at its end, so nobody has to match colors. */ nameLines?: boolean;
 }
 const colorOf = (s: LineSeries, i: number) =>
   s.color === "accent" ? "var(--accent)" : s.color === "benchmark" ? "var(--chart-benchmark)" : slot((s.color ?? i + 1) - 1);
 
-export function LineChart({ series, yFormat, xFormat: given, height = 280, baseline, band, ariaLabel, className }: LineChartProps) {
+export function LineChart({ series, yFormat, xFormat: given, height = 280, baseline, band, ariaLabel, className, nameLines = false }: LineChartProps) {
   const { lang, t } = useLang();
   const xFormat = given ?? ((iso: string) => dateShort(iso, lang));
   const [ref, width] = useWidth();
@@ -45,9 +46,16 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
   const labels = tidy(yTicks.map((n) => yFormat(n)));
   const top = 10, bottom = height - 26;
   const left = Math.ceil(Math.max(...labels.map(numberWidth))) + 8;
-  const right = Math.max(left + 1, width - 6);
+  const fits = Math.floor((width * 0.28) / textWidth("m")); // a long name is cut short rather than squeezing the lines
+  const names = nameLines ? lines.map((l) => (l.label.length > fits ? `${l.label.slice(0, Math.max(1, fits - 1)).trimEnd()}…` : l.label)) : [];
+  const right = Math.max(left + 1, width - 6 - (names.length ? Math.max(...names.map(textWidth)) + 14 : 0));
   const y = linear(yTicks[0], yTicks[yTicks.length - 1], bottom, top);
   const x = (i: number) => (n === 1 ? (left + right) / 2 : left + (i / (n - 1)) * (right - left));
+
+  // Names sit beside the end of their line, pushed apart where lines end close together.
+  const nameAt = names.map((name, i) => ({ name, line: lines[i], end: lines[i].points.at(-1) })).flatMap((l) => (l.end ? [{ ...l, end: l.end, y: y(l.end.y) }] : [])).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < nameAt.length; i++) nameAt[i].y = Math.max(nameAt[i].y, nameAt[i - 1].y + 16);
+  for (let i = nameAt.length - 1, floor = bottom; i >= 0; i--, floor -= 16) nameAt[i].y = Math.min(nameAt[i].y, floor);
 
   const rowsAt = (i: number): TipRow[] => {
     const rows: TipRow[] = lines.flatMap((l) => {
@@ -114,6 +122,12 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
                   </g>
                 );
               })}
+              {nameAt.map((l) => (
+                <g key={l.line.id}>
+                  <path d={`M${x(l.end.i) + 6} ${y(l.end.y)}L${right + 12} ${l.y}`} stroke={l.line.stroke} strokeWidth="1" opacity=".6" />
+                  <text x={right + 15} y={l.y + 4} fontSize="12" fontWeight="600" fill="var(--ink)">{l.name}</text>
+                </g>
+              ))}
               {baseline !== undefined && !yTicks.includes(baseline) && (
                 <text x={left + 4} y={y(baseline) - top > 18 ? y(baseline) - 5 : y(baseline) + 14} fontSize="12" fontWeight="600" fill="var(--ink-2)" stroke="var(--chart-surface)" strokeWidth="4" paintOrder="stroke" className="font-num">{yFormat(baseline)}</text>
               )}

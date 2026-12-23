@@ -98,6 +98,16 @@ function addToPosition(account: Account, e: Entry) {
   if (next.micros === ZERO) account.positions.delete(e.symbol); else account.positions.set(e.symbol, next);
 }
 
+/** The account as it stood at the end of `day`: later trades undone, and nothing waiting. */
+export function asOf(account: Account, day: string): Account {
+  const past: Account = { ...account, cashCents: account.startingCents, entries: account.entries.filter((e) => e.day <= day), pending: [], positions: new Map() };
+  for (const e of past.entries) {
+    past.cashCents += e.cash;
+    addToPosition(past, e);
+  }
+  return past;
+}
+
 /** Cash not set aside for waiting buys. `except` leaves out one order's own reservation. */
 export const freeCash = (a: Account, except?: string) =>
   a.cashCents - a.pending.reduce((sum, o) => (o.id === except ? sum : sum + o.reservedCents), 0);

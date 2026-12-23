@@ -85,6 +85,30 @@ describe("analytics against hand-computed values", () => {
   });
 });
 
+describe("a range of dates", () => {
+  const day = { from: "2026-02-03", to: "2026-02-03" };
+  it("counts returns from the close before the first day, with prices from the last day", async () => {
+    const r = await sectionAnalytics(teacherId, one, day);
+    expect(r.range).toMatchObject({ ...day, custom: true, first: "2026-02-02", today: "2026-02-04" });
+    const [up, down] = ["Ana", "Ben"].map((name) => r.students.find((s) => s.name === name)!);
+    expect([up.totalCents, down.totalCents]).toEqual([1_100_000, 900_000]);
+    expect(up.gainPct).toBeCloseTo(0.1);
+    expect(down.gainPct).toBeCloseTo(-0.1);
+    expect(r.benchmarkReturn).toBeCloseTo(0.05);
+    expect(r).toMatchObject({ tradedCount: 2, tradeCount: 0, tradesByDay: [], beatBenchmarkCount: 1 });
+    expect(r.medianHistory.map((h) => h.date)).toEqual(["2026-02-03"]);
+  });
+  it("gives the same answer for every date as for no dates", async () => {
+    const r = await overallAnalytics(teacherId, { from: "2026-02-02", to: "2026-02-04" });
+    expect({ ...r, range: null }).toEqual({ ...(await overallAnalytics(teacherId)), range: null });
+    expect(await overallAnalytics(teacherId, { from: "2020-01-01", to: "2030-01-01" })).toEqual(r);
+  });
+  it("follows each class's middle student", () => {
+    expect(all.sections[1].history.map((h) => h.date)).toEqual(["2026-02-02", "2026-02-03", "2026-02-04"]);
+    expect(all.sections[1].history.at(-1)!.median).toBeCloseTo(0.01);
+  });
+});
+
 describe("activity flags and size", () => {
   it("flags heavy trading and long silence", async () => {
     const t = await w.teacher();
@@ -136,4 +160,25 @@ it("counts students whose first order is waiting for the market to open", async 
   await w.order(await w.student(section, "Eve"), { symbol: "UP", dollarsCents: 100_000 });
   await w.student(section, "Fay");
   expect(await sectionAnalytics(teacher, section)).toMatchObject({ studentCount: 2, tradedCount: 0, waitingCount: 1, flags: expect.arrayContaining([{ id: "not_started", count: 1 }]) });
+});
+
+describe("looking back", () => {
+  it("shows what was held back then, and leaves out students who joined later", async () => {
+    const x = await makeWorld([
+      { symbol: "UP", bars: bars([[100, 100], [110, 110], [120, 120]]) },
+      { symbol: "SPY", type: "ETF", bars: bars([[500, 500], [525, 525], [550, 550]]) },
+    ]);
+    const t = await x.teacher(), section = await x.section(t), early = await x.student(section, "Early");
+    await x.order(early, { symbol: "UP", dollarsCents: 500_000 });
+    x.setTime(open("2026-02-04") + 60_000);
+    await x.order(early, { symbol: "UP", side: "sell", sellAll: true });
+    await x.student(section, "Late");
+    x.setTime(close("2026-02-04") + 1000);
+    const then = await sectionAnalytics(t, section, { from: "2026-02-02", to: "2026-02-03" });
+    expect(then).toMatchObject({ studentCount: 1, tradeCount: 1, totalValueCents: 1_050_000 });
+    expect(then.topHoldings).toMatchObject([{ symbol: "UP", holders: 1, valueCents: 550_000 }]);
+    expect(await sectionAnalytics(t, section, { from: "2026-01-05", to: "2026-01-09" })).toMatchObject({ studentCount: 0, returns: null, medianHistory: [] });
+    const now = await sectionAnalytics(t, section);
+    expect(now).toMatchObject({ studentCount: 2, tradeCount: 2, topHoldings: [] });
+  });
 });

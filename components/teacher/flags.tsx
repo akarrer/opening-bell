@@ -50,9 +50,9 @@ export function CheckIns({ students, showSection }: { students: StudentRow[]; sh
   const { label } = useStudentLabel();
   const [flag, setFlag] = useState<FlagId | null>(null);
   const [all, setAll] = useState(false);
-  // The order of FLAG is the order of the list, and the biggest losses lead.
+  // The order of FLAG is the order of the list, and the smallest accounts lead, whatever dates are showing.
   const urgency = (s: StudentRow) => Math.min(...s.flags.map((f) => FLAG_IDS.indexOf(f)));
-  const flagged = students.filter((s) => s.flags.length > 0).sort((a, b) => urgency(a) - urgency(b) || a.gainPct - b.gainPct);
+  const flagged = students.filter((s) => s.flags.length > 0).sort((a, b) => urgency(a) - urgency(b) || a.totalCents - b.totalCents);
   const matching = flag ? flagged.filter((s) => s.flags.includes(flag)) : flagged;
   const list = all ? matching : matching.slice(0, SHOWN);
 

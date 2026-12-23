@@ -179,6 +179,7 @@ function measure() {
 
 const say = (page, pattern) => page.getByRole("button", { name: pattern }).first().click();
 const at = `/teacher/sections/${section.id}`;
+const ago = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), dates = `from=${ago(40)}&to=${ago(12)}`;
 // [name, path, how to open the pop-up or state, sizes it exists at]
 const STUDENT = [
   ["new-home", "/home"], // What every student sees first: nothing bought yet, two things saved.
@@ -193,7 +194,7 @@ const STUDENT = [
   ["order-error", "/trade/AAPL", async (p) => { await p.locator("form input[inputmode=decimal]").first().fill("99999"); await p.locator("form button[type=submit]").click(); }],
 ];
 const TEACHER = [
-  ["all-sections", "/teacher"], ["section", at], ["students", `${at}?tab=students`], ["trades", `${at}?tab=trades`], ["math-functions", `${at}?tab=math`], ["math-data", `${at}?tab=math&unit=6`], ["section-settings", `${at}?tab=settings`], ["student", `/teacher/students/${busy.id}`], ["settings", "/teacher/settings"],
+  ["all-sections", "/teacher"], ["all-sections-dates", `/teacher?${dates}`], ["section-dates", `${at}?${dates}`], ["trades-dates", `${at}?tab=trades&${dates}`], ["section", at], ["students", `${at}?tab=students`], ["trades", `${at}?tab=trades`], ["math-functions", `${at}?tab=math`], ["math-data", `${at}?tab=math&unit=6`], ["section-settings", `${at}?tab=settings`], ["student", `/teacher/students/${busy.id}`], ["settings", "/teacher/settings"],
   ["popup-menu", "/teacher", (p) => say(p, /^Menu$/), ["phone", "tablet"]],
   ["popup-new-section", "/teacher", (p) => say(p, /New section/), ["computer"]],
   ["popup-new-section-error", "/teacher", async (p) => { if (!(await p.getByRole("button", { name: /New section/ }).first().isVisible().catch(() => false))) await say(p, /^Menu$/); await say(p, /New section/); await say(p, /Create section/); }],

@@ -123,11 +123,15 @@ export interface StudentRow {
   /** Null until the student has traded or while the S&P 500 has no price. */ beatBenchmark: boolean | null;
 }
 export interface StudentDetail { student: StudentRow; portfolio: Portfolio; history: HistoryPoint[]; orders: Order[] }
+/** Calendar days, YYYY-MM-DD, both included. */
+export interface DateRange { from: string; to: string }
 export interface Bucket { label: string; from: number | null; to: number | null; count: number }
 export interface Stats { mean: number; median: number; q1: number; q3: number; min: number; max: number; stdDev: number }
 /** Same shape for one section and for all sections together. */
 export interface Analytics {
   scope: { kind: "section" | "all"; id: string | null; name: string };
+  /** The days these results cover, both included. Holdings and flags are as of `to`. `custom` is false for all dates. */
+  range: DateRange & { custom: boolean; /** The day the first student joined. */ first: string; today: string };
   studentCount: number; tradedCount: number; /** Students with an order that has not filled yet. */ waitingCount: number; activeThisWeek: number; tradeCount: number; totalValueCents: number;
   returns: Stats | null; benchmarkReturn: number | null; beatBenchmarkCount: number;
   returnBuckets: Bucket[];
@@ -139,7 +143,7 @@ export interface Analytics {
   diversificationVsReturn: { studentId: string; alias: string; sectionId: string; diversification: number; gainPct: number }[];
   flags: { id: FlagId; count: number }[];
   /** Only for kind "all". */
-  sections: { id: string; name: string; studentCount: number; participation: number; returns: Stats | null; avgTrades: number; avgDiversification: number }[];
+  sections: { id: string; name: string; studentCount: number; participation: number; returns: Stats | null; avgTrades: number; avgDiversification: number; /** Middle return on each day. */ history: { date: string; median: number }[] }[];
   students: StudentRow[];
 }
 export interface AuditEntry { id: string; at: string; action: string; detail: string }
