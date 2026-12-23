@@ -8,6 +8,7 @@ describe("plainName", () => {
     ["AMZN", "Amazon.com, Inc.", "Amazon"],
     ["SPY", "State Street SPDR S&P 500 ETF Trust", "SPDR S&P 500 ETF"],
     ["VOO", "Vanguard S&P 500 ETF", "Vanguard S&P 500 ETF"],
+    ["VXUS", "Vanguard Total International Stock Index Fund ETF Shares", "Vanguard Total International Stock ETF"],
     ["GRAB", "Grab Holdings Limited", "Grab"],
     ["CAVA", "CAVA Group, Inc.", "CAVA"],
     ["SONY", "Sony Group Corporation", "Sony"],

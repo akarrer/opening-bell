@@ -32,9 +32,10 @@ function measure() {
   const out = [], near = (a, b) => Math.abs(a - b) <= 1;
   const text = (el) => el.textContent.trim().replace(/\s+/g, " ").slice(0, 40);
   const rows = (els) => els.reduce((all, el) => { const top = el.getBoundingClientRect().top, row = all.find((r) => near(r.top, top)); if (row) row.els.push(el); else all.push({ top, els: [el] }); return all; }, []).map((r) => r.els).filter((r) => r.length > 1);
+  // A note floating beside a word isn't part of the label it explains.
   const textBox = (el) => {
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), boxes = [];
-    while (walk.nextNode()) if (walk.currentNode.data.trim() && !walk.currentNode.parentElement.closest(".sr-only")) { const r = document.createRange(); r.selectNodeContents(walk.currentNode); boxes.push(r.getBoundingClientRect()); }
+    while (walk.nextNode()) if (walk.currentNode.data.trim() && !walk.currentNode.parentElement.closest(".sr-only, [role=tooltip]")) { const r = document.createRange(); r.selectNodeContents(walk.currentNode); boxes.push(r.getBoundingClientRect()); }
     return { top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)), left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)) };
   };
   if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls sideways");

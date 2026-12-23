@@ -14,7 +14,7 @@ export function ExportButtons({ url, filename }: { url: (identified: boolean) =>
       <Button size="sm" variant="secondary" icon={<Download size={16} aria-hidden />} loading={busyUrl === url(false)} onClick={() => download(url(false), `${filename}-no-names.csv`)}>
         Export without names
       </Button>
-      <Button size="sm" variant="secondary" onClick={() => setAsking(true)}>Export with names</Button>
+      <Button size="sm" variant="secondary" icon={<Download size={16} aria-hidden />} onClick={() => setAsking(true)}>Export with names</Button>
       <Dialog
         open={asking} onClose={() => setAsking(false)} size="sm" title="Export with student names?"
         footer={
