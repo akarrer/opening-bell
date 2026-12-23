@@ -81,7 +81,7 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
           <Card title="Where the money is"><AllocationSummary portfolio={portfolio} /></Card>
         </div>
         <Card title="Holdings" padded={false}><HoldingsTable portfolio={portfolio} empty="This student doesn't own anything right now." /></Card>
-        <Card title="Trades" description={reasons ? `${reasons === 1 ? "1 order has" : `${reasons} orders have`} a reason written under it.` : undefined}>
+        <Card title="Trades" description={reasons ? `The student wrote a reason for ${reasons === 1 ? "1 trade" : `${reasons} trades`}.` : undefined}>
           {orders.length === 0 ? <p className="text-ink-2">No orders yet.</p> : (
             <>
               <OrderList orders={allOrders ? orders : orders.slice(0, ORDERS_AT_FIRST)} />

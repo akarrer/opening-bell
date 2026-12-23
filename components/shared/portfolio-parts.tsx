@@ -95,7 +95,7 @@ export function OrderList({ orders, onCancel, linkAssets = false }: {
               </div>
               {(o.statusNote || o.status === "pending") && <p className="mt-1 text-sm text-ink-2">{o.statusNote ? tm(o.statusNote) : `${pendingWhen(o, lang)}.`}</p>}
               {o.reason && (
-                <p className="mt-2 max-w-prose break-words rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-3 py-2 text-sm text-ink">
+                <p className="mt-2 max-w-prose break-words border-l-2 border-line-strong pl-3 text-sm text-ink">
                   <span className="text-ink-2">{t("Why:")} </span>{o.reason}
                 </p>
               )}

@@ -81,6 +81,12 @@ export function marketStatus(now: number): MarketStatus {
   throw new Error("No market session in the next 12 days");
 }
 
+const FULL_DAY = 6.5 * 3_600_000;
+/** Some days before a holiday end three hours early. */
+export const closesEarly = (s: Session): boolean => s.closes - s.opens < FULL_DAY;
+/** When this day would close if it were a normal one. */
+export const usualClose = (s: Session): number => s.opens + FULL_DAY;
+
 const weekday = { en: new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: CLASS_TZ }), es: new Intl.DateTimeFormat("es-US", { weekday: "long", timeZone: CLASS_TZ }) };
 /** The calendar day in Mountain Time, as a number that goes up by one each day. */
 const classDay = (ms: number) => { const { y, m, d } = inClass(ms); return utc(y, m, d) / DAY; };
@@ -100,5 +106,7 @@ export function dayWord(ms: number, now: number, lang: Lang): string {
 }
 /** The word before a time. Spanish says "a la 1:00" but "a las 2:00". */
 export const atWord = (ms: number, lang: Lang) => (lang === "en" ? "at" : inClass(ms).hour % 12 === 1 ? "a la" : "a las");
+/** "at 11:00 AM", "a la 1:00 PM" */
+export const atTime = (ms: number, lang: Lang) => `${atWord(ms, lang)} ${clockTime(ms)}`;
 /** "Monday at 7:30 AM", "el lunes a las 7:30 AM" */
-export const whenWords = (ms: number, now: number, lang: Lang) => `${dayWord(ms, now, lang)} ${atWord(ms, lang)} ${clockTime(ms)}`;
+export const whenWords = (ms: number, now: number, lang: Lang) => `${dayWord(ms, now, lang)} ${atTime(ms, lang)}`;

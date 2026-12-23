@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clockTime, dateShort, dateTime } from "@/lib/format";
-import { marketStatus, sessionOn, tradedToday, whenWords } from "@/lib/market-hours";
+import { atTime, closesEarly, marketStatus, sessionOn, tradedToday, usualClose, whenWords } from "@/lib/market-hours";
 
 const at = (iso: string) => marketStatus(Date.parse(iso));
 const opens = (iso: string) => new Date(at(iso).opens).toISOString();
@@ -24,6 +24,13 @@ describe("market hours", () => {
     expect(at("2026-12-21T14:30:00Z").open).toBe(true);
     expect(at("2026-12-21T20:59:59Z").open).toBe(true);
     expect(opens("2026-12-21T21:00:00Z")).toBe("2026-12-22T14:30:00.000Z");
+  });
+  it("warns about days that end early, and still knows the usual close", () => {
+    const eve = at("2026-12-23T22:00:00Z"), normal = at("2026-12-21T15:00:00Z");
+    expect([closesEarly(eve), closesEarly(normal)]).toEqual([true, false]);
+    expect(atTime(eve.closes, "en")).toBe("at 11:00\u00a0AM");
+    expect(clockTime(usualClose(eve))).toBe("2:00\u00a0PM");
+    expect(usualClose(normal)).toBe(normal.closes);
   });
   it("says every time in Mountain Time, whatever the device's clock is set to", () => {
     const ms = Date.parse("2026-12-21T14:30:00Z"), sundayNight = Date.parse("2026-12-21T06:30:00Z"); // 11:30 PM Sunday in Denver

@@ -65,6 +65,8 @@ export const ES = {
   "Join class": "Entrar a la clase",
   "Opens {when}": "Abre {when}",
   "Closes {when}": "Cierra {when}",
+  "Closes early {when}": "Cierra más temprano {when}",
+  "It closes early that day, {when}.": "Ese día cierra más temprano, {when}.",
   "A day in the market": "Un día en el mercado",
   "Monday to Friday, except holidays. All times are Mountain Time.": "De lunes a viernes, excepto días festivos. Todas las horas son de la hora de la montaña.",
   "The opening bell": "La campana de apertura",
