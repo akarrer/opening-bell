@@ -12,7 +12,7 @@ import { assetHref, plainName } from "@/components/shared/text";
 /** `wide` makes two columns once there's room, so names and prices stay close together. */
 export function QuoteList({ quotes, wide = false }: { quotes: Quote[]; wide?: boolean }) {
   return (
-    <ul className={wide ? "grid lg:grid-cols-2 lg:gap-x-12 [&>li]:border-t [&>li]:border-line [&>li:first-child]:border-t-0 lg:[&>li:nth-child(2)]:border-t-0" : "divide-y divide-line"}>
+    <ul className={wide ? "grid grid-cols-1 lg:grid-cols-2 lg:gap-x-12 [&>li]:border-t [&>li]:border-line [&>li:first-child]:border-t-0 lg:[&>li:nth-child(2)]:border-t-0" : "divide-y divide-line"}>
       {quotes.map((q) => (
         <li key={q.symbol}>
           <Link href={assetHref(q.symbol)} className="-mx-2 flex min-h-row items-center gap-3 rounded-control px-2 py-2 hover:bg-sunken">

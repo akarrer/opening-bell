@@ -30,6 +30,8 @@ const FILL_TTL = 10_000;
 const DAILY_TTL = 10 * MINUTE;
 /** During an outage, wait this long between tries so pages stay quick. */
 const RETRY_AFTER_FAILURE = 30_000;
+/** The feed sometimes answers a good search with nothing. One bad answer must not hide an investment from a whole class. */
+const EMPTY_SEARCH_TTL = 15_000;
 const STALE_AFTER = 90_000;
 const BATCH = 20;
 /** Oldest trade we'll fill at while a market is open. Some exchanges report 15-20 minutes late. */
@@ -305,7 +307,11 @@ export class MarketService {
     const failed = this.failedAt.get("search");
     if (failed !== undefined && this.now() - failed < RETRY_AFTER_FAILURE) throw pricesDown();
     try {
-      return await this.searches.get(text.toLowerCase(), 10 * MINUTE, () => this.provider.search(text));
+      const key = text.toLowerCase();
+      return await this.searches.get(key, this.searches.peek(key)?.length === 0 ? EMPTY_SEARCH_TTL : 10 * MINUTE, async () => {
+        const rows = await this.provider.search(text);
+        return rows.length ? rows : this.provider.search(text);
+      });
     } catch {
       this.failedAt.set("search", this.now());
       throw pricesDown();

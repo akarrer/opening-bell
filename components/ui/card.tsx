@@ -43,7 +43,7 @@ export function Delta({ value, format = "percent", size = "md", className }: { v
 /** A row of results. Labels share one line and numbers share another, at one size, whatever is in them. */
 export function Facts({ items, className }: { items: [label: ReactNode, value: ReactNode][]; className?: string }) {
   return (
-    <dl className={cx("grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-10", className)}>
+    <dl className={cx("grid grid-cols-2 gap-x-6 gap-y-4 max-[18rem]:grid-cols-1 sm:flex sm:flex-wrap sm:gap-x-10", className)}>
       {items.map(([label, value], i) => (
         <div key={i} className="flex flex-col">
           <dt className="text-sm leading-5 text-ink-2">{label}</dt>

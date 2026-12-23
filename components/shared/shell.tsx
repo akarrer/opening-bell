@@ -47,10 +47,11 @@ export function Main({ className = "", children }: { className?: string; childre
 /** `beside` keeps one short button on the title's row on a phone, instead of a row of its own. */
 export function PageHeader({ title, description, actions, beside = false }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; beside?: boolean }) {
   if (beside) return (
-    <header className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1">
+    <header className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 max-[18rem]:grid-cols-1">
       <h1 className="font-display text-2xl leading-tight font-bold text-ink sm:text-3xl">{title}</h1>
-      <div className="sm:row-span-2">{actions}</div>
-      <div className="text-ink-2 max-sm:col-span-2">{description}</div>
+      {/* With very large text on a phone, the button goes under the words. */}
+      <div className="max-[18rem]:order-last max-[18rem]:mt-2 sm:row-span-2">{actions}</div>
+      <div className="text-ink-2 min-[18rem]:max-sm:col-span-2">{description}</div>
     </header>
   );
   return (

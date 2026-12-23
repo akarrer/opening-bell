@@ -63,7 +63,7 @@ export function LoginForm() {
   return (
     <div className="min-h-dvh bg-canvas px-4 py-6 text-ink sm:py-10">
       <div className="mx-auto w-full max-w-md">
-        <header className="mb-8 flex items-center justify-between gap-4">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link href="/" aria-label="Opening Bell start page"><Logo /></Link>
           <Link href="/join" className="text-sm text-ink-2 underline">I&apos;m a student</Link>
         </header>

@@ -23,7 +23,7 @@ export default async function PrivacyPage() {
   return (
     <div className="min-h-dvh bg-canvas px-4 py-6 text-ink sm:py-10">
       <div className="mx-auto w-full max-w-3xl">
-        <header className="mb-10 flex items-center justify-between gap-4">
+        <header className="mb-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link href="/" aria-label={t("Opening Bell start page")}><Logo /></Link>
           <div className="flex flex-wrap items-center justify-end gap-x-5"><Link href="/" className="inline-flex min-h-11 items-center text-ink-2 underline max-sm:hidden underline-offset-4">{t("Back to start")}</Link><LanguageButton /></div>
         </header>

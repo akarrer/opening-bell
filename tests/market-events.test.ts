@@ -110,6 +110,17 @@ describe("today's change", () => {
 });
 
 describe("feed trouble", () => {
+  it("asks again when a search comes back empty, and doesn't hold on to an empty answer", async () => {
+    const real = w.feed.search.bind(w.feed);
+    let empties = 1;
+    w.feed.search = async (q) => (empties-- > 0 ? [] : real(q));
+    expect((await w.market.search("PAYS")).map((r) => r.symbol)).toContain("PAYS");
+    empties = 2;
+    expect(await w.market.search("SPLT")).toEqual([]);
+    w.setTime(w.now() + 16_000);
+    expect((await w.market.search("SPLT")).map((r) => r.symbol)).toContain("SPLT");
+  });
+
   it("shows the last known price as stale, even after a restart", async () => {
     const { studentId } = await w.classroom();
     await w.order(studentId, { symbol: "PAYS", quantity: 10 });

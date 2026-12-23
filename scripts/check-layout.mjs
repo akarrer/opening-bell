@@ -224,7 +224,8 @@ const jobs = ["computer", "tablet", "phone"].flatMap((size) => [[student, "", ST
   .map(([name, path, open]) => ({ size, cookies, path, open, name: `${cookies === teacher ? "teacher-" : ""}${name}${suffix}`, pictures: suffix ? ["light"] : THEMES }))));
 
 // Every page at the widths in between, where columns start to squeeze. One look is enough for this.
-const BETWEEN = [320, 430, 560, 640, 700, 768, 818, 900, 1023, 1024, 1120, 1280, 1536, 1920];
+// 250 is a phone with its text set to 150%.
+const BETWEEN = [250, 320, 430, 560, 640, 700, 768, 818, 900, 1023, 1024, 1120, 1280, 1536, 1920];
 if (!only || only.test("widths")) for (const [cookies, suffix, screens] of [[student, "", STUDENT], [inSpanish, "-spanish", STUDENT], [teacher, "", TEACHER]])
   for (const [name, path, open] of screens) if (!open) jobs.push({ size: "computer", cookies, path, name: `${cookies === teacher ? "teacher-" : ""}${name}${suffix}`, pictures: [], widths: BETWEEN });
 
@@ -277,7 +278,9 @@ async function check({ size, cookies, path, open, name, pictures, widths, fits }
     else if (widths) for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(120); // Charts redraw to fit.
-      for (const p of await page.evaluate(measure)) report(`${name}: ${p}`, `${width} wide`);
+      // With text this large, a teacher's wide tables and tabs are meant to slide sideways, and short words may wrap.
+      const fine = (p) => width === 250 && (/alone on a second line/.test(p) || (cookies === teacher && /^(some tabs|the table|the last column|chart label)/.test(p)));
+      for (const p of await page.evaluate(measure)) if (!fine(p)) report(`${name}: ${p}`, `${width} wide`);
     }
     else for (const { theme, density } of LOOKS) {
       // Set on the page only, so no one's saved colors change.

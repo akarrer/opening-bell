@@ -51,7 +51,7 @@ export function TradeView() {
       <div ref={searchBox} className="max-w-3xl"><AssetSearch allowed={allowed} query={query} onQuery={setQuery} showFilter /></div>
       <section aria-labelledby="what-is" className="@container mt-8">
         <h2 id="what-is" className="font-display text-lg leading-tight font-semibold text-ink">{t("What can I trade?")}</h2>
-        <ul className={`mt-4 grid gap-gap @min-[36rem]:grid-cols-2 ${COLUMNS[allowed.length] ?? ""}`}>
+        <ul className={`mt-4 grid grid-cols-1 gap-gap @min-[36rem]:grid-cols-2 ${COLUMNS[allowed.length] ?? ""}`}>
           {STARTERS.filter((s) => allowed.includes(s.kind)).map((s) => (
             <li key={s.kind} className="flex flex-col rounded-card bg-surface p-card shadow-card [border:var(--card-border)]">
               <h3 className="flex items-center gap-2 font-semibold text-ink"><KindIcon assetClass={s.kind} className="size-5" />{t(ASSET_LABEL[s.kind])}</h3>

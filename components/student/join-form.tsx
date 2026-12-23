@@ -178,7 +178,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-canvas px-4 py-6 text-ink sm:py-10">
       <div className="mx-auto w-full max-w-md">
-        <header className="mb-8 flex items-center justify-between gap-4">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link href="/" aria-label={t("Opening Bell start page")}><Logo /></Link>
           <LanguageButton />
         </header>

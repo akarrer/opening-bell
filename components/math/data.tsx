@@ -110,11 +110,11 @@ export function TwoWayTable<T, Id extends string>({ items, questions, start, hea
           <Segmented label={t("Show")} size="sm" value={mode} onChange={setMode} options={[{ value: "count", label: heading }, { value: "percent", label: t("Percent of row") }]} />
           <table className="mt-3 w-full table-fixed">
             <caption className="sr-only">{`${r.label} / ${c.label}`}</caption>
-            <thead className="align-bottom text-sm text-ink-2"><tr><td className="w-[34%]" /><th scope="col" className="py-2 pl-3 text-right font-semibold text-balance">{c.yes}</th><th scope="col" className="py-2 pl-3 text-right font-semibold text-balance">{c.no}</th><th scope="col" className="py-2 w-[18%] pl-3 text-right font-semibold">{t("Total")}</th></tr></thead>
+            <thead className="align-bottom text-sm text-ink-2"><tr><td className="w-[34%]" /><th scope="col" className="py-2 pl-3 text-right max-[18rem]:pl-1.5 font-semibold text-balance">{c.yes}</th><th scope="col" className="py-2 pl-3 text-right max-[18rem]:pl-1.5 font-semibold text-balance">{c.no}</th><th scope="col" className="py-2 w-[18%] pl-3 text-right max-[18rem]:w-[22%] max-[18rem]:pl-1.5 font-semibold">{t("Total")}</th></tr></thead>
             <tbody>{[...rows, total].map((row) => (
               <tr key={row.label} className="border-t border-line last:font-semibold">
                 <th scope="row" className="py-3 text-left font-medium text-ink">{row.label}</th>
-                {[row.yes, row.no, row.yes + row.no].map((n, i) => <td key={i} className="py-3 pl-3 text-right font-num text-lg">{cell(n, row.yes + row.no)}</td>)}
+                {[row.yes, row.no, row.yes + row.no].map((n, i) => <td key={i} className="py-3 pl-3 text-right font-num text-lg max-[18rem]:pl-1.5">{cell(n, row.yes + row.no)}</td>)}
               </tr>
             ))}</tbody>
           </table>

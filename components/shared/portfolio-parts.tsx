@@ -145,9 +145,10 @@ export function HoldingsTable({ portfolio, onSelect, empty }: {
       key: "name", header: t("Investment"), sortValue: (h) => h.name,
       render: (h) => (
         <span className="flex min-w-0 items-center gap-3">
-          <TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" />
+          {/* Very large text on a phone: the name matters more than the tile. */}
+          <TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" className="@max-[16rem]:hidden" />
           <span className="min-w-0">
-            <span className="block max-w-26 truncate font-medium text-ink @min-[22rem]:max-w-32 @table-sm:max-w-44 @min-[76rem]:max-w-72">{plainName(h)}</span>
+            <span className="block max-w-26 @max-[16rem]:max-w-20 truncate font-medium text-ink @min-[22rem]:max-w-32 @table-sm:max-w-44 @min-[76rem]:max-w-72">{plainName(h)}</span>
             <AssetBadge assetClass={h.assetClass} className="flex" />
           </span>
         </span>
