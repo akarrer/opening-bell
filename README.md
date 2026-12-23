@@ -7,32 +7,50 @@ stocks, ETFs, mutual funds and crypto at real prices, in English or Spanish. Tea
 
 It takes about five minutes. You need an internet connection, for live prices.
 
-1. **Install Node.js 24** from https://nodejs.org. The app is built for version 24.
-2. **Download the app.** On this page, press the green **Code** button, then **Download ZIP**, and unzip it.
-3. **Open a terminal in the folder** that has `package.json` in it. On Windows, open the folder, right-click an empty
-   space and choose **Open in Terminal**.
-4. **Install what the app needs.** You only do this once.
+### Windows
 
-   ```
-   npm.cmd install
-   ```
+1. **Install Node.js 24** from https://nodejs.org.
+2. **Download the app.** On this page, press the green **Code** button, then **Download ZIP**.
+3. **Unzip it.** Right-click the ZIP and choose **Extract All**. Don't run it from inside the ZIP.
+4. **Double-click `start-dev.cmd`** in the unzipped folder. The first time, it gets what the app needs, which can take a
+   few minutes. Then the app opens in your browser.
 
-5. **Optional: add a made-up demo school**, with 3 classes and 84 pretend students. Do this while the app is stopped.
+Keep the black window open while you use the app. Press Ctrl+C there to stop it. To start it again, double-click
+`start-dev.cmd` again. If Windows warns you about the file, choose **More info**, then **Run anyway**.
 
-   ```
-   npm.cmd run seed
-   ```
+### Mac or Linux
 
-6. **Start the app.**
+Do steps 1 to 3, open a terminal in the folder that has `package.json` in it, and type these one at a time. This hasn't
+been tested on a Mac or Linux yet.
 
-   ```
-   npm.cmd run dev -- -p 3010
-   ```
+```
+npm install
+npm run dev -- -p 3010
+```
 
-7. **Open http://localhost:3010** in a browser. Keep the terminal open while you use the app. Press Ctrl+C there to stop it.
+Then open http://localhost:3010.
 
-On a Mac or Linux, type `npm` instead of `npm.cmd`. These steps were tested on Windows only.
-On Windows, you can also start the app by double-clicking `start-dev.cmd` once step 4 is done.
+### Optional: a made-up demo school
+
+This adds 3 classes and 84 pretend students. Stop the app first. Open a terminal in the folder that has `package.json`
+in it (on Windows, right-click an empty space there and choose **Open in Terminal**), type this, then start the app again.
+On a Mac or Linux, type `npm` instead of `npm.cmd`.
+
+```
+npm.cmd run seed
+```
+
+### If you get an error
+
+| What you see | What to do |
+|---|---|
+| `Could not read package.json` | The terminal is in the wrong folder. Open the folder that has `package.json` in it, sometimes one folder further in. |
+| `npm` or `node` `is not recognized` | Install Node.js 24, close the terminal, and open a new one. |
+| `'next' is not recognized` | Type `npm.cmd install`, wait for it to finish, then try again. |
+| `running scripts is disabled on this system` | Type `npm.cmd` instead of `npm`. |
+| `registerHooks`, or "too old" | Your Node.js is too old. Install version 24. |
+| `EADDRINUSE` | Something else is using port 3010. Double-click `start-dev.cmd`, which finds a free one, or type `npm.cmd run dev -- -p 3011` and open http://localhost:3011. |
+| Anything else | Delete the `node_modules` folder and start again from `start-dev.cmd`. Your classes are kept in `.data`, so leave that folder alone. |
 
 ### Sign in
 

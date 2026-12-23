@@ -3,14 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": "24.x"
+    "node": ">=22.18"
   },
   "scripts": {
+    "predev": "node scripts/check-setup.cjs",
     "dev": "next dev",
     "build": "next build",
+    "prestart": "node scripts/check-setup.cjs start",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "preseed": "node scripts/check-setup.cjs",
     "seed": "node scripts/seed-demo.mjs",
     "check-feed": "node scripts/check-feed.mjs",
     "typecheck": "tsc --noEmit",

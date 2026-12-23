@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   turbopack: {
+    // Without this, a stray package-lock.json in a parent folder makes Next.js pick the wrong folder.
+    root: import.meta.dirname,
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
   async headers() {
