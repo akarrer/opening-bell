@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { CircleCheck, CircleX, Hourglass, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Input, LinkButton, Segmented, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -128,8 +128,9 @@ export function OrderTicket({ quote }: { quote: Quote }) {
     };
     return (
       <TicketFrame>
-        <h2 ref={headingRef} tabIndex={-1} className={HEADING}>
-          {failed ? t("Your order didn't go through") : result.status === "pending" ? t("Order placed") : orderTitle(result, lang)}
+        <h2 ref={headingRef} tabIndex={-1} className={`${HEADING} flex items-start gap-2.5`}>
+          {failed ? <CircleX className="mt-0.5 size-6 shrink-0 text-loss" aria-hidden /> : result.status === "pending" ? <Hourglass className="mt-0.5 size-6 shrink-0 text-ink-2" aria-hidden /> : <CircleCheck className="mt-0.5 size-6 shrink-0 text-gain" aria-hidden />}
+          <span className="min-w-0">{failed ? t("Your order didn't go through") : result.status === "pending" ? t("Order placed") : orderTitle(result, lang)}</span>
         </h2>
         <div className="mt-2 grid gap-1 text-ink-2">
           {result.status === "filled" && result.totalCents !== null && result.price !== null && (
@@ -270,7 +271,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
           {byShare ? t("The total may change a little if the price moves first.") : t("The number of {units} may change a little if the price moves first.", { units })}
         </p>}
         {reason.trim() && (
-          <p className="mt-4 break-words rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-3 py-2 text-sm text-ink"><span className="text-ink-2">{t("Why:")} </span>{reason.trim()}</p>
+          <p className="mt-4 break-words border-l-2 border-line-strong pl-3 text-sm text-ink"><span className="text-ink-2">{t("Why:")} </span>{reason.trim()}</p>
         )}
         {blocked && <div className="mt-4"><Alert tone="warning">{t("The price moved and this order no longer fits your account. Change the order to fix it.")}</Alert></div>}
         {error && (
@@ -399,7 +400,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 
 function QuickButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="min-h-10 rounded-control border border-edge bg-surface px-3 font-num text-sm text-ink hover:bg-sunken">
+    <button type="button" onClick={onClick} className="min-h-10 flex-1 rounded-control border border-edge bg-surface px-3 whitespace-nowrap font-num text-sm text-ink hover:bg-sunken">
       {children}
     </button>
   );
