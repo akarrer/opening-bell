@@ -24,7 +24,7 @@ export function AnalyticsPanels({ data }: { data: Analytics }) {
       <Headline data={data} />
       <div className="grid gap-gap xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <MedianPath data={data} />
-        <CheckIns students={data.students} showSection={all} />
+        <CheckIns students={data.students} showSection={all} ended={data.range.ended} />
       </div>
       {all && data.sections.length > 1 && <><SectionComparison data={data} /><SectionsOverTime data={data} /></>}
       <div className="grid gap-gap xl:grid-cols-2">
@@ -85,7 +85,6 @@ function Headline({ data }: { data: Analytics }) {
 }
 
 function MedianPath({ data }: { data: Analytics }) {
-  const tall = data.scope.kind === "all"; // the check-in card beside it is taller here, since it names each section
   const path = data.medianHistory;
   const last = path[path.length - 1];
   const title = "The middle student and the S&P 500";
@@ -93,17 +92,19 @@ function MedianPath({ data }: { data: Analytics }) {
   if (path.length < 2) return <Card title={title}><p className="text-ink-2">This chart needs at least two days of prices. {data.range.custom ? "Pick more days." : "Check back tomorrow."}</p></Card>;
   return (
     <Card title={title}>
+      <div className="flex h-full flex-col">
       <Reading>
         The middle student&apos;s return is {pct(last.median)}. The S&amp;P 500 is at {pct(last.benchmark)} over the same days. Half of the students who traded are between {pct(last.q1)} and {pct(last.q3)}.
       </Reading>
       <LineChart
-        height={tall ? 420 : 320} yFormat={pct} xFormat={dateShort} baseline={0} ariaLabel="Middle return over time compared with the S&P 500"
+        fill height={320} yFormat={pct} xFormat={dateShort} baseline={0} ariaLabel="Middle return over time compared with the S&P 500"
         series={[
           { id: "median", label: "Middle student", color: "accent", points: path.map((p) => ({ x: p.date, y: p.median })) },
           { id: "benchmark", label: "S&P 500", color: "benchmark", points: path.map((p) => ({ x: p.date, y: p.benchmark })) },
         ]}
         band={{ label: "Middle half of students who traded", points: path.map((p) => ({ x: p.date, lo: p.q1, hi: p.q3 })) }}
       />
+      </div>
     </Card>
   );
 }
@@ -180,7 +181,7 @@ function MostHeld({ data }: { data: Analytics }) {
       {!top.length ? <p className="text-ink-2">No one owns anything yet.</p> : (
         <>
           <Reading>{plainName(top[0])} is owned by {top[0].holders} of {plural(data.studentCount, "student")}.</Reading>
-          <BarList items={top.map((h) => ({ key: h.symbol, label: h.symbol.replace(/-USD$/, ""), sub: plainName(h), value: h.holders }))} valueFormat={(n) => plural(n, "student")} />
+          <BarList items={top.map((h) => ({ key: h.symbol, label: h.symbol.replace(/-USD$/, ""), sub: plainName(h), value: h.holders, kind: h.assetClass }))} valueFormat={(n) => plural(n, "student")} />
         </>
       )}
     </Card>
@@ -220,12 +221,15 @@ function SectionsOverTime({ data }: { data: Analytics }) {
   );
 }
 
-/** Adds the days up into weeks that start on Monday. */
-function byWeek(days: Analytics["tradesByDay"]): Analytics["tradesByDay"] {
+type Step = "day" | "week" | "month";
+const monthName = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Adds the days up into weeks that start on Monday, or into months. */
+function addUp(days: Analytics["tradesByDay"], step: "week" | "month"): Analytics["tradesByDay"] {
   const weeks = new Map<string, Analytics["tradesByDay"][number]>();
   for (const d of days) {
     const day = new Date(`${d.date}T00:00:00Z`);
-    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+    day.setUTCDate(step === "month" ? 1 : day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
     const date = day.toISOString().slice(0, 10), week = weeks.get(date) ?? { date, buys: 0, sells: 0 };
     weeks.set(date, { date, buys: week.buys + d.buys, sells: week.sells + d.sells });
   }
@@ -233,18 +237,18 @@ function byWeek(days: Analytics["tradesByDay"]): Analytics["tradesByDay"] {
 }
 
 export function TradesOverTime({ data }: { data: Analytics }) {
-  // After about 12 weeks the daily bars get too thin to read, so each bar becomes a week.
-  const weekly = data.tradesByDay.length > 60;
-  const days = weekly ? byWeek(data.tradesByDay) : data.tradesByDay;
+  // After about 12 weeks the daily bars get too thin to read, so each bar becomes a week. After about a year, a month.
+  const count = data.tradesByDay.length, step: Step = count > 300 ? "month" : count > 60 ? "week" : "day";
+  const days = step === "day" ? data.tradesByDay : addUp(data.tradesByDay, step);
   const busiest = days.reduce<(typeof days)[number] | null>((a, b) => (a && a.buys + a.sells >= b.buys + b.sells ? a : b), null);
   return (
-    <Card title={weekly ? "Trades by week" : "Trades by day"}>
+    <Card title={`Trades by ${step}`}>
       {!busiest || busiest.buys + busiest.sells === 0 ? <p className="text-ink-2">{data.range.custom ? "No trades on these dates." : "No trades yet."}</p> : (
         <>
-          <Reading>{weekly ? "Each bar is a week, starting on the date shown. The busiest started" : "The busiest day was"} {dateShort(busiest.date)}, with {plural(busiest.buys + busiest.sells, "trade")}.</Reading>
+          <Reading>{step === "week" ? "Each bar is a week, starting on the date shown. The busiest started" : `The busiest ${step} was`} {step === "month" ? monthName(busiest.date) : dateShort(busiest.date)}, with {plural(busiest.buys + busiest.sells, "trade")}.</Reading>
           <StackedColumns
-            data={days.map((d) => ({ x: d.date, values: { buys: d.buys, sells: d.sells } }))}
-            series={[{ key: "buys", label: "Buys" }, { key: "sells", label: "Sells" }]} ariaLabel={weekly ? "Buys and sells each week" : "Buys and sells each day"}
+            data={days.map((d) => ({ x: step === "month" ? monthName(d.date) : d.date, values: { buys: d.buys, sells: d.sells } }))}
+            series={[{ key: "buys", label: "Buys" }, { key: "sells", label: "Sells" }]} ariaLabel={`Buys and sells each ${step}`}
           />
         </>
       )}

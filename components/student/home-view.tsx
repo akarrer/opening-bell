@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { CircleSlash, Hourglass, SlidersHorizontal } from "lucide-react";
+import { CircleSlash, Hourglass, ReceiptText, SlidersHorizontal, Star, Wallet } from "lucide-react";
 import { Alert, Button, Card, Delta, EmptyState, Facts, LinkButton, Skeleton, Stat } from "@/components/ui";
 import { useTheme } from "@/components/theme";
 import { api } from "@/lib/api";
@@ -237,7 +237,7 @@ function HoldingsWidget({ portfolio }: { portfolio: Portfolio }) {
     <Card title={t(WIDGET_INFO.holdings.title)} padded={false} actions={<LinkButton href="/trade" variant="secondary"><span className="sm:hidden">{t("Trade")}</span><span className="max-sm:hidden">{t("Find something to trade")}</span></LinkButton>}>
       <HoldingsTable
         portfolio={portfolio} onSelect={(symbol) => router.push(assetHref(symbol))}
-        empty={<EmptyState title={t("You don't own anything right now")} body={t(portfolio.pendingOrders.length ? "Your order is waiting to fill. It will show up here." : "Your money is all in cash.")} />}
+        empty={<EmptyState icon={<Wallet className="size-6" />} title={t("You don't own anything right now")} body={t(portfolio.pendingOrders.length ? "Your order is waiting to fill. It will show up here." : "Your money is all in cash.")} />}
       />
     </Card>
   );
@@ -251,7 +251,7 @@ function WatchlistWidget() {
       <ResourceView resource={watchlist} what={t("your watchlist")}>
         {(quotes) => quotes.length
           ? <QuoteList quotes={quotes} />
-          : <EmptyState title={t("You aren't watching anything")} body={t("Open a company or fund and press Watch to follow its price here.")} action={<LinkButton href="/trade" variant="secondary">{t("Find something to watch")}</LinkButton>} />}
+          : <EmptyState icon={<Star className="size-6" />} title={t("You aren't watching anything")} body={t("Open a company or fund and press Watch to follow its price here.")} action={<LinkButton href="/trade" variant="secondary">{t("Find something to watch")}</LinkButton>} />}
       </ResourceView>
     </Card>
   );
@@ -291,7 +291,7 @@ function ActivityWidget() {
   return (
     <Card title={t(WIDGET_INFO.activity.title)} actions={<Link href="/activity" className="inline-flex min-h-11 items-center font-medium text-accent underline-offset-4 hover:underline">{t("See all")}</Link>}>
       <ResourceView resource={orders} what={t("your orders")}>
-        {(data) => (data.length ? <OrderList orders={data.slice(0, 5)} linkAssets /> : <EmptyState title={t("No orders yet")} />)}
+        {(data) => (data.length ? <OrderList orders={data.slice(0, 5)} linkAssets /> : <EmptyState icon={<ReceiptText className="size-6" />} title={t("No orders yet")} />)}
       </ResourceView>
     </Card>
   );

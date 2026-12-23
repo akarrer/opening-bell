@@ -56,7 +56,7 @@ export function AllocationBar({ items, valueFormat, className }: { items: { key:
   );
 }
 
-export function BarList({ items, valueFormat, onSelect, className }: { items: { key: string; label: string; sub?: string; value: number }[]; valueFormat(n: number): string; onSelect?(key: string): void; className?: string }) {
+export function BarList({ items, valueFormat, onSelect, className }: { items: { key: string; label: string; sub?: string; value: number; kind?: AssetClass }[]; valueFormat(n: number): string; onSelect?(key: string): void; className?: string }) {
   if (!items.length) return <p className={cx("text-ink-2", className)}>Nothing to show yet.</p>;
   const lo = Math.min(0, ...items.map((i) => i.value)), hi = Math.max(0, ...items.map((i) => i.value));
   const span = hi - lo || 1;
@@ -66,6 +66,7 @@ export function BarList({ items, valueFormat, onSelect, className }: { items: { 
         const body = (
           <>
             <span className="flex w-full items-baseline gap-2">
+              {i.kind && <KindIcon assetClass={i.kind} className="size-3.5 self-center" />}
               <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{i.label}</span>{i.sub && <span className="ml-2 text-sm text-ink-2">{i.sub}</span>}</span>
               <span className="font-num font-semibold">{valueFormat(i.value)}</span>
             </span>

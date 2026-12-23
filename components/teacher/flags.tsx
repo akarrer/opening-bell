@@ -46,7 +46,7 @@ export function FlagFilter({ students, value, onChange }: { students: StudentRow
 
 const SHOWN = 5;
 
-export function CheckIns({ students, showSection }: { students: StudentRow[]; showSection: boolean }) {
+export function CheckIns({ students, showSection, ended = false }: { students: StudentRow[]; showSection: boolean; /** The class is over, so there is no one left to check in with. */ ended?: boolean }) {
   const { label } = useStudentLabel();
   const [flag, setFlag] = useState<FlagId | null>(null);
   const [all, setAll] = useState(false);
@@ -57,10 +57,10 @@ export function CheckIns({ students, showSection }: { students: StudentRow[]; sh
   const list = all ? matching : matching.slice(0, SHOWN);
 
   return (
-    <Card title="Who may need a check-in">
-      {flagged.length === 0 ? <p className="text-ink-2">No one stands out right now.</p> : (
+    <Card title={ended ? "Who stood out" : "Who may need a check-in"}>
+      {flagged.length === 0 ? <p className="text-ink-2">{ended ? "No one stood out." : "No one stands out right now."}</p> : (
         <>
-          <Reading>{flag ? FLAG[flag].meaning : `${plural(flagged.length, "student")} of ${students.length} stand out for at least one thing. It may be a fine choice, so ask first.`}</Reading>
+          <Reading>{flag ? FLAG[flag].meaning : `${plural(flagged.length, "student")} of ${students.length} ${ended ? "stood out for at least one thing when the class ended." : "stand out for at least one thing. It may be a fine choice, so ask first."}`}</Reading>
           <FlagFilter students={flagged} value={flag} onChange={(f) => { setFlag(f); setAll(false); }} />
           <ul className="mt-4 divide-y divide-line">
             {list.map((s) => (

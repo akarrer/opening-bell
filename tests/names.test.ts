@@ -16,6 +16,9 @@ describe("plainName", () => {
     ["ANT", "Anthropic, PBC Class A Common Stock", "Anthropic"],
     ["BTC-USD", "Bitcoin USD", "Bitcoin"],
     ["KO", "The Coca-Cola Company", "Coca-Cola"],
+    ["JPM", "JPMorgan Chase & Co.", "JPMorgan Chase"],
+    ["LLY", "Eli Lilly and Company", "Eli Lilly"],
+    ["MRK", "Merck & Co., Inc.", "Merck"],
     ["X", "", "X"],
   ])("%s", (symbol, name, plain) => expect(plainName({ symbol, name })).toBe(plain));
 

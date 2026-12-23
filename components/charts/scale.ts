@@ -25,9 +25,10 @@ export const textWidth = (s: string) => s.length * 6.9;
 /** Width of numbers in the axis font, from its real letter widths, so a chart starts at the margin of its card. */
 export const numberWidth = (s: string) => [...s].reduce((w, c) => w + (/[.,: ]/.test(c) ? 2.8 : c === "%" ? 9.8 : /[$+\u2212]/.test(c) ? 6.4 : 7.4), 0);
 
-/** "$350.00" and "$360.00" read better as "$350" and "$360". Drops zeros only when every label has them, so decimals still line up. */
+/** "$350.00" and "$360.00" read better as "$350" and "$360". Drops zeros only when every label has them, so decimals still line up.
+ *  Money keeps both digits of its cents: "$12.50", never "$12.5". */
 export const tidy = (labels: string[]): string[] =>
-  labels.every((s) => /\.\d*0(?=%?$)/.test(s)) ? tidy(labels.map((s) => s.replace(/\.?0(?=%?$)/, ""))) : labels;
+  labels.every((s) => /\.\d*0(?=%?$)/.test(s)) && !(labels.some((s) => s.includes("$")) && labels.every((s) => /\.\d\d$/.test(s)) && labels.some((s) => !s.endsWith(".00"))) ? tidy(labels.map((s) => s.replace(/\.?0(?=%?$)/, ""))) : labels;
 
 /** Indexes to label on an axis `span` pixels wide: an even stride back from the newest point, so labels never touch. */
 export function axisPicks(labels: string[], span: number): number[] {

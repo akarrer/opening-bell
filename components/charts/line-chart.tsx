@@ -9,15 +9,17 @@ export interface LineSeries { id: string; label: string; color?: "accent" | "ben
 export interface LineChartProps {
   series: LineSeries[]; yFormat(n: number): string; xFormat?(iso: string): string; height?: number; baseline?: number;
   band?: { label: string; points: { x: string; lo: number; hi: number }[] }; ariaLabel: string; className?: string;
+  /** Grows to the height of the card it is in, so a taller neighbor leaves no gap. Needs a flex column around it. */ fill?: boolean;
   /** Also writes each line's name at its end, so nobody has to match colors. */ nameLines?: boolean;
 }
 const colorOf = (s: LineSeries, i: number) =>
   s.color === "accent" ? "var(--accent)" : s.color === "benchmark" ? "var(--chart-benchmark)" : slot((s.color ?? i + 1) - 1);
 
-export function LineChart({ series, yFormat, xFormat: given, height = 280, baseline, band, ariaLabel, className, nameLines = false }: LineChartProps) {
+export function LineChart({ series, yFormat, xFormat: given, height: least = 280, fill = false, baseline, band, ariaLabel, className, nameLines = false }: LineChartProps) {
   const { lang, t } = useLang();
   const xFormat = given ?? ((iso: string) => dateShort(iso, lang));
-  const [ref, width] = useWidth();
+  const [ref, width, room] = useWidth();
+  const height = fill ? Math.max(least, room) : least;
   const [active, setActive] = useState<number | null>(null);
 
   const data = useMemo(() => {
@@ -86,10 +88,12 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
   };
 
   return (
-    <ChartFrame label={ariaLabel} height={height} legend={lines.length > 1 || data.band.length ? legend : undefined} table={table} empty={n === 0} className={className}
+    <ChartFrame label={ariaLabel} height={least} fill={fill} legend={lines.length > 1 || data.band.length ? legend : undefined} table={table} empty={n === 0} className={className}
       readingLines={lines.length + (data.band.length ? 1 : 0)} reading={current === null ? null : { title: xFormat(xs[current]), rows: rowsAt(current) }}>
-      <div ref={ref} style={{ height }}>
+      <div ref={ref} className={fill ? "relative h-full" : undefined} style={fill ? { minHeight: least } : { height }}>
         {width > 0 && (
+          /* Lifted out of the flow when it fills, so the chart never holds its own card open. */
+          <div className={fill ? "absolute inset-x-0 top-0" : undefined}>
           <PlotArea label={ariaLabel} height={height} count={n} active={current} setActive={setActive}
             text={(i) => `${xFormat(xs[i])}: ${rowsAt(i).map((r) => `${r.label} ${r.value}`).join(", ")}`}
             pick={(px) => Math.min(n - 1, Math.max(0, Math.round(((px - left) / (right - left)) * (n - 1))))}>
@@ -139,6 +143,7 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
             </svg>
             {current !== null && width >= NARROW && <Tip x={x(current)} y={top} width={width} title={xFormat(xs[current])} rows={rowsAt(current)} />}
           </PlotArea>
+          </div>
         )}
       </div>
     </ChartFrame>

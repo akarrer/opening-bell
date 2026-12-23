@@ -8,7 +8,7 @@ const KNOWN_AS: Record<string, string> = { NKE: "Nike", AMZN: "Amazon", SPCX: "S
 export function plainName(asset: { name: string; symbol: string }): string {
   const name = asset.name
     .replace(/,?\s+(Class [A-C] )?(Common Stock|Ordinary Shares?)$/i, "")
-    .replace(/,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Ltd\.?|Limited|plc|N\.V\.|S\.A\.|AG|SE|PBC|Oyj)$/i, "")
+    .replace(/(,?\s+((&|and)\s+)?(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Ltd\.?|Limited|plc|N\.V\.|S\.A\.|AG|SE|PBC|Oyj))+$/i, "")
     .replace(/^(.{3,}?),? (Holdings|Group)$/, "$1")
     .replace(/^State Street (?=SPDR )/, "")
     .replace(/ (ETF Trust|Index Fund ETF Shares)$/, " ETF")

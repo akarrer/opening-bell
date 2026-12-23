@@ -5,14 +5,14 @@ import { cx } from "../ui/cx";
 
 /** Width of the element, or 0 before it is measured. The caller reserves the height, so nothing shifts. */
 export function useWidth() {
-  const [width, setWidth] = useState(0);
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const ref = useCallback((el: HTMLElement | null) => {
     if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
+    const ro = new ResizeObserver(([entry]) => setSize({ width: Math.floor(entry.contentRect.width), height: Math.floor(entry.contentRect.height) }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  return [ref, width] as const;
+  return [ref, width, height] as const;
 }
 
 export interface LegendItem { label: string; color: string; kind?: "line" | "dash" | "box" | "wash"; value?: string }
@@ -29,7 +29,8 @@ export function Key({ color, kind = "box" }: { color: string; kind?: LegendItem[
 }
 
 /** Legend, "view as table" toggle, and the built-in message for charts with no data. */
-export function ChartFrame({ label, height, legend, table, empty, emptyText: given, className, reading, readingLines = 0, children }: {
+export function ChartFrame({ label, height, legend, table, empty, emptyText: given, className, reading, readingLines = 0, fill = false, children }: {
+  /** Take all the height there is, and never less than `height`. */ fill?: boolean;
   reading?: Reading | null; readingLines?: number;
   label: string; height: number; legend?: LegendItem[]; table: ChartTable; empty: boolean; emptyText?: string; className?: string; children: ReactNode;
 }) {
@@ -46,8 +47,8 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
     return <div role="img" aria-label={`${label}. ${emptyText}`} className={cx("grid place-items-center border-y border-line px-4 text-center text-ink-2", className)} style={{ height: Math.min(height, 180) }}>{emptyText}</div>;
   }
   return (
-    <div className={cx("@container min-w-0", className)}>
-    <div className={cx("grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-4", legend && "@min-[480px]:grid-cols-[minmax(0,1fr)_auto]")}>
+    <div className={cx("@container min-w-0", fill && "flex flex-1 flex-col", className)}>
+    <div className={cx(fill && "flex-1 grid-rows-[auto_minmax(0,1fr)_auto]", "grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-4", legend && "@min-[480px]:grid-cols-[minmax(0,1fr)_auto]")}>
       {legend && (
         <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2 @min-[480px]:mb-3">
             {legend.map((l) => (
@@ -55,7 +56,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
             ))}
           </ul>
       )}
-      <div id={id} className={cx("col-start-1 row-start-2 min-w-0", legend && "@min-[480px]:col-span-2")} style={{ minHeight: height }}>
+      <div id={id} className={cx("col-start-1 row-start-2 min-w-0", fill && "self-stretch", legend && "@min-[480px]:col-span-2")} style={{ minHeight: height }}>
         {asTable ? (
           <div className="overflow-auto" style={{ maxHeight: Math.max(height, 240) }} tabIndex={0} role="region" aria-label={t("{label}, table", { label })}>
             <table className="w-full text-sm">

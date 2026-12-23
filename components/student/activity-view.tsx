@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { ReceiptText } from "lucide-react";
 import { Card, Delta, EmptyState, Facts, LinkButton, Segmented, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Order } from "@/lib/types";
@@ -52,7 +53,7 @@ export function ActivityView() {
       <ResourceView resource={orders} what={t("your orders")} skeleton={<ListSkeleton />}>
         {(all) => {
           if (!all.length) {
-            return <Card><EmptyState title={t("No orders yet")} body={t("When you buy or sell something, it shows up here.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} /></Card>;
+            return <Card><EmptyState icon={<ReceiptText className="size-6" />} title={t("No orders yet")} body={t("When you buy or sell something, it shows up here.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} /></Card>;
           }
           const filled = all.filter((o) => o.status === "filled");
           const spent = (side: Order["side"]) => filled.reduce((sum, o) => sum + (o.side === side ? o.totalCents ?? 0 : 0), 0);
