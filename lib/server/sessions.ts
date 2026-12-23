@@ -1,7 +1,7 @@
 import type { AssetClass, Session } from "@/lib/types";
 import { hashToken, randomToken } from "./crypto";
 import type { Queryable } from "./db";
-import { DAY, HOUR, iso } from "./dates";
+import { DAY, HOUR, iso, marketDay } from "./dates";
 import { AppError } from "./errors";
 import { json } from "./http";
 import { studentName } from "./names";
@@ -69,7 +69,7 @@ export const requireTeacher = (req: Request) => requireRole(req, "teacher");
 export const requireStudent = (req: Request) => requireRole(req, "student");
 
 export async function describe({ role, id }: Who): Promise<Session> {
-  const { db } = await runtime();
+  const { db, now } = await runtime();
   if (role === "teacher") {
     const [row] = await db.query("SELECT name, preferences FROM teachers WHERE id = $1", [id]);
     if (!row) throw signedOut();
@@ -77,14 +77,17 @@ export async function describe({ role, id }: Who): Promise<Session> {
   }
   const [row] = await db.query(
     `SELECT s.name_enc, s.alias, s.preferences, c.name, c.allowed_assets, c.require_reason, c.show_leaderboard,
-       c.trading_open AND NOT c.archived AS trading_open
+       c.trading_open AND NOT c.archived AS trading_open,
+       CASE WHEN c.archived THEN c.ends_on END AS ends_on
      FROM students s JOIN sections c ON c.id = s.section_id WHERE s.id = $1`, [id]);
   if (!row) throw signedOut();
+  const endsOn = row.ends_on as string | null;
   return {
     role, id, name: studentName(id, row.name_enc as string), alias: row.alias as string, preferences: readPreferences(row.preferences),
     section: {
       name: row.name as string, allowedAssets: row.allowed_assets as AssetClass[], requireReason: row.require_reason as boolean,
       showLeaderboard: row.show_leaderboard as boolean, tradingOpen: row.trading_open as boolean,
+      endedOn: endsOn && endsOn < marketDay(now()) ? endsOn : null,
     },
   };
 }

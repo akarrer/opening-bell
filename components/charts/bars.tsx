@@ -88,7 +88,8 @@ const HEIGHT = 240;
 function labelLines(label: string, width: number): string[] | null {
   if (textWidth(label) <= width) return [label];
   const m = label.match(/^(.+?)\s*(to|–|—)\s*(.+)$/);
-  const lines = m ? [m[1], `${m[2]} ${m[3]}`] : label.split(" ");
+  const open = label.match(/^(Below|\S+) (.+)$/); // "Below -50%", "70% or more"
+  const lines = m ? [m[1], `${m[2]} ${m[3]}`] : open ? [open[1], open[2]] : [label];
   return lines.length <= 2 && lines.every((l) => textWidth(l) <= width) ? lines : null;
 }
 
@@ -131,7 +132,7 @@ export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buc
               {yTicks.map((t) => <g key={t}><line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t ? "var(--chart-grid)" : "var(--line-strong)"} /><text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{t}</text></g>)}
               {buckets.map((b, i) => {
                 const cx0 = left + band * (i + 0.5);
-                const text = every === 1 ? lines[i] : i % every === 0 && (i === 0 || cx0 + textWidth(name(b)) / 2 <= right) ? [name(b)] : null;
+                const text = every === 1 ? lines[i] : i === n - 1 && b.to === null ? lines[i] : i % every === 0 && (buckets[n - 1].to !== null || n - 1 - i >= every) && (i === 0 || cx0 + textWidth(name(b)) / 2 <= right) ? [name(b)] : null;
                 return (
                   <g key={b.label}>
                     {b.count > 0 && <path d={column(cx0 - barWidth / 2, y(b.count), barWidth, bottom - y(b.count))} fill="var(--accent)" opacity={current === null || current === i ? 1 : 0.5} />}

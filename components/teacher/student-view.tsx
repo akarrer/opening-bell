@@ -7,7 +7,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import { Alert, Button, Card, Delta, EmptyState, Facts, LinkButton, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Portfolio, StudentDetail } from "@/lib/types";
-import { dateTime, money, share, timeAgo } from "@/lib/format";
+import { dateShort, dateTime, money, share, timeAgo } from "@/lib/format";
 import { useDownload } from "@/lib/hooks/use-download";
 import { useResource } from "@/lib/hooks/use-resource";
 import { useStudentLabel } from "@/lib/hooks/teacher";
@@ -61,6 +61,7 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
           </>
         }
       />
+      {portfolio.endedOn && <div className="mb-6"><Alert tone="info">{student.sectionName} ended on {dateShort(portfolio.endedOn)}. These are this student&apos;s final results.</Alert></div>}
       {portfolio.pricesStale && <div className="mb-6"><Alert tone="warning">Prices may be out of date. These are from {dateTime(portfolio.pricesAsOf)}.</Alert></div>}
 
       <section aria-label="Account value" className="mb-8 flex flex-wrap items-end justify-between gap-x-12 gap-y-5 [align-items:last_baseline]">

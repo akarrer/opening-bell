@@ -7,7 +7,7 @@ import { AssetBadge, Badge, Button, Card, Delta, Dialog, EmptyState, LinkButton,
 import { BarList } from "@/components/charts";
 import { api } from "@/lib/api";
 import type { Analytics, Section, StudentRow } from "@/lib/types";
-import { money, share } from "@/lib/format";
+import { dateShort, money, share } from "@/lib/format";
 import { useResource } from "@/lib/hooks/use-resource";
 import { useSections, useStudentLabel } from "@/lib/hooks/teacher";
 import { PageSkeleton, ResourceView } from "@/components/shared/feedback";
@@ -64,7 +64,7 @@ function SectionPage({ section }: { section: Section }) {
     if (next === "overview") query.delete("tab"); else query.set("tab", next);
     router.replace(query.size ? `${pathname}?${query}` : pathname, { scroll: false });
   };
-  const analytics = useResource(`analytics:${section.id}:${section.studentCount}:${range?.from}:${range?.to}`, () => api.sectionAnalytics(section.id, range), { refreshMs: 15_000, keepPrevious: true });
+  const analytics = useResource(`analytics:${section.id}:${section.studentCount}:${section.endsOn}:${range?.from}:${range?.to}`, () => api.sectionAnalytics(section.id, range), { refreshMs: 15_000, keepPrevious: true });
 
   return (
     <>
@@ -78,6 +78,7 @@ function SectionPage({ section }: { section: Section }) {
             {!section.tradingOpen && <Badge tone="warning">Trading paused</Badge>}
             {!section.joinOpen && <Badge>Joining is off</Badge>}
             {section.archived && <Badge>Archived</Badge>}
+            {section.endsOn && <span>Final results, {dateShort(section.endsOn)}</span>}
           </span>
         }
         actions={<Button variant="secondary" icon={<UserPlus size={18} aria-hidden />} onClick={() => setInviting(true)}>Show join code</Button>}

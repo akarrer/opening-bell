@@ -21,7 +21,9 @@
 - Returns, the histogram and the middle-student chart cover students who have traded. Counts, totals, allocation and flags cover everyone.
 - Each student's benchmark is SPY, dividends included, from the close of the day they joined. Class benchmarks are the average of those.
 - `medianHistory`, `volatility` (yearly) and `maxDrawdown` (positive) are fractions. Standard deviation treats the class as the whole group.
-- "All classes" leaves out archived ones.
+- "All classes" leaves out archived ones. `classResults` covers every class, each over its own days.
+- An archived class has a last day (`sections.ends_on`). From the next day on, every page and export values what students held that day at that day's
+  closing prices, so its results don't move. Trades after that day don't count. Bringing the class back clears the day.
 
 ## Environment
 See `.env.example`. `DATA_KEY` is required in production. Back it up apart from the database: without it, names and reasons can't be read.
@@ -38,7 +40,12 @@ The feed is Yahoo Finance's public web endpoints. They are **unofficial and undo
 They are fine for a trial. For real use across a school, get a licensed feed (check that its terms cover showing prices to students), implement `MarketProvider`, and swap it in `runtime.ts`.
 When the feed is down, pages show the last known price marked as old, and orders are refused.
 
-Not handled: spin-offs, mergers, ticker changes and delistings. A holding with no price shows what was last paid and can't be sold. Foreign dividend tax is ignored.
+**Companies that are bought or closed:** the feed drops them. When it no longer knows a symbol (or hasn't seen a trade in 14 days) and the last price is over 3 days old,
+the holding is marked as gone and can be sold at that last price, but not bought. An outage never counts. `price_history` keeps a copy of daily prices, so old charts and final results still work.
+
+**Splits:** stocks, ETFs and funds stay in whole shares. Any part of a share left over is paid out in cash at the first price after the split, in the same ledger row, and isn't a trade.
+
+Not handled: spin-offs, ticker changes, and what a buyer really paid for a company (the last market price is used). Foreign dividend tax is ignored.
 
 ## Commands
 - `npx vitest run`: tests, with no network.

@@ -734,4 +734,13 @@ export const ES = {
   "The class data opens when {count} students have traded, so no one can tell whose point is whose.": "Los datos se abren cuando {count} estudiantes hayan invertido, para que nadie sepa de quién es cada punto.",
   "How you invest, as an unnamed point on a graph": "Cómo inviertes, como un punto sin nombre en una gráfica",
   "Your class, if your teacher shares class data for math": "Tu clase, si tu maestro o maestra comparte los datos de la clase para matemáticas",
+  // ---------- endings: a class that is over, a company that is gone ----------
+  "This class ended on {date}. Your final results are saved here.": "Esta clase terminó el {date}. Aquí están guardados tus resultados finales.",
+  "This class is over, so you can't trade.": "Esta clase ya terminó, así que no puedes comprar ni vender.",
+  "No longer trades": "Ya no cotiza",
+  "No longer trades.": "Ya no cotiza.",
+  "{name} no longer trades": "{name} ya no cotiza",
+  "You can't buy it. It may have been bought by another company, or closed.": "No puedes comprarla. Quizás la compró otra empresa, o cerró.",
+  "It may have been bought by another company, or closed. You can sell it at its last price.": "Quizás la compró otra empresa, o cerró. Puedes venderla a su último precio.",
+  "Your order fills right away, at the last price.": "Tu orden se completa de inmediato, al último precio.",
 } as const satisfies Record<string, string>;

@@ -41,6 +41,7 @@ export type Session =
   | { role: "student"; id: string; name: string; alias: string; section: StudentSection; preferences: Preferences };
 export interface StudentSection {
   name: string; allowedAssets: AssetClass[]; requireReason: boolean; showLeaderboard: boolean; tradingOpen: boolean;
+  /** The last day of a class that is over. Null while it is going. */ endedOn: string | null;
 }
 
 // ---------- market ----------
@@ -54,6 +55,7 @@ export interface Quote {
   /** True when an order placed now fills immediately. */
   marketOpen: boolean;
   nativeCurrency: string;
+  /** The company was bought or closed, so it can only be sold, at this last price. */ gone?: boolean;
 }
 export type Range = "1D" | "1W" | "1M" | "3M" | "1Y" | "5Y";
 export interface PricePoint { t: string; price: number }
@@ -85,11 +87,13 @@ export interface Holding {
   symbol: string; name: string; assetClass: AssetClass; sector: string | null; quantity: number; price: number;
   valueCents: number; costCents: number; gainCents: number; gainPct: number; dayChangeCents: number; dayChangePct: number;
   weight: number; // share of total account value
+  /** It no longer trades, so its price is the last one there was. */ gone?: boolean;
 }
 export interface Portfolio {
   totalCents: number; cashCents: number; /** Cash not reserved by pending buys. */ buyingPowerCents: number;
   investedCents: number; startingCents: number; gainCents: number; gainPct: number; dayChangeCents: number; dayChangePct: number;
   dividendsCents: number; holdings: Holding[]; pendingOrders: Order[]; pricesAsOf: string; pricesStale: boolean;
+  /** The last day of an archived class. The results stay as they were that day. Null while the class is going. */ endedOn: string | null;
 }
 export interface HistoryPoint { date: string; valueCents: number; /** $10,000 in SPY over the same days. */ benchmarkCents: number }
 export interface LeaderboardRow { rank: number; alias: string; gainPct: number; isMe: boolean }
@@ -109,9 +113,10 @@ export type ClassMath =
 export interface Section {
   id: string; name: string; period: string | null; joinCode: string; joinOpen: boolean; tradingOpen: boolean;
   allowedAssets: AssetClass[]; requireReason: boolean; showLeaderboard: boolean; /** Students can use the class data on the Math page. */ shareMath: boolean; studentCount: number; createdAt: string; archived: boolean;
+  /** The last day that counts, YYYY-MM-DD. Only for an archived class. */ endsOn: string | null;
 }
 export type SectionInput = Partial<Pick<Section,
-  "name" | "period" | "joinOpen" | "tradingOpen" | "allowedAssets" | "requireReason" | "showLeaderboard" | "shareMath" | "archived">>;
+  "name" | "period" | "joinOpen" | "tradingOpen" | "allowedAssets" | "requireReason" | "showLeaderboard" | "shareMath" | "archived">> & { endsOn?: string };
 export type FlagId = "big_loss" | "not_started" | "inactive" | "concentrated" | "high_turnover" | "mostly_cash";
 export interface StudentRow {
   id: string; name: string; alias: string; sectionId: string; sectionName: string;
@@ -131,7 +136,7 @@ export interface Stats { mean: number; median: number; q1: number; q3: number; m
 export interface Analytics {
   scope: { kind: "section" | "all"; id: string | null; name: string };
   /** The days these results cover, both included. Holdings and flags are as of `to`. `custom` is false for all dates. */
-  range: DateRange & { custom: boolean; /** The day the first student joined. */ first: string; today: string };
+  range: DateRange & { custom: boolean; /** The day the first student joined. */ first: string; /** The last day there are results for: today, or the last day of an archived class. */ today: string; /** The class is archived and these are its final results. */ ended: boolean };
   studentCount: number; tradedCount: number; /** Students with an order that has not filled yet. */ waitingCount: number; activeThisWeek: number; tradeCount: number; totalValueCents: number;
   returns: Stats | null; benchmarkReturn: number | null; beatBenchmarkCount: number;
   returnBuckets: Bucket[];
@@ -145,6 +150,11 @@ export interface Analytics {
   /** Only for kind "all". */
   sections: { id: string; name: string; studentCount: number; participation: number; returns: Stats | null; avgTrades: number; avgDiversification: number; /** Middle return on each day. */ history: { date: string; median: number }[] }[];
   students: StudentRow[];
+}
+/** One class from its first day to its last (or to today), next to the S&P 500 over the same days. */
+export interface ClassResult {
+  id: string; name: string; from: string; to: string; ended: boolean; studentCount: number; tradedCount: number;
+  returns: Stats | null; benchmarkReturn: number | null; beatBenchmarkCount: number; avgTrades: number;
 }
 export interface AuditEntry { id: string; at: string; action: string; detail: string }
 

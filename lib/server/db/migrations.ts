@@ -139,6 +139,22 @@ CREATE INDEX audit_student ON audit_log(student_id);
   // Off until the teacher turns it on: it shows classmates' numbers, without names or nicknames.
   id: "002_share_math",
   sql: "ALTER TABLE sections ADD COLUMN share_math boolean NOT NULL DEFAULT false",
+}, {
+  // An archived class keeps its results from this day. For classes archived before this existed, that is the day of the update,
+  // and the teacher can pick the real one. price_history keeps old prices for when the feed drops a company.
+  id: "003_final_results",
+  sql: `
+ALTER TABLE sections ADD COLUMN ends_on text;
+UPDATE sections SET ends_on = to_char(now() AT TIME ZONE 'America/New_York', 'YYYY-MM-DD') WHERE archived;
+CREATE TABLE price_history (
+  symbol text NOT NULL,
+  reach text NOT NULL,
+  first_at timestamptz NOT NULL,
+  saved_at timestamptz NOT NULL,
+  chart jsonb NOT NULL,
+  PRIMARY KEY (symbol, reach)
+);
+`,
 }];
 
 export async function migrate(db: Db): Promise<void> {

@@ -48,6 +48,18 @@ export const extent = (values: number[]): [number, number] => {
   return lo === Infinity ? [0, 0] : [lo, hi];
 };
 
+/**
+ * The scale most of the data needs, when a few values are so far out that they would squash all the rest.
+ * Those few are drawn at the edge instead. Null when everything fits. `lo` and `hi` are the outer quarters.
+ */
+export function trimmed([min, max]: [number, number], [lo, hi]: [number, number], values: number[]): [number, number] | null {
+  const reach = 3 * (hi - lo);
+  if (!(reach > 0)) return null;
+  const near = extent(values.filter((v) => v >= lo - reach && v <= hi + reach)), span = near[1] - near[0];
+  const from = near[0] - min > span ? near[0] : min, to = max - near[1] > span ? near[1] : max;
+  return from === min && to === max ? null : [from, to];
+}
+
 export const slot = (i: number) => `var(--chart-${(i % 8) + 1})`;
 export const AXIS_TEXT = { fontSize: 12, fill: "var(--ink-2)", className: "font-num" } as const;
 /** A column with a rounded top and a square foot. */

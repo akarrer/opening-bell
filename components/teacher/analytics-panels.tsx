@@ -51,7 +51,8 @@ function TooFew({ what, have }: { what: string; have: number }) {
 function Headline({ data }: { data: Analytics }) {
   const { returns, benchmarkReturn, beatBenchmarkCount, studentCount, tradedCount, waitingCount } = data;
   const up = data.students.filter((s) => s.lastTradeAt !== null && s.gainPct > 0).length, ahead = data.students.filter((s) => s.beatBenchmark);
-  const { custom, to, today } = data.range, past = custom && to < today;
+  // A class that has ended is spoken of in the past, even for all its dates.
+  const { to, today, ended } = data.range, custom = data.range.custom || ended, past = custom && (ended || to < today);
   const sentence = past && tradedCount === 0 ? (studentCount ? "No one had traded yet." : "No one had joined yet.") : tradedCount === 0
     // On a first day with the market closed, orders are in but nothing has filled.
     ? waitingCount ? `${waitingCount} of ${plural(studentCount, "student")} ${waitingCount === 1 ? "has" : "have"} an order waiting to fill.`
@@ -69,8 +70,9 @@ function Headline({ data }: { data: Analytics }) {
     ["S&P 500, same days", benchmarkReturn === null ? "Not ready" : <Delta key="b" value={benchmarkReturn} size="inherit" />],
     ["Have traded", `${tradedCount} of ${studentCount}`],
     ...(waitingCount ? [["Have an order waiting", `${waitingCount} of ${studentCount}`] as [ReactNode, ReactNode]] : []),
-    custom ? ["Traded on these dates", `${data.students.filter((s) => s.tradeCount > 0).length} of ${studentCount}`] : ["Traded in the last 7 days", `${data.activeThisWeek} of ${studentCount}`],
-    [custom ? "Trades on these dates" : "Trades so far", data.tradeCount.toLocaleString("en-US")],
+    // For all of an ended class's dates, this would only repeat "Have traded".
+    ...(ended && !data.range.custom ? [] : [custom ? ["Traded on these dates", `${data.students.filter((s) => s.tradeCount > 0).length} of ${studentCount}`] : ["Traded in the last 7 days", `${data.activeThisWeek} of ${studentCount}`]] as [ReactNode, ReactNode][]),
+    [data.range.custom ? "Trades on these dates" : ended ? "Trades" : "Trades so far", data.tradeCount.toLocaleString("en-US")],
     ["All accounts together", moneyCompact(data.totalValueCents)],
   ];
   return (
@@ -261,10 +263,11 @@ function DiversificationPlot({ data }: { data: Analytics }) {
       {points.length < MIN_GROUP ? <TooFew what="This chart" have={points.length} /> : (
         <>
           <Reading>
-            {spread} of {points.length} students score 50 or higher for spreading out their money. Each dot is one student. The chart shows where they {data.range.custom && data.range.to < data.range.today ? "were on the last day" : "are now"}, not what caused it.
+            {spread} of {points.length} students score 50 or higher for spreading out their money. Each dot is one student. The chart shows where they {data.range.ended || (data.range.custom && data.range.to < data.range.today) ? "were on the last day" : "are now"}, not what caused it.
           </Reading>
           <ScatterPlot
             points={points.map((p) => { const s = byId.get(p.studentId); return { id: p.studentId, label: s ? label(s) : p.alias, x: p.diversification, y: p.gainPct }; })}
+            edges={{ above: "Higher", below: "Lower", note: "An arrow is a return too far out to fit the scale. Point at it to see how far." }}
             xLabel="Spread-out score (0 is all in one place)" yLabel="Return" xFormat={(n) => String(Math.round(n))} yFormat={pct}
             onSelect={(id) => router.push(`/teacher/students/${id}`)} ariaLabel="Spread-out score and return for each student"
           />

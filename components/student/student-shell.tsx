@@ -9,7 +9,7 @@ import { AppearancePicker } from "@/components/theme";
 import { Announcer, Main, SignOutButton, SkipLink } from "@/components/shared/shell";
 import { useStudentSession } from "@/lib/hooks/session";
 import { PortfolioProvider, usePortfolio } from "@/lib/hooks/student";
-import { money } from "@/lib/format";
+import { dateShort, money } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
 import { LanguageButton, LanguagePicker } from "@/components/shared/language";
@@ -42,12 +42,14 @@ export function StudentShell({ children }: { children: ReactNode }) {
 }
 
 function PausedNotice() {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { section } = useStudentSession();
   if (section.tradingOpen) return null;
   return (
     <div className="mb-6">
-      <Alert tone="warning" title={t("Trading is paused")}>{t("Your teacher has paused trading for {section}. You can still look around.", { section: section.name })}</Alert>
+      {section.endedOn
+        ? <Alert tone="info">{t("This class ended on {date}. Your final results are saved here.", { date: dateShort(section.endedOn, lang) })}</Alert>
+        : <Alert tone="warning" title={t("Trading is paused")}>{t("Your teacher has paused trading for {section}. You can still look around.", { section: section.name })}</Alert>}
     </div>
   );
 }

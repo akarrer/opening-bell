@@ -1,13 +1,14 @@
-import type { Analytics, DateRange, FlagId, StudentRow } from "@/lib/types";
+import type { Analytics, ClassResult, DateRange, FlagId, StudentRow } from "@/lib/types";
+import { quantile } from "@/lib/quantile";
 import { asOf, currentAccounts, isTrade, symbolsOf, type Account, type Entry } from "./accounts";
 import { studentName } from "./names";
 import { addDays, DAY, daysBetween, iso, marketDay } from "./dates";
 import { notFound } from "./errors";
-import { indexAtOrBefore, type DailySeries } from "./market/daily";
+import type { DailySeries } from "./market/daily";
 import type { Price } from "./market/service";
 import { runtime } from "./runtime";
-import { diversification, maxDrawdown, mean, quantile, returnBuckets, summarize, volatility } from "./stats";
-import { BENCHMARK, benchmarkGrowth, calendar, gainOf, pricesForAccounts, replay, valueAccount, type Valued } from "./valuation";
+import { diversification, maxDrawdown, mean, returnBuckets, summarize, volatility } from "./stats";
+import { BENCHMARK, benchmarkGrowth, calendar, closesOn, endedOn, gainOf, pricesForAccounts, replay, valueAccount, type Valued } from "./valuation";
 
 const FLAGS: FlagId[] = ["big_loss", "not_started", "inactive", "concentrated", "high_turnover", "mostly_cash"];
 
@@ -24,9 +25,11 @@ export interface Measurement { students: Measured[]; days: string[]; range: Anal
 /** Loads prices and history once per symbol, then works every student out from memory. */
 export async function measure(everyone: Account[], wanted?: DateRange): Promise<Measurement> {
   const { market, now } = await runtime();
-  const today = marketDay(now());
+  // The accounts share one class, or are all in classes still going. A class that has ended stops the clock on its last day.
+  const ended = endedOn(everyone[0], now());
+  const today = ended ?? marketDay(now());
   const to = wanted && wanted.to < today ? wanted.to : today;
-  const past = to < today;
+  const past = ended !== null || to < today;
   // Looking back: only students who had joined by then, with what they held then.
   const accounts = past ? everyone.filter((a) => marketDay(a.createdAt) <= to).map((a) => asOf(a, to)) : everyone;
   const at = past ? Date.parse(`${addDays(to, 1)}T05:00:00Z`) : now();
@@ -41,18 +44,9 @@ export async function measure(everyone: Account[], wanted?: DateRange): Promise<
   const spy = series.get(BENCHMARK);
   const prices = past ? closesOn(to, latest, series) : latest;
   const days = spy ? calendar(spy, from, to, false) : [to];
-  const range = { from, to, custom: wanted !== undefined, first, today };
+  const range = { from, to, custom: wanted !== undefined, first, today, ended: ended !== null };
   const students = accounts.map((a) => measureOne(a, prices, series, days, range, at));
   return { students, days, range, prices };
-}
-
-/** The same assets at their closing price on `day`. */
-function closesOn(day: string, latest: Map<string, Price>, series: Map<string, DailySeries>): Map<string, Price> {
-  return new Map([...latest].flatMap(([symbol, p]) => {
-    const bars = series.get(symbol)?.bars ?? [];
-    const i = indexAtOrBefore(bars, day);
-    return i >= 0 ? [[symbol, { ...p, price: bars[i].close }] as const] : [];
-  }));
 }
 
 function measureOne(account: Account, prices: Map<string, Price>, series: Map<string, DailySeries>, days: string[], range: Analytics["range"], now: number): Measured {
@@ -114,7 +108,7 @@ export function summarizeClass(scope: Analytics["scope"], m: Measurement, sectio
   const benchmarks = traders.flatMap((s) => (s.growth ? [s.growth(m.range.to) - 1] : []));
   const total = sum(everyone, (s) => s.row.totalCents);
   const trades = everyone.flatMap((s) => s.trades);
-  const weekAgo = now - 7 * DAY;
+  const weekAgo = (m.range.ended ? Date.parse(`${addDays(m.range.to, 1)}T05:00:00Z`) : now) - 7 * DAY;
 
   return {
     scope,
@@ -218,4 +212,26 @@ export async function overallAnalytics(teacherId: string, range?: DateRange): Pr
     "SELECT id, name FROM sections WHERE teacher_id = $1 AND NOT archived ORDER BY created_at, id", [teacherId]);
   const m = await measure(await currentAccounts({ teacherId, allActive: true }), range);
   return summarizeClass({ kind: "all", id: null, name: "All classes" }, m, sections, now());
+}
+
+/** Every class the teacher has had, archived ones too, each over its own days. */
+export async function classResults(teacherId: string): Promise<ClassResult[]> {
+  const { db } = await runtime();
+  const sections = await db.query<{ id: string; name: string }>("SELECT id, name FROM sections WHERE teacher_id = $1 ORDER BY created_at, id", [teacherId]);
+  const accounts = Map.groupBy(await currentAccounts({ teacherId, allEver: true }), (a) => a.sectionId);
+  const results: ClassResult[] = [];
+  for (const { id, name } of sections) {
+    const inside = accounts.get(id);
+    if (!inside) continue;
+    const { students, range } = await measure(inside);
+    const traders = students.filter((s) => s.hasTraded);
+    const benchmarks = traders.flatMap((s) => (s.growth ? [s.growth(range.to) - 1] : []));
+    results.push({
+      id, name, from: range.first, to: range.to, ended: range.ended, studentCount: students.length, tradedCount: traders.length,
+      returns: summarize(traders.map((s) => s.row.gainPct)), benchmarkReturn: benchmarks.length ? mean(benchmarks) : null,
+      beatBenchmarkCount: traders.filter((s) => s.row.beatBenchmark).length,
+      avgTrades: students.length ? sum(students, (s) => s.row.tradeCount) / students.length : 0,
+    });
+  }
+  return results;
 }

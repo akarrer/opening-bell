@@ -1,13 +1,7 @@
+import { quantile } from "@/lib/quantile";
 import type { Bucket, Stats } from "@/lib/types";
 
 export const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-
-/** Quantile of sorted values, interpolating between neighbours (the usual spreadsheet method). */
-export function quantile(sorted: number[], q: number): number {
-  const at = (sorted.length - 1) * q;
-  const lo = Math.floor(at);
-  return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (at - lo);
-}
 
 /** Standard deviation is for the whole group (divide by n), since the class is everyone. */
 export function summarize(values: number[]): Stats | null {

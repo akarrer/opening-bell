@@ -57,7 +57,7 @@ export async function placeOrder(studentId: string, request: OrderRequest): Prom
   const symbol = parseSymbol(request.symbol);
   const reason = request.reason?.trim() || null;
   await checkClassRules(db, studentId, request.side, null, reason);
-  const [live] = await Promise.all([market.live(symbol), currentAccounts({ studentId }, true)]);
+  const [live] = await Promise.all([market.live(symbol, request.side), currentAccounts({ studentId }, true)]);
 
   const order = await withLockedAccount(studentId, async (tx, account) => {
     const earlier = await findOrder(tx, studentId, "client_id", request.clientId);
@@ -75,7 +75,7 @@ export async function placeOrder(studentId: string, request: OrderRequest): Prom
     if (live.canFillNow && !filled) throw badInput("That order is too small. Try a bigger amount.");
     await insertOrder(tx, {
       ...wanted, studentId, clientId: request.clientId, reason, filled, price: live.price, placedAt: at, fillFrom: fillFrom(live, at),
-      filledAt: at, reserve, note: filled ? filled.note : waitingNote(live.asset),
+      filledAt: at, reserve, note: filled ? filled.note ?? (live.gone ? "This one no longer trades, so it sold at its last price." : null) : waitingNote(live.asset),
     });
     return (await findOrder(tx, studentId, "id", id))!;
   });

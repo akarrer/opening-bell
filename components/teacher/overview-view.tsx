@@ -12,6 +12,7 @@ import { cx } from "@/components/ui/cx";
 import { useDateRange } from "@/lib/hooks/date-range";
 import { DatePicker } from "./date-picker";
 import { AnalyticsPanels } from "./analytics-panels";
+import { ClassYears } from "./class-years";
 import { ExportButtons } from "./exports";
 import { JoinPanel, SectionForm } from "./join-code";
 
@@ -24,7 +25,12 @@ export function OverviewView() {
         if (created) return <FirstSection section={list.find((s) => s.id === created.id) ?? created} />;
         if (!list.length) return <Welcome onCreated={setCreated} />;
         const live = list.filter((s) => !s.archived);
-        if (!live.length) return <EmptyState title="All your sections are archived" body="Bring one back from its Settings tab, or make a new section." />;
+        if (!live.length) return (
+          <div className="grid grid-cols-1 gap-gap">
+            <EmptyState title="All your sections are archived" body="Bring one back from its Settings tab, or make a new section." />
+            <ClassYears />
+          </div>
+        );
         if (live.every((s) => s.studentCount === 0)) return <NoStudents sections={live} />;
         return <AllSections />;
       }}
@@ -89,6 +95,7 @@ function AllSections() {
           <>
             <DatePicker covered={data.range} value={range} onChange={setRange} note="Exports always cover all dates." />
             <div aria-busy={analytics.switching} className={cx("transition-opacity", analytics.switching && "opacity-50")}><AnalyticsPanels data={data} /></div>
+            <div className="mt-gap"><ClassYears /></div>
           </>
         )}
       </ResourceView>

@@ -69,6 +69,10 @@ const classYear = new Intl.DateTimeFormat(LOCALE, { year: "numeric", timeZone: C
 const yearOf = (at: Date) => Number(classYear.format(at));
 /** "7:30 AM" in every language, in Mountain Time. */
 /** The space is one that can't break, so "7:30" and "AM" stay on one line. */
+const exchangeDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+/** The market's calendar day, YYYY-MM-DD, as the server counts days. */
+export const marketDay = (iso: string) => exchangeDay.format(new Date(iso));
+
 export const clockTime = (at: number | string) => time.format(new Date(at)).replace(/\s/g, "\u00a0");
 /** "Jan 2026" */
 export const monthYear = (iso: string, lang: Lang) => DATES[lang].monthYear.format(new Date(iso));

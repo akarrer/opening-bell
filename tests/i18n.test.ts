@@ -17,7 +17,7 @@ const holes = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort()
 const files = (path: string): string[] => (statSync(path).isFile() ? [path] : readdirSync(path).flatMap((f) => files(`${path}/${f}`)));
 
 /** Sentences only a teacher can get back from the server. Teacher pages are in English. */
-const TEACHER_ONLY = /teacher accounts|invite code|email|password|Give the class a name|Pick at least one kind|Pick a class|Open this download|characters|Each widget/;
+const TEACHER_ONLY = /teacher accounts|invite code|email|password|Give the class a name|Pick at least one kind|Pick a class|Pick the last day|Open this download|characters|Each widget/;
 
 describe("Spanish", () => {
   it("keeps every hole, and leaves none empty", () => {

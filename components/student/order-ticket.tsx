@@ -27,6 +27,7 @@ type Step = "edit" | "review" | "done";
 
 function whenItFills(quote: Quote, lang: Lang): string {
   if (quote.assetClass === "fund") return say(lang, "This fund has one price a day. Your order fills at its next daily price.");
+  if (quote.gone) return say(lang, "Your order fills right away, at the last price.");
   if (quote.marketOpen) return say(lang, "The market is open. Your order fills right away.");
   if (!isUsListing(quote.symbol)) return say(lang, "Its market is closed. Your order fills when it next opens, at the opening price.");
   const now = Date.now(), { open, opens } = marketStatus(now);
@@ -35,7 +36,7 @@ function whenItFills(quote: Quote, lang: Lang): string {
 }
 
 /** The order waits for a later price instead of filling now. */
-const waits = (quote: Quote) => quote.assetClass === "fund" || (quote.assetClass !== "crypto" && !quote.marketOpen);
+const waits = (quote: Quote) => !quote.gone && (quote.assetClass === "fund" || (quote.assetClass !== "crypto" && !quote.marketOpen));
 
 /** With less than this share of the waiting orders left in cash, a normal overnight move can leave one of them short. */
 const CUSHION = 0.05;
@@ -150,11 +151,20 @@ export function OrderTicket({ quote }: { quote: Quote }) {
 
   const available = sharesToSell(quote.symbol, account);
   const owns = account.holdings.some((h) => h.symbol === quote.symbol);
-  const allowed = section.allowedAssets.includes(quote.assetClass);
+  const allowed = section.allowedAssets.includes(quote.assetClass) && !quote.gone;
   if (!section.tradingOpen && step === "edit") {
     return (
       <TicketFrame heading={heading}>
-        <Alert tone="warning" title={t("Trading is paused")}>{t("Your teacher has paused trading. You can trade again when they turn it back on.")}</Alert>
+        {section.endedOn ? <Alert tone="info">{t("This class is over, so you can't trade.")}</Alert> : <Alert tone="warning" title={t("Trading is paused")}>{t("Your teacher has paused trading. You can trade again when they turn it back on.")}</Alert>}
+      </TicketFrame>
+    );
+  }
+  if (quote.gone && !owns) {
+    return (
+      <TicketFrame heading={heading}>
+        <Alert tone="info" title={t("{name} no longer trades", { name })}>
+          {t("You can't buy it. It may have been bought by another company, or closed.")} <Link href="/trade" className="underline">{t("Find something else")}</Link>
+        </Alert>
       </TicketFrame>
     );
   }
@@ -284,7 +294,8 @@ export function OrderTicket({ quote }: { quote: Quote }) {
     <TicketFrame>
       <h2 ref={headingRef} tabIndex={-1} className={`mb-3 short:mb-2 ${HEADING}`}>{heading}</h2>
       <form ref={form} className="grid gap-3 short:gap-2" noValidate onSubmit={(e) => { e.preventDefault(); nextPressedAt.current = e.timeStamp; review(); }}>
-        {!allowed && <Alert tone="info">{t("Your class can't buy {kind} right now. You can sell what you own.", { kind })}</Alert>}
+        {quote.gone && <Alert tone="info" title={t("{name} no longer trades", { name })}>{t("It may have been bought by another company, or closed. You can sell it at its last price.")}</Alert>}
+        {!allowed && !quote.gone && <Alert tone="info">{t("Your class can't buy {kind} right now. You can sell what you own.", { kind })}</Alert>}
         {allowed && owns && (
           <Segmented<Side>
             label={t("Buy or sell")} value={side} onChange={(next) => { setSide(next); clearAmount(); }}

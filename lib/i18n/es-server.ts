@@ -55,6 +55,11 @@ export const ES_MESSAGES: Record<string, string> = {
   "a type of investment we don't support": "un tipo de inversión que no ofrecemos",
   "We couldn't find that symbol. Check the spelling or search by name.": "No encontramos ese símbolo. Revisa cómo se escribe o busca por nombre.",
 
+  "There's no price for this one right now. If it has stopped trading, you'll be able to sell it at its last price in a few days.":
+    "No hay un precio de esta inversión ahora. Si dejó de cotizar, podrás venderla a su último precio en unos días.",
+  "This one no longer trades, so you can't buy it.": "Esta inversión ya no cotiza, así que no puedes comprarla.",
+  "This one no longer trades, so it sold at its last price.": "Esta inversión ya no cotiza, así que se vendió a su último precio.",
+
   // orders
   "We couldn't find that account.": "No encontramos esa cuenta.",
   "We couldn't find that class.": "No encontramos esa clase.",

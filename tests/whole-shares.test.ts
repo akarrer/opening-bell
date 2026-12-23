@@ -50,15 +50,13 @@ describe("whole shares", () => {
     expect((await w.order(studentId, { symbol: "BTC-USD", quantity: 0.01 })).quantity).toBe(0.01);
   });
 
-  it("lets a part left over from a stock split go with everything else", async () => {
+  it("pays cash for the part of a share a stock split leaves", async () => {
     const w = await world(), { studentId } = await w.classroom();
     await w.order(studentId, { symbol: "THIRDS", quantity: 3 });
     w.setTime(open("2026-02-03") + 60_000);
-    expect((await studentPortfolio(studentId)).holdings[0].quantity).toBe(4.5);
-    await expect(w.order(studentId, { symbol: "THIRDS", side: "sell", quantity: 0.5 })).rejects.toThrow("whole shares");
-    await w.order(studentId, { symbol: "THIRDS", side: "sell", quantity: 4 });
-    expect((await w.order(studentId, { symbol: "THIRDS", side: "sell", sellAll: true })).quantity).toBe(0.5);
-    expect((await studentPortfolio(studentId)).holdings).toEqual([]);
+    expect((await studentPortfolio(studentId)).holdings[0].quantity).toBe(4); // and half a share, at $20, in cash
+    expect((await w.order(studentId, { symbol: "THIRDS", side: "sell", sellAll: true })).quantity).toBe(4);
+    expect(await studentPortfolio(studentId)).toMatchObject({ holdings: [], cashCents: 1_003_000 });
   });
 });
 

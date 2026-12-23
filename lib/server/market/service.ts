@@ -1,5 +1,5 @@
 import { familiar, isFamiliar } from "./familiar";
-import type { AssetClass, AssetDetail, Movers, Quote, Range, SearchResult } from "@/lib/types";
+import type { AssetClass, AssetDetail, Movers, Quote, Range, SearchResult, Side } from "@/lib/types";
 import type { Db } from "../db";
 import { DAY, dayIn, iso, marketDay, MARKET_TZ, MINUTE } from "../dates";
 import { AppError, pricesDown } from "../errors";
@@ -21,9 +21,10 @@ export interface Price {
   asset: Asset; price: number; prevClose: number; asOf: number; marketOpen: boolean; stale: boolean;
   /** When the trading day this price belongs to began (ms). */
   since: number;
+  /** It was bought or closed, and this is the last price there was. */ gone?: boolean;
 }
 /** A price fetched just now for one order. */
-export interface LivePrice { asset: Asset; price: number; canFillNow: boolean; session: { start: number; end: number } }
+export interface LivePrice { asset: Asset; price: number; canFillNow: boolean; session: { start: number; end: number }; gone?: boolean }
 
 const QUOTE_TTL = 30_000;
 const FILL_TTL = 10_000;
@@ -33,6 +34,11 @@ const RETRY_AFTER_FAILURE = 30_000;
 /** The feed sometimes answers a good search with nothing. One bad answer must not hide an investment from a whole class. */
 const EMPTY_SEARCH_TTL = 15_000;
 const STALE_AFTER = 90_000;
+/** With no price for this long, and the feed saying it doesn't know the symbol, a company is gone rather than having a bad day. */
+const GONE_AFTER = 3 * DAY;
+/** Some that are gone keep answering with their last trade. This is longer than any market's holidays. */
+const NO_TRADES_FOR = 14 * DAY;
+const SAVE_HISTORY_EVERY = 6 * 60 * MINUTE;
 const BATCH = 20;
 /** Oldest trade we'll fill at while a market is open. Some exchanges report 15-20 minutes late. */
 const MAX_PRINT_AGE = { stock: 60 * MINUTE, etf: 60 * MINUTE, fund: 0, crypto: 30 * MINUTE };
@@ -51,6 +57,8 @@ const RANGE_PLAN: Record<Range, { range: ChartRange; interval: ChartInterval; tt
 /** History range to ask for, by how many days back it safely reaches. */
 const HISTORY_RANGES: [ChartRange, number][] = [["6mo", 170], ["1y", 355], ["2y", 720], ["5y", 1815], ["10y", Infinity]];
 
+const GONE_DAYS: Record<Range, number> = { "1D": 2, "1W": 5, "1M": 21, "3M": 63, "1Y": 252, "5Y": 1260 };
+
 const fxSymbol = (code: string) => `${code}USD=X`;
 
 export class MarketService {
@@ -63,6 +71,8 @@ export class MarketService {
   private readonly moverLists: SharedCache<RawMover[]>;
   private readonly prices = new Map<string, Latest>();
   private readonly failedAt = new Map<string, number>();
+  private readonly unknownAt = new Map<string, number>();
+  private readonly savedAt = new Map<string, number>();
   private readonly loading = new Map<string, Promise<void>>();
 
   constructor(provider: MarketProvider, db: Db, now: () => number) {
@@ -149,6 +159,10 @@ export class MarketService {
       const latest = this.prices.get(asset.symbol) ?? asset.last;
       const rate = this.latestRate(asset.currency);
       if (!latest || rate === null || !isPlausiblePrice(latest.price * rate)) return;
+      if (await this.isGone(asset.symbol, latest)) {
+        prices.set(asset.symbol, { asset, marketOpen: false, price: latest.price * rate, prevClose: latest.price * rate, asOf: latest.at, stale: false, since: latest.sessionStart, gone: true });
+        return;
+      }
       const crypto = asset.assetClass === "crypto";
       const session = crypto ? null : await this.session(asset.timeZone, asset.symbol);
       const marketOpen = crypto || (asset.assetClass !== "fund" && this.isOpen(session));
@@ -164,6 +178,17 @@ export class MarketService {
       });
     }));
     return prices;
+  }
+
+  /** True when the feed is working but has dropped this one, or hasn't seen it trade in a long time. */
+  private async isGone(symbol: string, latest: Latest): Promise<boolean> {
+    if (this.now() - latest.at < GONE_AFTER) return false;
+    try {
+      const { priceTime } = await this.chart(symbol, "1d", "1d", MINUTE);
+      return priceTime > 0 && this.now() - priceTime > NO_TRADES_FOR;
+    } catch (e) {
+      return e instanceof AppError && e.code === "unknown_symbol";
+    }
   }
 
   /** US dollars for one unit of the listing's currency, at the latest rate. */
@@ -228,9 +253,20 @@ export class MarketService {
   }
 
   /** A just-fetched price for an order. Throws rather than ever returning an old or odd one. */
-  async live(symbol: string): Promise<LivePrice> {
+  async live(symbol: string, side: Side = "sell"): Promise<LivePrice> {
     const asset = await this.asset(symbol);
-    const chart = await this.chart(symbol, "1d", "1d", FILL_TTL);
+    const chart = await this.chart(symbol, "1d", "1d", FILL_TTL).catch((e: unknown) => {
+      if (e instanceof AppError && e.code === "unknown_symbol") return null;
+      throw e;
+    });
+    if (!chart || (chart.priceTime > 0 && this.now() - chart.priceTime > NO_TRADES_FOR)) {
+      const last = (await this.pricesFor([symbol])).get(symbol);
+      if (!last?.gone) {
+        throw new AppError(409, "no_price", "There's no price for this one right now. If it has stopped trading, you'll be able to sell it at its last price in a few days.");
+      }
+      if (side === "buy") throw new AppError(409, "no_longer_trades", "This one no longer trades, so you can't buy it.", "symbol");
+      return { asset, price: last.price, canFillNow: true, session: { start: 0, end: 0 }, gone: true };
+    }
     const { code } = splitCurrency(chart.currency);
     if (code !== "USD") {
       await this.refresh([fxSymbol(code)]);
@@ -259,24 +295,37 @@ export class MarketService {
     const key = chartKey(symbol, range, interval);
     const failed = this.failedAt.get(key);
     if (failed !== undefined && this.now() - failed < RETRY_AFTER_FAILURE) throw pricesDown();
+    const unknown = this.unknownAt.get(key);
+    if (unknown !== undefined && this.now() - unknown < RETRY_AFTER_FAILURE) throw unknownSymbol();
     try {
       return await this.charts.get(key, ttl, () => this.provider.chart(symbol, range, interval));
     } catch (e) {
-      if (e instanceof UnknownSymbolError) throw unknownSymbol();
+      if (e instanceof UnknownSymbolError) {
+        if (this.unknownAt.size > 2000) this.unknownAt.clear();
+        this.unknownAt.set(key, this.now());
+        throw unknownSymbol();
+      }
       this.failedAt.set(key, this.now());
       throw pricesDown();
     }
   }
 
   /**
-   * Daily prices from `from` to now, by symbol. If the feed is down, older data is used when we
-   * have it; otherwise the symbol is left out. `fresh` asks for data under a minute old.
+   * Daily prices from `from` to now, by symbol. If the feed is down, or has dropped a company, older
+   * data is used when we have it; otherwise the symbol is left out. `fresh` asks for data under a minute old.
    */
   async daily(symbols: Iterable<string>, from: string, fresh = false): Promise<Map<string, DailySeries>> {
     const age = (Date.parse(marketDay(this.now())) - Date.parse(from)) / DAY;
     const range = HISTORY_RANGES.find(([, days]) => age <= days)![0];
-    const load = (symbol: string) => this.chart(symbol, range, "1d", fresh ? MINUTE : DAILY_TTL)
-      .catch(() => this.charts.peek(chartKey(symbol, range, "1d")));
+    const load = async (symbol: string) => {
+      try {
+        const chart = await this.chart(symbol, range, "1d", fresh ? MINUTE : DAILY_TTL);
+        await this.saveHistory(symbol, range, chart);
+        return chart;
+      } catch {
+        return this.charts.peek(chartKey(symbol, range, "1d")) ?? this.savedHistory(symbol, from);
+      }
+    };
 
     const records = await this.records(symbols);
     const codes = new Set(records.map((r) => splitCurrency(r.currency).code).filter((c) => c !== "USD"));
@@ -298,6 +347,23 @@ export class MarketService {
       result.set(asset.symbol, toDailySeries(raw, asset.assetClass, (day) => (rate ? rate(day) : 1) * unit));
     });
     return result;
+  }
+
+  /** The feed forgets a company once it is gone, and old results still need its prices. */
+  private async saveHistory(symbol: string, reach: ChartRange, chart: RawChart): Promise<void> {
+    const key = `${symbol}|${reach}`, saved = this.savedAt.get(key), now = this.now();
+    if ((saved !== undefined && now - saved < SAVE_HISTORY_EVERY) || !chart.bars.length || now - chart.priceTime > NO_TRADES_FOR) return;
+    this.savedAt.set(key, now);
+    await this.db.query(
+      `INSERT INTO price_history (symbol, reach, first_at, saved_at, chart) VALUES ($1,$2,$3,$4,$5::jsonb)
+       ON CONFLICT (symbol, reach) DO UPDATE SET first_at = excluded.first_at, saved_at = excluded.saved_at, chart = excluded.chart`,
+      [symbol, reach, iso(chart.bars[0].t), iso(now), JSON.stringify(chart)]).catch(() => this.savedAt.delete(key));
+  }
+  /** The newest saved copy that reaches back to `from`, or else the one that goes back furthest. */
+  private async savedHistory(symbol: string, from: string): Promise<RawChart | undefined> {
+    const rows = await this.db.query("SELECT chart FROM price_history WHERE symbol = $1 ORDER BY first_at > $2, CASE WHEN first_at > $2 THEN first_at END, saved_at DESC LIMIT 1",
+      [symbol, `${from}T23:59:59Z`]).catch(() => []);
+    return rows[0]?.chart as RawChart | undefined;
   }
 
   // ---------- market screens ----------
@@ -349,6 +415,8 @@ export class MarketService {
   async detail(symbol: string, range: Range): Promise<AssetDetail> {
     const asset = await this.withSector(await this.asset(symbol));
     const isFund = asset.assetClass === "fund"; // funds have one price a day
+    const known = (await this.pricesFor([symbol])).get(symbol);
+    if (known?.gone) return this.goneDetail({ ...known, asset }, range);
     const plan = isFund && (range === "1D" || range === "1W")
       ? { range: "5d" as const, interval: "1d" as const, ttl: 10 * MINUTE } : RANGE_PLAN[range];
     const [prices, chart] = await Promise.all([
@@ -363,6 +431,16 @@ export class MarketService {
       quote: toQuote({ ...price, asset }), range, points: isFund && range === "1D" ? points.slice(-2) : points,
       dayLow: usd(chart.dayLow), dayHigh: usd(chart.dayHigh), yearLow: usd(chart.yearLow), yearHigh: usd(chart.yearHigh),
       volume: chart.volume, sector: asset.sector, industry: asset.industry,
+    };
+  }
+
+  /** The last prices there were, counted back from the final day it traded. */
+  private async goneDetail(price: Price, range: Range): Promise<AssetDetail> {
+    const { asset } = price;
+    const bars = (await this.daily([asset.symbol], marketDay(this.now() - 360 * DAY))).get(asset.symbol)?.bars ?? [];
+    return {
+      quote: toQuote(price), range, points: bars.slice(-GONE_DAYS[range]).map((b) => ({ t: iso(b.t), price: b.close })),
+      dayLow: null, dayHigh: null, yearLow: null, yearHigh: null, volume: null, sector: asset.sector, industry: asset.industry,
     };
   }
 
@@ -402,5 +480,6 @@ function toQuote(p: Price): Quote {
     symbol: p.asset.symbol, name: p.asset.name, assetClass: p.asset.assetClass, exchange: p.asset.exchange,
     price: p.price, changeUsd: p.price - p.prevClose, changePct: p.price / p.prevClose - 1,
     asOf: iso(p.asOf), marketOpen: p.marketOpen, nativeCurrency: p.asset.currency,
+    ...(p.gone ? { gone: true } : {}),
   };
 }

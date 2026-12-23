@@ -1,7 +1,7 @@
 import type { ClassMath, ClassPoint, Holding, HistoryPoint, LeaderboardRow, Portfolio } from "@/lib/types";
 import { classPoint, MIN_GROUP } from "@/lib/math-lab";
-import { currentAccounts, freeCash, isTrade, symbolsOf, type Account, type Entry } from "./accounts";
-import { addDays, daysBetween, iso, isWeekend, marketDay } from "./dates";
+import { asOf, currentAccounts, freeCash, isTrade, symbolsOf, type Account, type Entry } from "./accounts";
+import { addDays, daysBetween, HOUR, iso, isWeekend, marketDay } from "./dates";
 import { AppError, notFound, pricesDown } from "./errors";
 import { pooled, SharedCache } from "./market/cache";
 import { indexAtOrBefore, type DailySeries } from "./market/daily";
@@ -31,6 +31,39 @@ export async function pricesForAccounts(accounts: Account[], now: number, extra:
   return prices;
 }
 
+/** The day an account's results stopped, or null while its class is still going. */
+export const endedOn = (account: Account | undefined, now: number) => (account?.endsOn && account.endsOn < marketDay(now) ? account.endsOn : null);
+
+/** The same assets at their closing price on `day`. */
+export function closesOn(day: string, latest: Map<string, Price>, series: Map<string, DailySeries>): Map<string, Price> {
+  return new Map([...latest].flatMap(([symbol, p]) => {
+    const { bars = [], splits = [] } = series.get(symbol) ?? {};
+    const i = indexAtOrBefore(bars, day);
+    if (i < 0) return [];
+    const { t, close } = bars[i];
+    const split = splits.find((s) => s.day === bars[i].day);
+    const prevClose = i ? (bars[i - 1].close * (split?.denominator ?? 1)) / (split?.numerator ?? 1) : close;
+    return [[symbol, { ...p, price: close, prevClose, since: t, asOf: t + 6.5 * HOUR, marketOpen: false, stale: false }] as const];
+  }));
+}
+
+/**
+ * Accounts from one class with the prices to value them at. Once a class has ended, that is what
+ * they held on its last day at that day's closing prices, so final results never move.
+ */
+async function standing(accounts: Account[], now: number, extra: string[] = []): Promise<{ accounts: Account[]; prices: Map<string, Price>; ended: string | null }> {
+  const ended = endedOn(accounts[0], now);
+  if (!ended) return { accounts, prices: await pricesForAccounts(accounts, now, extra), ended };
+  const { market } = await runtime();
+  const then = accounts.map((a) => asOf(a, ended));
+  const joined = Math.min(...then.map((a) => a.createdAt));
+  const [latest, series] = await Promise.all([
+    pricesForAccounts(then, Date.parse(`${ended}T20:00:00Z`), extra),
+    market.daily(new Set([...symbolsOf(then), ...extra]), addDays(marketDay(joined), -10)),
+  ]);
+  return { accounts: then, prices: closesOn(ended, latest, series), ended };
+}
+
 async function fillSectors(market: MarketService, prices: Map<string, Price>) {
   await pooled([...prices.values()].filter((p) => !p.asset.sectorChecked), 6, async (p) => {
     p.asset = await market.withSector(p.asset);
@@ -56,7 +89,7 @@ function dayChange(account: Account, symbol: string, worthNow: number, price: Pr
 
 export function valueAccount(account: Account, prices: Map<string, Price>): Valued {
   let invested = 0, dayChangeCents = 0, stale = false;
-  let asOf: number | null = null;
+  let newest: number | null = null;
   const holdings: Holding[] = [];
   for (const [symbol, position] of account.positions) {
     const p = prices.get(symbol);
@@ -64,7 +97,8 @@ export function valueAccount(account: Account, prices: Map<string, Price>): Valu
     const value = valueCents(position.micros, price);
     const change = p ? dayChange(account, symbol, value, p) : { cents: 0, base: 0, dividends: 0 };
     if (!p || p.stale) stale = true;
-    if (p) asOf = Math.max(asOf ?? 0, p.asOf);
+    // The last price of a company that is gone says nothing about how new the others are.
+    if (p && !p.gone) newest = Math.max(newest ?? 0, p.asOf);
     invested += value;
     dayChangeCents += change.cents + change.dividends;
     holdings.push({
@@ -72,6 +106,7 @@ export function valueAccount(account: Account, prices: Map<string, Price>): Valu
       quantity: fromMicros(position.micros), price, valueCents: value, costCents: position.cost,
       gainCents: value - position.cost, gainPct: position.cost > 0 ? value / position.cost - 1 : 0,
       dayChangeCents: change.cents, dayChangePct: change.base > 0 ? change.cents / change.base : 0, weight: 0,
+      ...(p?.gone ? { gone: true } : {}),
     });
   }
   // Positions closed out during the day still moved the total.
@@ -84,12 +119,12 @@ export function valueAccount(account: Account, prices: Map<string, Price>): Valu
   const totalCents = account.cashCents + invested;
   for (const h of holdings) h.weight = totalCents > 0 ? h.valueCents / totalCents : 0;
   holdings.sort((a, b) => b.valueCents - a.valueCents);
-  return { account, totalCents, holdings, dayChangeCents, stale, asOf };
+  return { account, totalCents, holdings, dayChangeCents, stale, asOf: newest };
 }
 
 export const gainOf = (v: Valued) => v.totalCents / v.account.startingCents - 1;
 
-async function toPortfolio(v: Valued, now: number): Promise<Portfolio> {
+async function toPortfolio(v: Valued, now: number, ended: string | null): Promise<Portfolio> {
   const { account, totalCents, holdings, dayChangeCents } = v;
   const before = totalCents - dayChangeCents;
   return {
@@ -97,15 +132,16 @@ async function toPortfolio(v: Valued, now: number): Promise<Portfolio> {
     startingCents: account.startingCents, gainCents: totalCents - account.startingCents, gainPct: gainOf(v),
     dayChangeCents, dayChangePct: before > 0 ? dayChangeCents / before : 0,
     dividendsCents: account.entries.reduce((sum, e) => (e.kind === "dividend" ? sum + e.cash : sum), 0),
-    holdings, pendingOrders: await ordersFor(account.id, { pendingOnly: true }),
-    pricesAsOf: iso(v.asOf ?? now), pricesStale: v.stale,
+    holdings, pendingOrders: ended ? [] : await ordersFor(account.id, { pendingOnly: true }), endedOn: ended,
+    pricesAsOf: iso(v.asOf ?? (ended ? Date.parse(`${ended}T20:00:00Z`) : now)), pricesStale: v.stale,
   };
 }
 
 /** The caller must already have checked that the viewer may see this account. */
 export async function portfolioOf(account: Account): Promise<Portfolio> {
   const { now } = await runtime();
-  return toPortfolio(valueAccount(account, await pricesForAccounts([account], now())), now());
+  const { accounts, prices, ended } = await standing([account], now());
+  return toPortfolio(valueAccount(accounts[0], prices), now(), ended);
 }
 
 export async function studentPortfolio(studentId: string): Promise<Portfolio> {
@@ -163,14 +199,16 @@ export function calendar(spy: DailySeries, from: string, today: string, weekends
 }
 
 /** The caller must already have checked that the viewer may see this account. */
-export async function historyOf(account: Account, prices?: Map<string, Price>): Promise<HistoryPoint[]> {
+export async function historyOf(whole: Account, prices?: Map<string, Price>): Promise<HistoryPoint[]> {
   const { market, now } = await runtime();
-  const today = marketDay(now());
+  const ended = endedOn(whole, now());
+  const today = ended ?? marketDay(now());
+  const account = ended ? asOf(whole, ended) : whole;
   const joined = marketDay(account.createdAt);
   const symbols = new Set([...symbolsOf([account]), BENCHMARK]);
   const [series, latest] = await Promise.all([
     market.daily(symbols, addDays(joined, -10)),
-    prices?.has(BENCHMARK) ? prices : pricesForAccounts([account], now(), [BENCHMARK]),
+    prices?.has(BENCHMARK) ? prices : standing([account], now(), [BENCHMARK]).then((s) => s.prices),
   ]);
   const spy = series.get(BENCHMARK);
   const spyNow = latest.get(BENCHMARK)?.price;
@@ -212,8 +250,7 @@ export async function leaderboard(studentId: string): Promise<LeaderboardRow[]> 
   // Someone who just joined should see themselves right away.
   if (cache.peek(sectionId)?.every((r) => r.id !== studentId)) cache.delete(sectionId);
   const rows = await cache.get(sectionId, RANK_TTL, async () => {
-    const accounts = await currentAccounts({ classOf: studentId });
-    const prices = await pricesForAccounts(accounts, now());
+    const { accounts, prices } = await standing(await currentAccounts({ classOf: studentId }), now());
     return rankByGain(accounts.map((a) => ({ id: a.id, alias: a.alias, gainPct: gainOf(valueAccount(a, prices)) })));
   });
   return rows.map((r) => ({ rank: r.rank, alias: r.alias, gainPct: r.gainPct, isMe: r.id === studentId }));
@@ -230,8 +267,7 @@ export async function classMath(studentId: string): Promise<ClassMath> {
   if (!section?.share_math) return { state: "off" };
   const cache = (classData.__openingBellMath ??= new SharedCache(() => Date.now(), 500));
   const rows = await cache.get(section.id as string, RANK_TTL, async () => {
-    const accounts = (await currentAccounts({ classOf: studentId })).filter((a) => a.entries.some(isTrade));
-    const prices = await pricesForAccounts(accounts, now());
+    const { accounts, prices } = await standing((await currentAccounts({ classOf: studentId })).filter((a) => a.entries.some(isTrade)), now());
     return accounts.sort((a, b) => (a.id < b.id ? -1 : 1)).map((a) => {
       const { holdings, totalCents } = valueAccount(a, prices);
       return { id: a.id, point: classPoint({

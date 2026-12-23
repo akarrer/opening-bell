@@ -2,7 +2,7 @@ import type { AssetClass, Side } from "@/lib/types";
 import { wholeSharesOnly } from "@/lib/whole-shares";
 import type { Queryable, Row } from "./db";
 import { iso, marketDay } from "./dates";
-import { pendingFill, type DailySeries } from "./market/daily";
+import { indexAtOrBefore, pendingFill, type DailySeries } from "./market/daily";
 import {
   costCents, costPortion, dividendCents, maxBig, minBig, proceedsCents, sharesFor, sharesWorth, splitDelta, wholeDown, wholeUp,
 } from "./money";
@@ -26,6 +26,7 @@ export interface Position { micros: bigint; cost: number }
 export interface Account {
   id: string; sectionId: string; sectionName: string; alias: string; nameEnc: string;
   startingCents: number; cashCents: number; createdAt: number;
+  /** The last day that counts, once the class is archived. */ endsOn: string | null;
   entries: Entry[]; pending: Pending[]; positions: Map<string, Position>;
 }
 
@@ -44,13 +45,14 @@ export type Scope =
   | { classOf: string }
   | { teacherId: string; studentId: string }
   | { teacherId: string; sectionId: string }
-  | { teacherId: string; allActive: true };
+  | { teacherId: string; allActive: true }
+  | { teacherId: string; allEver: true };
 
 function scopeSql(scope: Scope): [string, unknown[]] {
   if ("teacherId" in scope) {
     if ("studentId" in scope) return ["c.teacher_id = $1 AND s.id = $2", [scope.teacherId, scope.studentId]];
     if ("sectionId" in scope) return ["c.teacher_id = $1 AND c.id = $2", [scope.teacherId, scope.sectionId]];
-    return ["c.teacher_id = $1 AND NOT c.archived", [scope.teacherId]];
+    return ["allActive" in scope ? "c.teacher_id = $1 AND NOT c.archived" : "c.teacher_id = $1", [scope.teacherId]];
   }
   if ("classOf" in scope) return ["c.id = (SELECT section_id FROM students WHERE id = $1)", [scope.classOf]];
   return ["s.id = $1", [scope.studentId]];
@@ -59,7 +61,8 @@ function scopeSql(scope: Scope): [string, unknown[]] {
 export async function loadAccounts(q: Queryable, scope: Scope): Promise<Account[]> {
   const [where, params] = scopeSql(scope);
   const students = await q.query(
-    `SELECT s.id, s.section_id, c.name AS section_name, s.alias, s.name_enc, s.starting_cents, s.cash_cents, s.created_at
+    `SELECT s.id, s.section_id, c.name AS section_name, s.alias, s.name_enc, s.starting_cents, s.cash_cents, s.created_at,
+       CASE WHEN c.archived THEN c.ends_on END AS ends_on
      FROM students s JOIN sections c ON c.id = s.section_id WHERE ${where} ORDER BY s.created_at, s.id`, params);
   if (!students.length) return [];
   const ids = [students.map((s) => s.id)];
@@ -71,7 +74,7 @@ export async function loadAccounts(q: Queryable, scope: Scope): Promise<Account[
   const accounts = new Map(students.map((s) => [s.id as string, {
     id: s.id as string, sectionId: s.section_id as string, sectionName: s.section_name as string, alias: s.alias as string,
     nameEnc: s.name_enc as string, startingCents: Number(s.starting_cents), cashCents: Number(s.cash_cents),
-    createdAt: ms(s.created_at), entries: [], pending: [], positions: new Map(),
+    createdAt: ms(s.created_at), endsOn: s.ends_on as string | null, entries: [], pending: [], positions: new Map(),
   } as Account]));
   for (const row of entries) {
     const account = accounts.get(row.student_id as string)!;
@@ -218,10 +221,17 @@ async function finishPending(tx: Queryable, account: Account, order: Pending, pr
 // ---------- catching up: splits, dividends and waiting orders ----------
 
 type Due =
-  | { type: "split"; at: number; entry: Entry; ratio: [number, number] }
+  | { type: "split"; at: number; entry: Entry; ratio: [number, number]; whole: boolean }
   | { type: "dividend"; at: number; entry: Entry }
   | { type: "fill"; at: number; order: Pending; price: number; day: string };
 const RANK = { split: 0, dividend: 1, fill: 2 };
+
+/** The first price in the new share size: the opening on the day of the split, or the last close worked out for it. */
+function priceAfterSplit({ bars }: DailySeries, split: DailySeries["splits"][number]): number | null {
+  const i = indexAtOrBefore(bars, split.day);
+  if (i < 0) return null;
+  return bars[i].day === split.day ? bars[i].open : (bars[i].close * split.denominator) / split.numerator;
+}
 
 /** The earliest thing that has happened in the market but not yet in this account. */
 export function nextDue(account: Account, series: Map<string, DailySeries>, now: number): Due | null {
@@ -243,7 +253,13 @@ export function nextDue(account: Account, series: Map<string, DailySeries>, now:
       if (recorded.has(key) || (held <= ZERO && !waiting)) continue;
       const current = account.positions.get(symbol)?.micros ?? ZERO;
       const micros = maxBig(splitDelta(held, s.numerator, s.denominator), -current);
-      offer({ type: "split", at: s.t, ratio: [s.numerator, s.denominator], entry: { kind: "split", symbol, micros, cash: 0, cost: 0, price: null, at: s.t, day: s.day, key } });
+      const whole = wholeSharesOnly(prices.assetClass);
+      // Only whole shares are kept. Part of a share left by the split is paid out in cash, as a real broker would.
+      const part = whole ? current + micros - wholeDown(current + micros) : ZERO;
+      const price = part > ZERO ? priceAfterSplit(prices, s) : null;
+      const cash = price ? proceedsCents(part, price) : 0;
+      const cost = price ? -costPortion(account.positions.get(symbol)?.cost ?? 0, part, current + micros) : 0;
+      offer({ type: "split", at: s.t, whole, ratio: [s.numerator, s.denominator], entry: { kind: "split", symbol, micros: price ? micros - part : micros, cash, cost, price, at: s.t, day: s.day, key } });
     }
     for (const d of prices.dividends) {
       const key = `dividend:${symbol}:${d.day}`;
@@ -267,8 +283,9 @@ async function apply(tx: Queryable, account: Account, due: Due) {
   const [numerator, denominator] = due.ratio;
   for (const o of account.pending) {
     if (o.symbol !== due.entry.symbol || o.placedAt >= due.at) continue;
-    if (o.requestedMicros !== null) o.requestedMicros += splitDelta(o.requestedMicros, numerator, denominator);
-    o.reservedMicros += splitDelta(o.reservedMicros, numerator, denominator);
+    const resize = (n: bigint) => { const next = n + splitDelta(n, numerator, denominator); return due.whole ? wholeDown(next) : next; };
+    if (o.requestedMicros !== null) o.requestedMicros = resize(o.requestedMicros);
+    o.reservedMicros = resize(o.reservedMicros);
     await tx.query("UPDATE orders SET requested_micros = $2, reserved_micros = $3 WHERE id = $1",
       [o.id, o.requestedMicros === null ? null : String(o.requestedMicros), String(o.reservedMicros)]);
   }

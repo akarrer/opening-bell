@@ -8,6 +8,7 @@ import { ASSET_CLASSES, type AssetClass, type Section, type SectionInput } from 
 import { toApiError, useSession } from "@/lib/hooks/session";
 import { useSections } from "@/lib/hooks/teacher";
 import { plural } from "@/components/shared/text";
+import { dateShort, marketDay } from "@/lib/format";
 
 const ASSET_SWITCH: Record<AssetClass, { label: string; description: string }> = {
   stock: { label: "Stocks", description: "Single companies" },
@@ -25,8 +26,11 @@ export function SectionSettings({ section }: { section: Section }) {
   const [period, setPeriod] = useState(section.period ?? "");
   const [nameError, setNameError] = useState<string>();
   const [saving, setSaving] = useState(false);
-  const [asking, setAsking] = useState<"code" | "delete" | null>(null);
+  const [asking, setAsking] = useState<"code" | "delete" | "archive" | null>(null);
   const [typed, setTyped] = useState("");
+  const firstDay = marketDay(section.createdAt), today = marketDay(new Date().toISOString());
+  const [lastDay, setLastDay] = useState(section.endsOn ?? today);
+  const dayError = !/^2\d{3}-/.test(lastDay) ? "Pick the last day." : lastDay > today ? "That day hasn't happened yet." : lastDay < firstDay ? `The section was made ${dateShort(firstDay)}.` : undefined;
   const [dialogError, setDialogError] = useState<string | null>(null);
 
   const replace = (next: Section) => sections.setData((list) => list.map((s) => (s.id === next.id ? next : s)));
@@ -103,8 +107,11 @@ export function SectionSettings({ section }: { section: Section }) {
 
       <Card title="Close this section">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-md text-ink-2">{section.archived ? "This section is archived. Its records are kept." : "Archive it when the unit ends. Records are kept and you can bring it back."}</p>
-          <Button variant="secondary" loading={saving} onClick={() => save({ archived: !section.archived }, section.archived ? "Section is back" : "Section archived")}>{section.archived ? "Bring back section" : "Archive section"}</Button>
+          <p className="max-w-md text-ink-2">{section.archived ? `This section is archived. Its results are final as of ${section.endsOn ? dateShort(section.endsOn) : "the day it closed"}.` : "Archive it when the unit ends. Its results stop changing, records are kept, and you can bring it back."}</p>
+          <div className="flex flex-wrap gap-2">
+            {section.archived && <Button variant="secondary" onClick={() => { setLastDay(section.endsOn ?? today); setAsking("archive"); }}>Change last day</Button>}
+            <Button variant="secondary" loading={saving} onClick={() => (section.archived ? save({ archived: false }, "Section is back") : setAsking("archive"))}>{section.archived ? "Bring back section" : "Archive section"}</Button>
+          </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
           <p className="max-w-md text-ink-2">Delete it to erase the section and every student record in it. You can&apos;t undo this.</p>
@@ -128,6 +135,27 @@ export function SectionSettings({ section }: { section: Section }) {
         }
       >
         {dialogError && <Alert tone="danger">{dialogError}</Alert>}
+      </Dialog>
+
+      <Dialog
+        open={asking === "archive"} onClose={closeDialog} size="sm" title={section.archived ? "Change the last day?" : `Archive ${section.name}?`}
+        description="Results stay as they were at the end of the last day. Trades after it don't count. Students can still sign in and look."
+        footer={
+          <>
+            <Button variant="secondary" onClick={closeDialog}>Cancel</Button>
+            <Button loading={saving} disabled={dayError !== undefined} onClick={() => runInDialog(async () => {
+              const next = await api.updateSection(section.id, { archived: true, endsOn: lastDay });
+              replace(next);
+              closeDialog();
+              toast({ tone: "good", title: section.archived ? "Last day changed" : "Section archived" });
+            })}>{section.archived ? "Save last day" : "Archive section"}</Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
+          <Input type="date" label="Last day" className="w-44" min={firstDay} max={today} value={lastDay} error={dayError} onChange={(e) => setLastDay(e.target.value)} />
+          {dialogError && <Alert tone="danger">{dialogError}</Alert>}
+        </div>
       </Dialog>
 
       <Dialog

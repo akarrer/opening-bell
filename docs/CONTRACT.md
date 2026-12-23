@@ -62,8 +62,8 @@ All are client-safe, accept `className`, and use CSS tokens only.
 - `BarList {items: {key: string; label: string; sub?: string; value: number}[]; valueFormat(n: number): string; onSelect?(key: string): void}`
 - `Histogram {buckets: Bucket[]; unit: string; marker?: {value: number; label: string}; ariaLabel: string}`
 - `StackedColumns {data: {x: string; values: Record<string, number>}[]; series: {key: string; label: string}[]; ariaLabel: string}`
-- `ScatterPlot {points: {id: string; label: string; x: number; y: number}[]; xLabel: string; yLabel: string; xFormat(n: number): string; yFormat(n: number): string; onSelect?(id: string): void; ariaLabel: string}`
-- `RangeRows {rows: {key: string; label: string; stats: Stats | null}[]; valueFormat(n: number): string; marker?: {value: number; label: string}; onSelect?(key: string): void}` (box-style min/IQR/median per section)
+- `ScatterPlot {points: {id: string; label: string; x: number; y: number}[]; xLabel: string; yLabel: string; xFormat(n: number): string; yFormat(n: number): string; onSelect?(id: string): void; edges?: {above: string; below: string; note: string}; ariaLabel: string}` (`edges` puts far-out points at the edge as arrows)
+- `RangeRows {rows: {key: string; label: string; sub?: string; stats: Stats | null; mark?: number | null}[]; markLabel?: string; valueFormat(n: number): string; marker?: {value: number; label: string}; onSelect?(key: string): void}` (box-style min/IQR/median per section)
 `@/lib/format`: `money(cents)`, `moneyCompact(cents)`, `price(usd)`, `pct(fraction)` (signed), `share(fraction)` (unsigned %), `qty(n)`, `dateShort(iso)`, `dateTime(iso)`, `timeAgo(iso)`, `ASSET_LABEL: Record<AssetClass,string>`
 
 ## Trading rules

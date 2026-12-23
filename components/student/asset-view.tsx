@@ -93,10 +93,10 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
       </div>
       <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="font-num text-4xl font-semibold text-ink sm:text-5xl">{price(quote.price)}</span>
-        <span className="flex items-baseline gap-2"><Delta value={quote.changePct} /><span className="text-ink-2">{day === dateShort(new Date(updatedAt).toISOString(), lang) ? t("today") : t("on {date}", { date: day })}</span></span>
+        {!quote.gone && <span className="flex items-baseline gap-2"><Delta value={quote.changePct} /><span className="text-ink-2">{day === dateShort(new Date(updatedAt).toISOString(), lang) ? t("today") : t("on {date}", { date: day })}</span></span>}
       </div>
       <p className="mt-1 text-sm text-ink-2">
-        {t(quote.assetClass === "fund" ? "One price a day." : quote.marketOpen ? "Market open." : "Market closed.")} {t("Price from {when}.", { when: dateTime(quote.asOf, lang) })}
+        {t(quote.gone ? "No longer trades." : quote.assetClass === "fund" ? "One price a day." : quote.marketOpen ? "Market open." : "Market closed.")} {t("Price from {when}.", { when: dateTime(quote.asOf, lang) })}
         {quote.nativeCurrency !== "USD" && ` ${t("Shown in U.S. dollars.")}`}
       </p>
       {stale && (
@@ -148,7 +148,7 @@ function PriceChart({ detail, range, onRange, switching }: {
   // A coin's day ends at midnight UTC, which is the afternoon before in Denver. Use the day it ended, and today for the newest price.
   const dayOf = (iso: string) => (quote.assetClass !== "crypto" || !iso.includes("T00:00:00") ? iso : iso === points[points.length - 1].t ? quote.asOf : iso.slice(0, 10));
   const inDay = (iso: string) => dateShort(dayOf(iso), lang), inYears = (iso: string) => monthYear(iso, lang);
-  const change = points.length > 1 && points[0].price > 0 ? points[points.length - 1].price / points[0].price - 1 : null;
+  const change = !quote.gone && points.length > 1 && points[0].price > 0 ? points[points.length - 1].price / points[0].price - 1 : null;
   return (
     <section aria-labelledby="price-chart" className="mt-6 rounded-card bg-surface p-card shadow-card [border:var(--card-border)]" aria-busy={switching}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

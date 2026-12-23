@@ -62,6 +62,7 @@ export const api = {
   deleteSection: (id: string) => call<void>("DELETE", `/teacher/sections/${id}`), // erases its students' records
   sectionAnalytics: (id: string, range?: T.DateRange | null) => get<T.Analytics>(`/teacher/sections/${id}/analytics${days(range)}`),
   overallAnalytics: (range?: T.DateRange | null) => get<T.Analytics>(`/teacher/analytics${days(range)}`),
+  classResults: () => get<T.ClassResult[]>("/teacher/compare"),
   student: (id: string) => get<T.StudentDetail>(`/teacher/students/${id}`),
   updateStudent: (id: string, b: { name?: string; sectionId?: string; pin?: string }) => call<void>("PATCH", `/teacher/students/${id}`, b),
   deleteStudent: (id: string) => call<void>("DELETE", `/teacher/students/${id}`),

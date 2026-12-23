@@ -125,9 +125,10 @@ export function OrderList({ orders, onCancel, linkAssets = false }: {
 }
 
 /** What day the latest change is from. On a weekend, Friday's change isn't "today". */
-export function useDayLabel({ holdings, pricesAsOf }: Pick<Portfolio, "holdings" | "pricesAsOf">): string {
+export function useDayLabel({ holdings, pricesAsOf, endedOn }: Pick<Portfolio, "holdings" | "pricesAsOf" | "endedOn">): string {
   const { lang, t } = useLang();
   const now = useNow();
+  if (endedOn) return t("On {date}", { date: dateShort(endedOn, lang) });
   const coins = holdings.filter((h) => h.assetClass === "crypto").length;
   if (now === null || coins === holdings.length || tradedToday(now)) return t("Today");
   // Coins moved today and stocks didn't, so no one date fits both.
@@ -150,6 +151,7 @@ export function HoldingsTable({ portfolio, onSelect, empty }: {
           <span className="min-w-0">
             <span className="max-w-26 @max-[16rem]:max-w-20 line-clamp-2 leading-5 text-pretty font-medium text-ink @min-[20rem]:max-w-36 @table-sm:max-w-44 @min-[76rem]:max-w-72">{plainName(h)}</span>
             <AssetBadge assetClass={h.assetClass} className="flex" />
+            {h.gone && <span className="block text-sm text-ink-2">{t("No longer trades")}</span>}
           </span>
         </span>
       ),
