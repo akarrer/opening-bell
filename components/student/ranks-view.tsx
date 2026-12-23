@@ -52,7 +52,7 @@ export function RanksView() {
                   ...(me ? [[t("Your total gain"), <Delta key="me" value={me.gainPct} size="inherit" />] as [string, ReactNode]] : []),
                   [t("Middle of the class"), <Delta key="mid" value={middle(rows)} size="inherit" />],
                 ]} />
-                <p className="mt-4 border-t border-line pt-4 text-sm text-ink-2">{t("A short time at the top can be luck. Good reasons for your trades matter more than your place.")}</p>
+                <p className="mt-4 border-t border-line pt-4 text-sm text-ink-2">{t("A short time at the top can be luck. A plan you believe in matters more than your place.")}</p>
               </section>
               <Card><RankList rows={rows} bars /></Card>
             </div>

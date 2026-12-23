@@ -201,7 +201,6 @@ export const ES = {
   "You bought": "Compraste",
   "You sold": "Vendiste",
   "Gain or loss from sales": "Ganancia o pérdida de tus ventas",
-  "You wrote a reason for {n} of {total}.": "Escribiste una razón en {n} de {total}.",
   "The catch:": "La desventaja:",
   "Own what you know": "Invierte en lo que conoces",
   "Pick a few companies you use and understand.": "Elige unas pocas empresas que usas y entiendes.",
@@ -484,6 +483,7 @@ export const ES = {
   "About {amount}. {cash} left.": "Cerca de {amount}. Te quedan {cash}.",
   "This would put about {share} of your account in {name}. If its price drops, most of your account drops with it. It's your choice.":
     "Esto pondría cerca del {share} de tu cuenta en {name}. Si su precio baja, casi toda tu cuenta baja también. Tú decides.",
+  "Add a reason": "Agregar una razón",
   "Why are you making this trade?": "¿Por qué haces esta orden?",
   "(optional)": "(opcional)",
   "Write a reason before you go on. One sentence is enough.": "Escribe una razón antes de seguir. Basta con una oración.",
@@ -491,8 +491,8 @@ export const ES = {
   "Next: check your order": "Siguiente: revisa tu orden",
 
   // ---------- orders ----------
-  "Every order you've placed, and why you placed it.": "Todas tus órdenes y por qué las hiciste.",
-  "When you buy or sell something, it shows up here with your reason.": "Cuando compras o vendes algo, aparece aquí con tu razón.",
+  "Every order you've placed.": "Todas tus órdenes.",
+  "When you buy or sell something, it shows up here.": "Cuando compras o vendes algo, aparece aquí.",
   "Which orders to show": "Qué órdenes mostrar",
   "All|orders": "Todas",
   "Waiting ({n})": "En espera ({n})",
@@ -529,8 +529,8 @@ export const ES = {
   "Ranks show up when the class starts trading.": "La clasificación aparece cuando la clase empieza a invertir.",
   "You're {place} of {total}.": "Vas en el lugar {place} de {total}.",
   "You're tied for {place} of {total}.": "Compartes el lugar {place} de {total}.",
-  "A short time at the top can be luck. Good reasons for your trades matter more than your place.":
-    "Estar arriba por poco tiempo puede ser suerte. Las buenas razones importan más que tu lugar.",
+  "A short time at the top can be luck. A plan you believe in matters more than your place.":
+    "Estar arriba por poco tiempo puede ser suerte. Tener un plan en el que crees importa más que tu lugar.",
   "Place": "Lugar",
   "You": "Tú",
 

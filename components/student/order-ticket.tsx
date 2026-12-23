@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Input, LinkButton, Segmented, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -50,6 +51,8 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   const [text, setText] = useState("");
   const [sellAll, setSellAll] = useState(false);
   const [reason, setReason] = useState("");
+  /** The box for a reason stays out of the way until someone wants it, unless the class requires one. */
+  const [noting, setNoting] = useState(false);
   /** The "Next" button was pressed, so it's time to point out what's missing. */
   const [checked, setChecked] = useState(false);
   const [step, setStep] = useState<Step>("edit");
@@ -113,7 +116,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   if (step === "done" && result) {
     const failed = result.status === "rejected" || result.status === "cancelled";
     const startOver = () => {
-      setText(""); setSellAll(false); setReason(""); setChecked(false); setResult(null); setError(null);
+      setText(""); setSellAll(false); setReason(""); setNoting(false); setChecked(false); setResult(null); setError(null);
       goTo("edit");
     };
     return (
@@ -330,19 +333,23 @@ export function OrderTicket({ quote }: { quote: Quote }) {
               </Alert>
             )}
 
-            <div>
+            {!section.requireReason && !noting ? (
+              <button type="button" onClick={() => setNoting(true)} className="-my-1 inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-control font-medium text-accent underline-offset-4 hover:underline">
+                <Plus size={18} aria-hidden />{t("Add a reason")} <span className="font-normal text-ink-2">{t("(optional)")}</span>
+              </button>
+            ) : <div>
               <label htmlFor={reasonId} className="mb-1.5 block font-medium text-ink short:mb-1">
                 {t("Why are you making this trade?")}{!section.requireReason && <span className="font-normal text-ink-2"> {t("(optional)")}</span>}
               </label>
               <textarea
                 id={reasonId} rows={2} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)}
-                required={section.requireReason} aria-invalid={reasonError} aria-describedby={`${reasonId}-hint`}
+                autoFocus={noting} required={section.requireReason} aria-invalid={reasonError} aria-describedby={`${reasonId}-hint`}
                 className={`block w-full rounded-control border bg-surface px-3 py-2 text-ink short:h-11 ${reasonError ? "border-loss" : "border-line-strong"}`}
               />
               <p id={`${reasonId}-hint`} className={`mt-1 text-sm ${reasonError ? "text-loss" : "text-ink-2"}`}>
                 {t(reasonError ? "Write a reason before you go on. One sentence is enough." : "Your teacher can read this. Classmates can't.")}
               </p>
-            </div>
+            </div>}
 
             <Button type="submit" size="lg">{t("Next: check your order")}</Button>
             <p className="text-sm text-ink-2">{whenItFills(quote, lang)}</p>

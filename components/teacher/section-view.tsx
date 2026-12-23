@@ -150,7 +150,7 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
           )}
         </Card>
       </div>
-      <Card title="Trading by student" description="Open a student to read each trade and the reason for it." padded={false}>
+      <Card title="Trading by student" description="Open a student to see each trade, and any reasons they wrote." padded={false}>
         <Table
           columns={traders} rows={data.students} rowKey={(s) => s.id} caption="Trading by student" initialSort={{ key: "trades", dir: "desc" }}
           onRowClick={(s) => router.push(`/teacher/students/${s.id}`)}

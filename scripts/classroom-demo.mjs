@@ -44,8 +44,8 @@ async function open(title, place, scale) {
 }
 
 const WORDS = {
-  en: { name: "Your name", makePin: "Make a 6-digit PIN", pinAgain: "Type your PIN again", join: "Join class", next: /^Next/, confirm: /^(Buy|Sell) /, why: /Why are you making/, done: /^Bought|^Sold|Order placed/ },
-  es: { name: "Tu nombre", makePin: "Crea un PIN de 6 números", pinAgain: "Escribe tu PIN otra vez", join: "Entrar a la clase", next: /^Siguiente/, confirm: /^(Comprar|Vender) /, why: /Por qué/, done: /^Compraste|^Vendiste|Orden enviada/ },
+  en: { name: "Your name", makePin: "Make a 6-digit PIN", pinAgain: "Type your PIN again", join: "Join class", next: /^Next/, confirm: /^(Buy|Sell) /, add: /Add a reason/, why: /Why are you making/, done: /^Bought|^Sold|Order placed/ },
+  es: { name: "Tu nombre", makePin: "Crea un PIN de 6 números", pinAgain: "Escribe tu PIN otra vez", join: "Entrar a la clase", next: /^Siguiente/, confirm: /^(Comprar|Vender) /, add: /Agregar una razón/, why: /Por qué/, done: /^Compraste|^Vendiste|Orden enviada/ },
 };
 const type = (box, text) => box.pressSequentially(text, { delay: check ? 0 : 70 });
 
@@ -73,6 +73,7 @@ function student(page, name, lang = "en") {
       const amount = ticket.locator("input[inputmode=decimal]");
       await amount.waitFor(); await amount.scrollIntoViewIfNeeded(); await pause(1200);
       await type(amount, dollars);
+      if (await ticket.getByRole("button", { name: w.add }).count()) await ticket.getByRole("button", { name: w.add }).click();
       await type(ticket.getByLabel(w.why), why);
       await pause(800); await ticket.getByRole("button", { name: w.next }).click();
       await pause(3200); await ticket.getByRole("button", { name: w.confirm }).click();

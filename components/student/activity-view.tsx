@@ -48,15 +48,14 @@ export function ActivityView() {
 
   return (
     <>
-      <PageHeader title={t("Activity")} description={t("Every order you've placed, and why you placed it.")} />
+      <PageHeader title={t("Activity")} description={t("Every order you've placed.")} />
       <ResourceView resource={orders} what={t("your orders")} skeleton={<ListSkeleton />}>
         {(all) => {
           if (!all.length) {
-            return <Card><EmptyState title={t("No orders yet")} body={t("When you buy or sell something, it shows up here with your reason.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} /></Card>;
+            return <Card><EmptyState title={t("No orders yet")} body={t("When you buy or sell something, it shows up here.")} action={<LinkButton href="/trade">{t("Find something to trade")}</LinkButton>} /></Card>;
           }
           const filled = all.filter((o) => o.status === "filled");
           const spent = (side: Order["side"]) => filled.reduce((sum, o) => sum + (o.side === side ? o.totalCents ?? 0 : 0), 0);
-          const reasons = filled.filter((o) => o.reason).length;
           const sells = filled.filter((o) => o.realizedCents !== null);
           const realized = sells.reduce((sum, o) => sum + (o.realizedCents ?? 0), 0);
           const count = (f: Filter) => all.filter((o) => matches(o, f)).length;
@@ -72,7 +71,6 @@ export function ActivityView() {
                     [t("Trades"), filled.length],
                     ...(sells.length ? [[t("Gain or loss from sales"), <Delta key="r" value={realized} format="cents" size="inherit" />] as [string, ReactNode]] : []),
                   ]} />
-                  <p className="mt-4 border-t border-line pt-4 text-sm text-ink-2">{t("You wrote a reason for {n} of {total}.", { n: reasons, total: filled.length })}</p>
                 </section>
               )}
               <div className="min-w-0">
