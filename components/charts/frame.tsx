@@ -16,6 +16,10 @@ export function useWidth() {
 }
 
 export interface LegendItem { label: string; color: string; kind?: "line" | "dash" | "box" | "wash"; value?: string }
+/** Narrower than this, there is no room for a note beside the point. */
+export const NARROW = 480;
+/** What a touched point says on a narrow chart. `lines` is the most values it can hold, so its room is saved ahead of time. */
+export interface Reading { title: string; rows: TipRow[] }
 export interface ChartTable { columns: string[]; rows: ReactNode[][] }
 
 export function Key({ color, kind = "box" }: { color: string; kind?: LegendItem["kind"] }) {
@@ -25,7 +29,8 @@ export function Key({ color, kind = "box" }: { color: string; kind?: LegendItem[
 }
 
 /** Legend, "view as table" toggle, and the built-in message for charts with no data. */
-export function ChartFrame({ label, height, legend, table, empty, emptyText: given, className, children }: {
+export function ChartFrame({ label, height, legend, table, empty, emptyText: given, className, reading, readingLines = 0, children }: {
+  reading?: Reading | null; readingLines?: number;
   label: string; height: number; legend?: LegendItem[]; table: ChartTable; empty: boolean; emptyText?: string; className?: string; children: ReactNode;
 }) {
   const { t } = useLang();
@@ -33,7 +38,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
   const [asTable, setAsTable] = useState(false);
   const id = useId();
   const toggle = (
-    <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className={cx("col-start-1 row-start-3 -mb-2 min-h-11 justify-self-end rounded-control text-sm font-medium text-accent underline-offset-4 hover:underline", legend && "sm:col-start-2 sm:row-start-1 sm:mb-3")}>
+    <button type="button" aria-expanded={asTable} aria-controls={id} onClick={() => setAsTable(!asTable)} className={cx("col-start-1 row-start-3 -mb-2 min-h-11 justify-self-end rounded-control text-sm font-medium text-accent underline-offset-4 hover:underline", legend && "@min-[480px]:col-start-2 @min-[480px]:row-start-1 @min-[480px]:mb-3")}>
       {t(asTable ? "View as chart" : "View as table")}
     </button>
   );
@@ -41,15 +46,16 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
     return <div role="img" aria-label={`${label}. ${emptyText}`} className={cx("grid place-items-center border-y border-line px-4 text-center text-ink-2", className)} style={{ height: Math.min(height, 180) }}>{emptyText}</div>;
   }
   return (
-    <div className={cx("grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-4", legend && "sm:grid-cols-[minmax(0,1fr)_auto]", className)}>
+    <div className={cx("@container min-w-0", className)}>
+    <div className={cx("grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-4", legend && "@min-[480px]:grid-cols-[minmax(0,1fr)_auto]")}>
       {legend && (
-        <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2 sm:mb-3">
+        <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2 @min-[480px]:mb-3">
             {legend.map((l) => (
               <li key={l.label} className="inline-flex items-center gap-1.5"><Key {...l} />{l.label}{l.value && <strong className="font-num font-semibold text-ink">{l.value}</strong>}</li>
             ))}
           </ul>
       )}
-      <div id={id} className={cx("col-start-1 row-start-2 min-w-0", legend && "sm:col-span-2")} style={{ minHeight: height }}>
+      <div id={id} className={cx("col-start-1 row-start-2 min-w-0", legend && "@min-[480px]:col-span-2")} style={{ minHeight: height }}>
         {asTable ? (
           <div className="overflow-auto" style={{ maxHeight: Math.max(height, 240) }} tabIndex={0} role="region" aria-label={t("{label}, table", { label })}>
             <table className="w-full text-sm">
@@ -72,20 +78,35 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
       </div>
       {/* Beside the key when there is one. Under the chart when there is none, or on a phone, where the key fills the row. */}
       {toggle}
+      {/* On a narrow chart, what the touched point says goes here, beside the button, where it covers nothing. */}
+      {readingLines > 0 && !asTable && (
+        <div aria-hidden="true" className={cx("col-start-1 row-start-3 mt-1 min-h-10 self-start pr-30 text-sm leading-5 @min-[480px]:hidden", readingLines > 2 && "min-h-15", readingLines > 1 && "@max-[290px]:min-h-15")}>
+          {reading && (
+            <>
+              <p className="text-ink-2">{reading.title}</p>
+              <p className="flex flex-wrap gap-x-3">
+                {reading.rows.map((r) => <span key={r.label} className="inline-flex items-center gap-1.5 whitespace-nowrap">{r.color && <Key color={r.color} kind={r.kind ?? "line"} />}<strong className="font-num font-bold text-ink">{r.value}</strong></span>)}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+    </div>
     </div>
   );
 }
 
 export interface TipRow { color?: string; kind?: LegendItem["kind"]; label: string; value: string }
-/** Beside the point on a wide chart. On a phone there's no room beside it, so it goes above the chart, clear of the finger. */
-export function Tip({ x, y, width, title, rows, above = true }: { x: number; y: number; width: number; title: string; rows: TipRow[]; above?: boolean }) {
+/** Beside the point on a wide chart. On a narrow one it stays inside the chart, on the far side from the point (`dodge` also
+ *  moves it to the far half, up or down). Line charts use `Reading` there instead. */
+export function Tip({ x, y, width, title, rows, dodge }: { x: number; y: number; width: number; title: string; rows: TipRow[]; dodge?: number }) {
   const left = x > width / 2;
-  const narrow = width < 480;
-  const side = narrow ? (left ? { right: 0 } : { left: 0 }) : left ? { right: Math.max(0, width - x + 12) } : { left: Math.max(0, x + 12) };
+  const narrow = width < NARROW;
+  const side = narrow ? (left ? { left: 0 } : { right: 0 }) : left ? { right: Math.max(0, width - x + 12) } : { left: Math.max(0, x + 12) };
   const keyed = rows.some((r) => r.color);
   return (
     <div aria-hidden="true" className="pointer-events-none absolute z-10 w-max rounded-control border border-edge bg-raised px-3 py-2 text-sm text-ink shadow-raised"
-      style={{ ...(narrow && above ? { bottom: "100%" } : { top: Math.max(0, y) }), maxWidth: narrow ? width : Math.min(340, (left ? x : width - x) - 12), ...side }}>
+      style={{ ...(narrow && dodge !== undefined ? (y < dodge ? { bottom: 34 } : { top: 0 }) : { top: Math.max(0, y) }), maxWidth: narrow ? width : Math.min(340, (left ? x : width - x) - 12), ...side }}>
       <p className="text-ink-2">{title}</p>
       <div className={cx("grid items-baseline gap-x-2", keyed ? "grid-cols-[auto_auto_1fr]" : "grid-cols-[auto_1fr]")}>
         {rows.map((r) => (

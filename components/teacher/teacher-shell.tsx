@@ -26,7 +26,7 @@ export function TeacherShell({ children }: { children: ReactNode }) {
             <Nav onNew={newSection} tools={<HideNamesToggle className="mb-2 w-full" />} />
           </aside>
           <div className="min-w-0">
-            <header className="sticky top-0 z-20 flex h-14 items-center on-board gap-2 border-b border-line px-4 md:px-6 lg:hidden">
+            <header className="sticky low:static top-0 z-20 flex h-14 items-center on-board gap-2 border-b border-line px-4 md:px-6 lg:hidden">
               <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" className="flex min-h-11 items-center gap-2 rounded-control pr-3 font-medium hover:bg-sunken">
                 <Menu size={20} aria-hidden /> Menu
               </button>

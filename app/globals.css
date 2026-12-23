@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 /* A laptop with little height, such as a Chromebook once the browser bars take their share. */
+/* A phone held sideways: very little height, so the bars give some back. */
+@custom-variant low (@media (max-width: 63.99rem) and (max-height: 30rem));
 @custom-variant short (@media (min-width: 64rem) and (max-height: 700px));
 
 /* Opening Bell tokens. Names are public API: see docs/DESIGN.md.

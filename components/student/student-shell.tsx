@@ -56,7 +56,7 @@ function Header() {
   const { t } = useLang();
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+    <header className="sticky low:static top-0 z-20 border-b border-line bg-surface">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:px-6 xl:gap-6">
         <Link href="/home" aria-label={t("Opening Bell home")} className="shrink-0"><BellMark className="size-9 sm:hidden" /><Logo className="max-sm:hidden" /></Link>
         <nav aria-label={t("Main")} className="hidden h-full min-w-0 md:block">
@@ -144,7 +144,7 @@ function BottomNav() {
             <li key={href} className="flex-auto">
               <Link
                 href={href} aria-current={current ? "page" : undefined}
-                className={`flex min-h-16 border-t-2 pb-0.5 flex-col items-center justify-center gap-1 text-xs font-medium ${current ? "border-accent text-accent" : "border-transparent text-ink-2"}`}
+                className={`flex min-h-16 border-t-2 pb-0.5 flex-col items-center justify-center gap-1 low:min-h-11 low:flex-row low:gap-2 text-xs font-medium ${current ? "border-accent text-accent" : "border-transparent text-ink-2"}`}
               >
                 <Icon size={22} aria-hidden />{t(label)}
               </Link>

@@ -69,7 +69,7 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
               {me && <circle cx={x(me.x)} cy={y(me.y)} r={spots.get(`${me.x}|${me.y}`)!.count > 1 ? 12 : 8} fill={spots.get(`${me.x}|${me.y}`)!.count > 1 ? "none" : "var(--chart-3)"} stroke="var(--chart-3)" strokeWidth="3" />}
               {on && <circle cx={x(on.x)} cy={y(on.y)} r="7.5" fill="var(--accent)" stroke="var(--ink)" strokeWidth="2" />}
             </svg>
-            {on && <Tip x={x(on.x)} y={Math.min(y(on.y) - 20, HEIGHT - 110)} width={width} title={sharing ? t("{point} and {count} more here", { point: on.label, count: sharing }) : on.label} rows={[{ label: xLabel, value: xFormat(on.x) }, { label: yLabel, value: yFormat(on.y) }, ...(says !== null ? [{ label: lines[0].label, value: yFormat(says) }] : [])]} />}
+            {on && <Tip dodge={HEIGHT / 2 - 20} x={x(on.x)} y={Math.min(y(on.y) - 20, HEIGHT - 110)} width={width} title={sharing ? t("{point} and {count} more here", { point: on.label, count: sharing }) : on.label} rows={[{ label: xLabel, value: xFormat(on.x) }, { label: yLabel, value: yFormat(on.y) }, ...(says !== null ? [{ label: lines[0].label, value: yFormat(says) }] : [])]} />}
           </PlotArea>
         )}
       </div>

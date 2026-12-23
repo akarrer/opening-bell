@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { dateShort } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
-import { ChartFrame, PlotArea, Tip, useWidth, type LegendItem, type TipRow } from "./frame";
+import { ChartFrame, NARROW, PlotArea, Tip, useWidth, type LegendItem, type TipRow } from "./frame";
 import { anchorFor, AXIS_TEXT, axisPicks, extent, linear, numberWidth, slot, ticks, tidy } from "./scale";
 
 export interface LineSeries { id: string; label: string; color?: "accent" | "benchmark" | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; points: { x: string; y: number }[] }
@@ -78,7 +78,8 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
   };
 
   return (
-    <ChartFrame label={ariaLabel} height={height} legend={lines.length > 1 || data.band.length ? legend : undefined} table={table} empty={n === 0} className={className}>
+    <ChartFrame label={ariaLabel} height={height} legend={lines.length > 1 || data.band.length ? legend : undefined} table={table} empty={n === 0} className={className}
+      readingLines={lines.length + (data.band.length ? 1 : 0)} reading={current === null ? null : { title: xFormat(xs[current]), rows: rowsAt(current) }}>
       <div ref={ref} style={{ height }}>
         {width > 0 && (
           <PlotArea label={ariaLabel} height={height} count={n} active={current} setActive={setActive}
@@ -121,7 +122,7 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
                 return v === undefined ? null : <circle key={l.id} cx={x(current)} cy={y(v)} r="5" fill={l.stroke} stroke="var(--chart-surface)" strokeWidth="2" />;
               })}
             </svg>
-            {current !== null && <Tip x={x(current)} y={top} width={width} title={xFormat(xs[current])} rows={rowsAt(current)} />}
+            {current !== null && width >= NARROW && <Tip x={x(current)} y={top} width={width} title={xFormat(xs[current])} rows={rowsAt(current)} />}
           </PlotArea>
         )}
       </div>

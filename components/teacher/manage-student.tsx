@@ -67,7 +67,7 @@ export function ManageStudentDialog({ student, onClose, onChanged, onRemoved }: 
     <Dialog open onClose={onClose} title={`Manage ${who}`} size="md">
       <div className="divide-y divide-line [&>section]:py-5 [&>section:first-child]:pt-1">
         <section aria-labelledby="task-pin">
-          <h3 id="task-pin" className="mb-3 font-semibold text-ink">Reset PIN</h3>
+          <h3 id="task-pin" className="mb-3 font-display text-lg font-semibold text-ink">Reset PIN</h3>
           {pinSaved ? (
             <Alert tone="good" title="New PIN saved">
               Tell {who} the new PIN: <b className="font-num text-lg font-semibold text-ink">{pin}</b>. You won&apos;t be able to see it again.
@@ -87,7 +87,7 @@ export function ManageStudentDialog({ student, onClose, onChanged, onRemoved }: 
         </section>
 
         <section aria-labelledby="task-rename">
-          <h3 id="task-rename" className="mb-3 font-semibold text-ink">Change name</h3>
+          <h3 id="task-rename" className="mb-3 font-display text-lg font-semibold text-ink">Change name</h3>
           {hidden ? <p className="text-ink-2">Names are hidden right now. Show names at the top of the page to change this one.</p> : (
             <div className="flex flex-wrap items-start gap-3">
               <Input label="Name" hint="The student signs in with this name." value={name} maxLength={60} autoComplete="off" className="min-w-56 flex-1" error={errorFor("rename")} onChange={(e) => setName(e.target.value)} />
@@ -97,7 +97,7 @@ export function ManageStudentDialog({ student, onClose, onChanged, onRemoved }: 
         </section>
 
         <section aria-labelledby="task-move">
-          <h3 id="task-move" className="mb-3 font-semibold text-ink">Move to another section</h3>
+          <h3 id="task-move" className="mb-3 font-display text-lg font-semibold text-ink">Move to another section</h3>
           {others.length === 0 ? <p className="text-ink-2">You don&apos;t have another open section.</p> : (
             <>
               <div className="flex flex-wrap items-start gap-3">
@@ -113,7 +113,7 @@ export function ManageStudentDialog({ student, onClose, onChanged, onRemoved }: 
         </section>
 
         <section aria-labelledby="task-remove">
-          <h3 id="task-remove" className="mb-1 font-semibold text-ink">Remove student</h3>
+          <h3 id="task-remove" className="mb-1 font-display text-lg font-semibold text-ink">Remove student</h3>
           <p className="mb-3 text-ink-2">This erases the student&apos;s name, account and trades for good. Export the record first if you need to keep it.</p>
           <div className="flex flex-wrap items-start gap-3">
             <Input label={`Type ${student.alias} to confirm`} value={typed} autoComplete="off" className="min-w-56 flex-1" error={errorFor("remove")} onChange={(e) => setTyped(e.target.value)} />
