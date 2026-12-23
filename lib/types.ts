@@ -112,7 +112,7 @@ export interface Section {
 }
 export type SectionInput = Partial<Pick<Section,
   "name" | "period" | "joinOpen" | "tradingOpen" | "allowedAssets" | "requireReason" | "showLeaderboard" | "shareMath" | "archived">>;
-export type FlagId = "not_started" | "inactive" | "concentrated" | "high_turnover" | "mostly_cash";
+export type FlagId = "big_loss" | "not_started" | "inactive" | "concentrated" | "high_turnover" | "mostly_cash";
 export interface StudentRow {
   id: string; name: string; alias: string; sectionId: string; sectionName: string;
   totalCents: number; gainPct: number; cashPct: number; holdingsCount: number; tradeCount: number;

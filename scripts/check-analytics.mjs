@@ -67,6 +67,17 @@ function check(where, a, people) {
   for (const x of a.allocation) same(`${where} money in ${x.key}`, x.valueCents, x.key === "cash" ? add(people.map((p) => p.portfolio.cashCents)) : money((h) => h.assetClass === x.key), near(x.valueCents) + all.length);
   same(`${where} shares of money`, add(a.allocation.map((x) => x.weight)), 1, 1e-6); if (a.sectors.length) same(`${where} parts of economy`, add(a.sectors.map((x) => x.weight)), 1, 1e-6);
   for (const t of a.topHoldings) { const own = all.filter((h) => h.symbol === t.symbol); same(`${where} owners of ${t.symbol}`, t.holders, own.length); same(`${where} money in ${t.symbol}`, t.valueCents, add(own.map((h) => h.quantity * h.price * 100)), near(t.valueCents) + own.length); }
+  same(`${where} trades in the chart`, add(a.tradesByDay.map((d) => d.buys + d.sells)), a.tradeCount);
+  // Why each student stands out, from the orders and values alone. Skips anyone a price wiggle could tip over a line.
+  for (const p of people) {
+    const done = trades(p), v = p.portfolio, up = v.totalCents / v.startingCents - 1, cash = v.cashCents / v.totalCents, waiting = p.orders.some((o) => o.status === "pending");
+    if ([up + 0.15, cash - 0.5, cash - 0.8].some((x) => Math.abs(x) < PRICE) || v.holdings.some((h) => Math.abs(h.weight - 0.5) < PRICE)) continue;
+    // The student's own chart starts the day they joined. It has no time of day, so a rate right at the line is skipped.
+    const rate = done.length / Math.max(1, (Date.now() - Date.parse(p.history[0]?.date ?? new Date().toISOString())) / (7 * 864e5)); if (Math.abs(rate - 3) < 0.1) continue;
+    const quiet = done.length > 0 && !waiting && cash > 0.5 && !done.some((o) => Date.now() - Date.parse(o.filledAt) <= 14 * 864e5), busy = !quiet && done.filter((o) => Date.now() - Date.parse(o.filledAt) <= 30 * 864e5).length > 10 || !quiet && done.length > 10 && rate >= 3;
+    const mine = [up < -0.15 && "big_loss", !done.length && !waiting && "not_started", quiet && "inactive", busy && "high_turnover", v.holdings.some((h) => ["stock", "crypto"].includes(h.assetClass) && h.weight > 0.5) && "concentrated", done.length > 0 && cash > 0.8 && !quiet && !busy && "mostly_cash"].filter(Boolean);
+    same(`${where}, ${p.student.alias} stands out for`, [...p.student.flags].sort().join(), mine.sort().join());
+  }
   for (const f of a.flags) same(`${where} flag ${f.id}`, f.count, people.filter((p) => p.student.flags.includes(f.id)).length);
   for (const s of a.sections) {
     const inside = people.filter((p) => p.section === s.id), g = inside.filter((p) => trades(p).length).map((p) => p.student.gainPct), inv = inside.filter((p) => p.portfolio.holdings.length);

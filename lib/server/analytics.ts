@@ -9,8 +9,7 @@ import { runtime } from "./runtime";
 import { diversification, maxDrawdown, mean, quantile, returnBuckets, summarize, volatility } from "./stats";
 import { BENCHMARK, benchmarkGrowth, calendar, gainOf, pricesForAccounts, replay, valueAccount, type Valued } from "./valuation";
 
-const FLAGS: FlagId[] = ["not_started", "inactive", "concentrated", "high_turnover", "mostly_cash"];
-const TRADE_CHART_DAYS = 90;
+const FLAGS: FlagId[] = ["big_loss", "not_started", "inactive", "concentrated", "high_turnover", "mostly_cash"];
 
 /** One student with everything the reports need. `values` lines up with the shared calendar. */
 export interface Measured {
@@ -49,11 +48,16 @@ function measureOne(account: Account, prices: Map<string, Price>, series: Map<st
   const cashPct = totalCents > 0 ? account.cashCents / totalCents : 0;
   const lastTrade = trades.reduce((latest, e) => Math.max(latest, e.at), 0);
   const flags: FlagId[] = [];
+  if (gainOf(valued) < -0.15) flags.push("big_loss");
   if (!hasTraded && !account.pending.length) flags.push("not_started");
-  if (hasTraded && !account.pending.length && now - lastTrade > 14 * DAY) flags.push("inactive");
+  // Buying and holding is a plan, so a quiet student only stands out while most of the money still sits in cash.
+  if (hasTraded && !account.pending.length && now - lastTrade > 14 * DAY && cashPct > 0.5) flags.push("inactive");
   if (holdings.some((h) => (h.assetClass === "stock" || h.assetClass === "crypto") && h.weight > 0.5)) flags.push("concentrated");
-  if (trades.filter((e) => now - e.at <= 7 * DAY).length > 20) flags.push("high_turnover");
-  if (hasTraded && cashPct > 0.8) flags.push("mostly_cash");
+  // "Quiet lately" and "Trades a lot" would contradict each other, so the quiet one wins.
+  const recent = trades.filter((e) => now - e.at <= 30 * DAY).length, weeks = Math.max(1, (now - account.createdAt) / (7 * DAY));
+  if (!flags.includes("inactive") && (recent > 10 || (trades.length > 10 && trades.length / weeks >= 3))) flags.push("high_turnover");
+  // Someone who sells and buys all day is often in cash at closing time, and "Quiet lately" already covers cash. One reason is enough.
+  if (hasTraded && cashPct > 0.8 && !flags.includes("high_turnover") && !flags.includes("inactive")) flags.push("mostly_cash");
 
   const spy = series.get(BENCHMARK);
   const spyNow = prices.get(BENCHMARK)?.price;
@@ -157,7 +161,7 @@ function breakdown(students: Measured[], prices: Map<string, Price>, total: numb
   };
 }
 
-/** One row per weekday (and any weekend day with trades), for up to the last 90 days. */
+/** One row per weekday (and any weekend day with trades), from the first trade to today. */
 function tradesByDay(trades: { day: string; kind: string }[], today: string): Analytics["tradesByDay"] {
   if (!trades.length) return [];
   const counts = new Map<string, { buys: number; sells: number }>();
@@ -167,8 +171,7 @@ function tradesByDay(trades: { day: string; kind: string }[], today: string): An
     counts.set(t.day, row);
   }
   const first = [...counts.keys()].reduce((a, b) => (a < b ? a : b));
-  const from = first > addDays(today, -TRADE_CHART_DAYS) ? first : addDays(today, -TRADE_CHART_DAYS);
-  return daysBetween(from, today)
+  return daysBetween(first, today)
     .filter((d) => counts.has(d) || ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()))
     .map((date) => ({ date, ...(counts.get(date) ?? { buys: 0, sells: 0 }) }));
 }

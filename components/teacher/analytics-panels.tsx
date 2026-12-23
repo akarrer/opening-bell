@@ -48,13 +48,19 @@ function TooFew({ what, have }: { what: string; have: number }) {
 
 function Headline({ data }: { data: Analytics }) {
   const { returns, benchmarkReturn, beatBenchmarkCount, studentCount, tradedCount, waitingCount } = data;
+  const up = data.students.filter((s) => s.tradeCount > 0 && s.gainPct > 0).length, ahead = data.students.filter((s) => s.beatBenchmark);
   const sentence = tradedCount === 0
     // On a first day with the market closed, orders are in but nothing has filled.
     ? waitingCount ? `${waitingCount} of ${plural(studentCount, "student")} ${waitingCount === 1 ? "has" : "have"} an order waiting to fill.`
       : (studentCount === 1 ? "Your 1 student hasn't traded yet." : studentCount ? `None of your ${studentCount} students have traded yet.` : "No students have joined yet.")
     : benchmarkReturn === null
       ? `${tradedCount} of ${plural(studentCount, "student")} ${tradedCount === 1 ? "has" : "have"} traded.`
-      : `${beatBenchmarkCount} of ${plural(tradedCount, "student")} who traded ${beatBenchmarkCount === 1 ? "is" : "are"} ahead of the S&P 500.`;
+      : `${up || "None"} of ${plural(tradedCount, "student")} who traded ${up === 1 ? "has" : "have"} made money so far.`;
+  // Beating a falling market can still mean losing money, or just sitting in cash, so the comparison says both.
+  const lost = ahead.filter((s) => s.gainPct < 0).length, cash = ahead.filter((s) => s.cashPct > 0.8).length;
+  const but = [lost && `${lost} still lost money`, cash && `${cash} ${cash === 1 ? "is" : "are"} mostly in cash`].filter(Boolean).join(" and ");
+  const compared = tradedCount === 0 || benchmarkReturn === null ? null
+    : `${beatBenchmarkCount || "None"} ${beatBenchmarkCount === 1 ? "is" : "are"} ahead of the S&P 500, which is ${Math.abs(benchmarkReturn) < 0.00005 ? "flat" : `${benchmarkReturn > 0 ? "up" : "down"} ${pct(Math.abs(benchmarkReturn)).replace("+", "")}`}.${but ? ` Of those, ${but}.` : ""}`;
   const facts: [ReactNode, ReactNode][] = [
     [<Define key="m" term="Middle return">Line up every student who has traded, from lowest return to highest. This is the one in the middle, also called the median.</Define>, returns ? <Delta value={returns.median} size="inherit" /> : "None yet"],
     ["S&P 500, same days", benchmarkReturn === null ? "Not ready" : <Delta key="b" value={benchmarkReturn} size="inherit" />],
@@ -67,6 +73,7 @@ function Headline({ data }: { data: Analytics }) {
   return (
     <section aria-label="Summary" className="pb-2">
       <p className="max-w-4xl font-display text-3xl font-semibold leading-tight text-balance text-ink sm:text-4xl short:max-w-none short:text-3xl">{sentence}</p>
+      {compared && <p className="mt-2 max-w-4xl text-lg text-pretty text-ink-2">{compared}</p>}
       <Facts items={facts} className="mt-5 sm:!grid sm:grid-cols-[repeat(3,max-content)] xl:!flex" />
     </section>
   );
@@ -174,17 +181,31 @@ function MostHeld({ data }: { data: Analytics }) {
   );
 }
 
+/** Adds the days up into weeks that start on Monday. */
+function byWeek(days: Analytics["tradesByDay"]): Analytics["tradesByDay"] {
+  const weeks = new Map<string, Analytics["tradesByDay"][number]>();
+  for (const d of days) {
+    const day = new Date(`${d.date}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+    const date = day.toISOString().slice(0, 10), week = weeks.get(date) ?? { date, buys: 0, sells: 0 };
+    weeks.set(date, { date, buys: week.buys + d.buys, sells: week.sells + d.sells });
+  }
+  return [...weeks.values()];
+}
+
 export function TradesOverTime({ data }: { data: Analytics }) {
-  const days = data.tradesByDay;
+  // After about 12 weeks the daily bars get too thin to read, so each bar becomes a week.
+  const weekly = data.tradesByDay.length > 60;
+  const days = weekly ? byWeek(data.tradesByDay) : data.tradesByDay;
   const busiest = days.reduce<(typeof days)[number] | null>((a, b) => (a && a.buys + a.sells >= b.buys + b.sells ? a : b), null);
   return (
-    <Card title="Trades by day">
+    <Card title={weekly ? "Trades by week" : "Trades by day"}>
       {!busiest || busiest.buys + busiest.sells === 0 ? <p className="text-ink-2">No trades yet.</p> : (
         <>
-          <Reading>The busiest day was {dateShort(busiest.date)}, with {plural(busiest.buys + busiest.sells, "trade")}.</Reading>
+          <Reading>{weekly ? "Each bar is a week, starting on the date shown. The busiest started" : "The busiest day was"} {dateShort(busiest.date)}, with {plural(busiest.buys + busiest.sells, "trade")}.</Reading>
           <StackedColumns
             data={days.map((d) => ({ x: d.date, values: { buys: d.buys, sells: d.sells } }))}
-            series={[{ key: "buys", label: "Buys" }, { key: "sells", label: "Sells" }]} ariaLabel="Buys and sells each day"
+            series={[{ key: "buys", label: "Buys" }, { key: "sells", label: "Sells" }]} ariaLabel={weekly ? "Buys and sells each week" : "Buys and sells each day"}
           />
         </>
       )}

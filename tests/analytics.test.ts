@@ -65,7 +65,7 @@ describe("analytics against hand-computed values", () => {
   });
   it("raises the right flags", () => {
     const flags = Object.fromEntries(all.flags.map((f) => [f.id, f.count]));
-    expect(flags).toEqual({ not_started: 1, inactive: 0, concentrated: 2, high_turnover: 0, mostly_cash: 1 });
+    expect(flags).toEqual({ big_loss: 1, not_started: 1, inactive: 0, concentrated: 2, high_turnover: 0, mostly_cash: 1 });
     const ben = a.students.find((s) => s.name === "Ben")!;
     expect(ben.maxDrawdown).toBeCloseTo(0.2);
     expect(ben.diversification).toBe(0);
@@ -94,7 +94,19 @@ describe("activity flags and size", () => {
     for (let i = 0; i < 21; i++) await w.order(busy, { symbol: "SPY", dollarsCents: 1000 });
     expect((await sectionAnalytics(t, section)).students[0].flags).toContain("high_turnover");
     w.setTime(close("2026-02-04") + 15 * 86_400_000);
-    expect((await sectionAnalytics(t, section)).students[0].flags).toEqual(["inactive", "mostly_cash"]);
+    expect((await sectionAnalytics(t, section)).students[0].flags).toEqual(["inactive"]);
+  });
+
+  it("leaves a student alone who bought and is holding on, and keeps every trade in the chart", async () => {
+    const t = await w.teacher();
+    const section = await w.section(t);
+    const holder = await w.student(section, "Holder");
+    w.setTime(open("2026-02-04") + 60_000);
+    await w.order(holder, { symbol: "SPY", dollarsCents: 900_000 });
+    w.setTime(close("2026-02-04") + 120 * 86_400_000);
+    const a = await sectionAnalytics(t, section);
+    expect(a.students[0].flags).toEqual([]);
+    expect(a.tradesByDay.reduce((n, d) => n + d.buys + d.sells, 0)).toBe(a.tradeCount);
   });
 
   it("handles 150 students quickly, loading each symbol once", async () => {

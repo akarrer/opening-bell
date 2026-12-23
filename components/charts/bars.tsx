@@ -172,6 +172,7 @@ export function StackedColumns({ data, series, ariaLabel, className }: { data: {
   const left = Math.max(...yTicks.map((t) => numberWidth(fmt(t)))) + 8, right = Math.max(left + 1, width);
   const band = (right - left) / Math.max(1, n);
   const barWidth = Math.max(1, Math.min(24, band > 6 ? band - 2 : band));
+  const roomy = n === 1 || band > 52; // A date fits under its own bar, so the first and last ones don't need to lean inward.
   const top = 10, bottom = HEIGHT - 26;
   const y = linear(0, yTicks[yTicks.length - 1], bottom, top);
   const mid = (i: number) => left + band * (i + 0.5);
@@ -201,7 +202,7 @@ export function StackedColumns({ data, series, ariaLabel, className }: { data: {
                   </g>
                 );
               })}
-              {xTicks.map((i) => <text key={i} {...AXIS_TEXT} x={n === 1 ? mid(i) : i === 0 ? left : i === n - 1 ? right : mid(i)} y={HEIGHT - 6} textAnchor={anchorFor(i, n)}>{xLabels[i]}</text>)}
+              {xTicks.map((i) => <text key={i} {...AXIS_TEXT} x={roomy ? mid(i) : i === 0 ? left : i === n - 1 ? right : mid(i)} y={HEIGHT - 6} textAnchor={roomy ? "middle" : anchorFor(i, n)}>{xLabels[i]}</text>)}
             </svg>
             {current !== null && <Tip x={mid(current)} y={top} width={width} title={asDate(data[current].x)} rows={series.map((s, i) => ({ label: s.label, value: fmt(value(current, s.key)), color: slot(i), kind: "box" as const }))} />}
           </PlotArea>

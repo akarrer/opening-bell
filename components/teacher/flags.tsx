@@ -9,10 +9,11 @@ import { Reading } from "@/components/shared/reading";
 import { plural } from "@/components/shared/text";
 
 export const FLAG: Record<FlagId, { label: string; meaning: string; tone: "warning" | "neutral" }> = {
+  big_loss: { label: "Down a lot", meaning: "These students have lost more than 15% since they started.", tone: "warning" },
   not_started: { label: "Hasn't traded", meaning: "These students joined but haven't placed an order.", tone: "warning" },
-  inactive: { label: "Quiet lately", meaning: "These students haven't traded in the last 14 days.", tone: "warning" },
+  inactive: { label: "Quiet lately", meaning: "These students haven't traded in 14 days and still have more than half their money in cash.", tone: "warning" },
+  high_turnover: { label: "Trades a lot", meaning: "These students made more than 10 trades in the last 30 days, or average 3 or more a week.", tone: "neutral" },
   concentrated: { label: "One big holding", meaning: "These students have more than half their account in one stock or coin.", tone: "neutral" },
-  high_turnover: { label: "Trades a lot", meaning: "These students made more than 20 trades in the last 7 days.", tone: "neutral" },
   mostly_cash: { label: "Mostly cash", meaning: "These students have more than 80% of their account in cash.", tone: "neutral" },
 };
 export const FLAG_IDS = Object.keys(FLAG) as FlagId[];
@@ -49,7 +50,9 @@ export function CheckIns({ students, showSection }: { students: StudentRow[]; sh
   const { label } = useStudentLabel();
   const [flag, setFlag] = useState<FlagId | null>(null);
   const [all, setAll] = useState(false);
-  const flagged = students.filter((s) => s.flags.length > 0);
+  // The order of FLAG is the order of the list, and the biggest losses lead.
+  const urgency = (s: StudentRow) => Math.min(...s.flags.map((f) => FLAG_IDS.indexOf(f)));
+  const flagged = students.filter((s) => s.flags.length > 0).sort((a, b) => urgency(a) - urgency(b) || a.gainPct - b.gainPct);
   const matching = flag ? flagged.filter((s) => s.flags.includes(flag)) : flagged;
   const list = all ? matching : matching.slice(0, SHOWN);
 
@@ -66,7 +69,7 @@ export function CheckIns({ students, showSection }: { students: StudentRow[]; sh
                   <Link href={`/teacher/students/${s.id}`} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent">{label(s)}</Link>
                   {showSection && <span className="mt-0.5 block text-sm text-ink-2">{s.sectionName}</span>}
                 </span>
-                <FlagBadges flags={s.flags} className="max-w-3/5 justify-end" />
+                <FlagBadges flags={s.flags} className="shrink-0 flex-col items-end" />
               </li>
             ))}
           </ul>
