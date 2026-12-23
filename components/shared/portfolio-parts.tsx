@@ -148,7 +148,7 @@ export function HoldingsTable({ portfolio, onSelect, empty }: {
           {/* Very large text on a phone: the name matters more than the tile. */}
           <TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" className="@max-[16rem]:hidden" />
           <span className="min-w-0">
-            <span className="block max-w-26 @max-[16rem]:max-w-20 truncate font-medium text-ink @min-[22rem]:max-w-32 @table-sm:max-w-44 @min-[76rem]:max-w-72">{plainName(h)}</span>
+            <span className="max-w-26 @max-[16rem]:max-w-20 line-clamp-2 leading-5 text-pretty font-medium text-ink @min-[22rem]:max-w-32 @table-sm:max-w-44 @min-[76rem]:max-w-72">{plainName(h)}</span>
             <AssetBadge assetClass={h.assetClass} className="flex" />
           </span>
         </span>

@@ -83,6 +83,7 @@ function Headline({ data }: { data: Analytics }) {
 }
 
 function MedianPath({ data }: { data: Analytics }) {
+  const tall = data.scope.kind === "all"; // the check-in card beside it is taller here, since it names each section
   const path = data.medianHistory;
   const last = path[path.length - 1];
   const title = "The middle student and the S&P 500";
@@ -94,7 +95,7 @@ function MedianPath({ data }: { data: Analytics }) {
         The middle student&apos;s return is {pct(last.median)}. The S&amp;P 500 is at {pct(last.benchmark)} over the same days. Half of the students who traded are between {pct(last.q1)} and {pct(last.q3)}.
       </Reading>
       <LineChart
-        height={320} yFormat={pct} xFormat={dateShort} baseline={0} ariaLabel="Middle return over time compared with the S&P 500"
+        height={tall ? 420 : 320} yFormat={pct} xFormat={dateShort} baseline={0} ariaLabel="Middle return over time compared with the S&P 500"
         series={[
           { id: "median", label: "Middle student", color: "accent", points: path.map((p) => ({ x: p.date, y: p.median })) },
           { id: "benchmark", label: "S&P 500", color: "benchmark", points: path.map((p) => ({ x: p.date, y: p.benchmark })) },

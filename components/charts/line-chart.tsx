@@ -110,7 +110,8 @@ export function LineChart({ series, yFormat, xFormat: given, height = 280, basel
                 <path d={`M${data.band.map((p) => `${x(p.i)} ${y(p.hi)}`).join("L")}L${[...data.band].reverse().map((p) => `${x(p.i)} ${y(p.lo)}`).join("L")}Z`} fill="var(--accent)" opacity=".16" />
               )}
               {data.band.length === 1 && <line x1={x(data.band[0].i)} x2={x(data.band[0].i)} y1={y(data.band[0].lo)} y2={y(data.band[0].hi)} stroke="var(--accent)" strokeWidth="12" opacity=".16" />}
-              {baseline !== undefined && <line x1={left} x2={right} y1={y(baseline)} y2={y(baseline)} stroke="var(--ink-2)" strokeWidth="1.5" strokeDasharray="6 4" />}
+              {/* Solid and thin: only the market is dashed, so the two are never mixed up. */}
+              {baseline !== undefined && <line x1={left} x2={right} y1={y(baseline)} y2={y(baseline)} stroke="var(--ink-2)" opacity=".55" />}
               {current !== null && <line x1={x(current)} x2={x(current)} y1={top} y2={bottom} stroke="var(--ink-2)" />}
               {/* First series is drawn last, so the student's own line is never covered. */}
               {[...lines].reverse().map((l) => {

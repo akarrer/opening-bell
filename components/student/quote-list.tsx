@@ -18,7 +18,7 @@ export function QuoteList({ quotes, wide = false }: { quotes: Quote[]; wide?: bo
           <Link href={assetHref(q.symbol)} className="-mx-2 flex min-h-row items-center gap-3 rounded-control px-2 py-2 hover:bg-sunken">
             <TickerMark symbol={q.symbol} assetClass={q.assetClass} size="sm" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-ink">{plainName(q)}</span>
+              <span className="line-clamp-2 leading-5 font-medium text-ink">{plainName(q)}</span>
               <AssetBadge assetClass={q.assetClass} className="flex" />
             </span>
             <span className="flex flex-col items-end">

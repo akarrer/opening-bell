@@ -54,7 +54,7 @@ accent pairs, the text on the board, plus gain against loss for color-blind read
    Charts of money by type use the same hues (chart slots 1, 2, 3, 7) and `KindIcon` in their key.
 4. Text never wears a chart color. Put a key beside it.
    `WaysToInvest` draws each plan as a split bar in those hues, with `KindIcon` and words under it.
-5. One y-axis per chart. The market is dashed, so it reads without color.
+5. One y-axis per chart. The market is dashed, so it reads without color. A starting line, like $10,000, is thin and solid, so only the market is dashed.
 6. Use `md` or `lg` controls for students. `sm` is under 44px; keep it for dense teacher tools.
 7. Pages never scroll sideways. `Table` scrolls inside itself; use `hideBelow` first. Columns hide by the table's own
    width, not the window's, so a cell that shows only when a column is hidden uses `@table-sm:hidden`, not `sm:hidden`.

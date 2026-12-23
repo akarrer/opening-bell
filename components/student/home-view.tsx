@@ -174,7 +174,7 @@ function ValueWidget({ portfolio: p, wide }: { portfolio: Portfolio; wide: boole
   return (
     <section aria-label={t("Account value")} className={`flex flex-wrap items-end justify-between gap-x-12 gap-y-5 on-board rounded-card p-card shadow-card [border:var(--card-border)] ${wide ? "[align-items:last_baseline] sm:px-6 sm:py-6" : "flex-col !items-start"}`}>
       <Stat size="hero" label={t("Total value")} value={money(p.totalCents)} delta={p.gainPct} deltaLabel={t("since you started with $10,000")} />
-      <Facts items={facts} />
+      <Facts items={facts} className="max-sm:w-full" />
     </section>
   );
 }

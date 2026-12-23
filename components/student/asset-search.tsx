@@ -79,7 +79,7 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
               >
                 <TickerMark symbol={r.symbol} assetClass={r.assetClass} size="sm" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-ink">{plainName(r)}</span>
+                  <span className="line-clamp-2 leading-5 font-medium text-ink">{plainName(r)}</span>
                   <span className="block truncate text-sm text-ink-2">{r.note ? `${tm(r.note)} · ${r.symbol}` : [r.symbol, exchangeName(r)].filter(Boolean).join(" · ")}</span>
                 </span>
                 <AssetBadge assetClass={r.assetClass} />
