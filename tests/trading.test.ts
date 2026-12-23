@@ -10,7 +10,6 @@ let w: World;
 beforeEach(async () => {
   w = await makeWorld([
     { symbol: "ACME", bars: bars([[100, 102], [110, 111], [120, 121], [130, 131], [140, 141], [150, 151], [160, 161]]) },
-    { symbol: "ODDS", bars: flat(33.37) },
     { symbol: "FUND", type: "MUTUALFUND", bars: bars([[50, 50], [51, 51], [52, 52], [53, 53], [54, 54], [55, 55], [56, 56]]) },
     { symbol: "BTC-USD", type: "CRYPTOCURRENCY", timeZone: "UTC", bars: [{ start: Date.parse("2026-01-01T00:00:00Z"), end: Date.parse("2027-01-01T00:00:00Z"), open: 46771.52, close: 46771.52 }] },
     { symbol: "IDX", type: "INDEX", bars: flat(10) },
@@ -51,10 +50,10 @@ describe("open market", () => {
 
   it("sells everything with no dust, and never creates money", async () => {
     const { studentId } = await w.classroom();
-    for (const dollarsCents of [12_345, 777, 100]) await w.order(studentId, { symbol: "ODDS", dollarsCents });
+    for (const dollarsCents of [12_345, 777, 100]) await w.order(studentId, { symbol: "BTC-USD", dollarsCents });
     const held = (await studentPortfolio(studentId)).holdings[0];
     expect(held.costCents).toBeLessThanOrEqual(13_222);
-    const sold = await w.order(studentId, { symbol: "ODDS", side: "sell", sellAll: true });
+    const sold = await w.order(studentId, { symbol: "BTC-USD", side: "sell", sellAll: true });
     const p = await studentPortfolio(studentId);
     expect(p.holdings).toEqual([]);
     expect(p.cashCents).toBeLessThanOrEqual(1_000_000);
@@ -139,7 +138,7 @@ describe("closed market", () => {
     const holiday = { start: open("2026-02-09") - 2 * 86_400_000, end: close("2026-02-09") - 2 * 86_400_000 };
     w.feed.assets.get("ACME")!.idleSession = holiday; // the feed lists hours, but nothing trades
     w.setTime(holiday.start + 3_600_000);
-    expect((await w.order(studentId, { dollarsCents: 500 })).status).toBe("pending");
+    expect((await w.order(studentId, { quantity: 1 })).status).toBe("pending");
   });
 
   it("reserves cash and shares, and cancelling gives them back", async () => {
@@ -164,7 +163,7 @@ describe("closed market", () => {
     w.setTime(open("2026-02-03") + 60_000);
     const p = await studentPortfolio(studentId);
     const [o] = await ordersFor(studentId);
-    expect(o.quantity).toBeCloseTo(90.909, 3);
+    expect(o.quantity).toBe(90);
     expect(o.statusNote).toContain("as many shares as your cash could cover");
     expect(p.cashCents).toBeGreaterThanOrEqual(0);
     await expectBooksBalance(studentId);
@@ -173,7 +172,7 @@ describe("closed market", () => {
   it("can't be cancelled once the open has passed", async () => {
     const { studentId } = await w.classroom();
     w.setTime(close("2026-02-02") + 1000);
-    const o = await w.order(studentId, { dollarsCents: 500 });
+    const o = await w.order(studentId, { quantity: 1 });
     w.setTime(open("2026-02-03") + 60_000);
     await expect(cancelOrder(studentId, o.id)).rejects.toMatchObject({ status: 409 });
     expect((await ordersFor(studentId))[0].status).toBe("filled");

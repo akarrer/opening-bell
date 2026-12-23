@@ -190,7 +190,9 @@ const STUDENT = [
   ["popup-cancel-order", "/activity", (p) => say(p, /^(Cancel order|Cancelar (la )?orden)/)],
   ["edit-layout", "/home", (p) => say(p, /Edit layout|Cambiar el diseño/)],
   ["search", "/trade", async (p) => { await p.getByRole("searchbox").or(p.getByRole("combobox")).first().fill("nike"); await p.getByText("NKE").first().waitFor(); }],
-  ["check-order", "/trade/AAPL", async (p) => { await p.locator("form input[inputmode=decimal]").first().fill("50"); await p.locator("form button[type=submit]").click(); await p.locator("form button[type=submit]").waitFor({ state: "detached" }); }],
+  ["check-order", "/trade/NKE", async (p) => { await p.locator("form input[inputmode=decimal]").first().fill("1"); await p.locator("form button[type=submit]").click(); await p.locator("form button[type=submit]").waitFor({ state: "detached" }); }],
+  ["order-dollars", "/trade/NKE", async (p) => { await p.locator("#ticket label").filter({ hasText: /^(Dollars|Dólares)$/ }).click(); await p.locator("form input[inputmode=decimal]").first().fill("50"); }],
+  ["order-too-little", "/trade/SPY", async (p) => { await p.locator("#ticket label").filter({ hasText: /^(Dollars|Dólares)$/ }).click(); await p.locator("form input[inputmode=decimal]").first().fill("50"); }],
   ["order-error", "/trade/AAPL", async (p) => { await p.locator("form input[inputmode=decimal]").first().fill("99999"); await p.locator("form button[type=submit]").click(); }],
 ];
 const TEACHER = [

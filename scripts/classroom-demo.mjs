@@ -135,7 +135,7 @@ try {
   say("The teacher watches the Students page, which updates by itself");
   await Promise.all([
     maya.order("BTC-USD", "500", "I think more people will use it", "bought $500 of Bitcoin"),
-    pause(3000).then(() => leo.order("NKE", "200", "Everyone at school wears Nike", "ordered $200 of Nike")),
+    pause(3000).then(() => leo.order("NKE", "6", "Everyone at school wears Nike", "ordered 6 shares of Nike")),
     pause(6000).then(() => sofia.order("ETH-USD", "1000", "Quiero probar algo diferente", "bought $1,000 of Ethereum, in Spanish")),
   ]);
   await picture("trading");

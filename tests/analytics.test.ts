@@ -115,7 +115,7 @@ describe("activity flags and size", () => {
     const section = await w.section(t);
     w.setTime(open("2026-02-04") + 60_000);
     const busy = await w.student(section, "Busy");
-    for (let i = 0; i < 21; i++) await w.order(busy, { symbol: "SPY", dollarsCents: 1000 });
+    for (let i = 0; i < 21; i++) await w.order(busy, { symbol: "UP", quantity: 1 });
     expect((await sectionAnalytics(t, section)).students[0].flags).toContain("high_turnover");
     w.setTime(close("2026-02-04") + 15 * 86_400_000);
     expect((await sectionAnalytics(t, section)).students[0].flags).toEqual(["inactive"]);

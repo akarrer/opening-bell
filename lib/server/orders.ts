@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AssetClass, Order, OrderRequest, OrderStatus, Side } from "@/lib/types";
+import { wholeSharesOnly } from "@/lib/whole-shares";
 import { currentAccounts, fill, freeCash, freeShares, withLockedAccount, type Account, type Filled, type Wanted } from "./accounts";
 import { decrypt, encrypt } from "./crypto";
 import { iso, marketDay } from "./dates";
@@ -7,7 +8,7 @@ import type { Queryable, Row } from "./db";
 import { AppError, badInput, notFound } from "./errors";
 import type { Asset, LivePrice } from "./market/service";
 import { parseSymbol } from "./market/symbols";
-import { costCents, formatMoney, formatShares, fromMicros, minBig, proceedsCents, sharesWorth, toMicros } from "./money";
+import { costCents, formatMoney, formatShares, fromMicros, minBig, ONE_SHARE, proceedsCents, sharesWorth, toMicros, wholeDown, wholeUp } from "./money";
 import { runtime } from "./runtime";
 
 const MIN_ORDER_CENTS = 100;
@@ -65,7 +66,7 @@ export async function placeOrder(studentId: string, request: OrderRequest): Prom
     await checkClassRules(tx, studentId, request.side, live.asset, reason);
     const id = randomUUID();
     const wanted = {
-      id, symbol, side: request.side, requestedCents: request.dollarsCents ?? null,
+      id, symbol, side: request.side, assetClass: live.asset.assetClass, requestedCents: request.dollarsCents ?? null,
       requestedMicros: request.quantity === undefined ? null : toMicros(request.quantity), sellAll: request.sellAll === true,
     };
     const reserve = checkAffordable(account, wanted, live);
@@ -131,7 +132,11 @@ async function checkClassRules(q: Queryable, studentId: string, side: Side, asse
 /** Checks the account can cover the order at today's price, and says what to set aside if it has to wait. */
 function checkAffordable(account: Account, o: Wanted, { price }: LivePrice): { cents: number; micros: bigint } {
   const tooSmall = (field: string) => badInput("Orders must be at least $1.00.", field);
+  const whole = wholeSharesOnly(o.assetClass);
+  const isPart = whole && o.requestedMicros !== null && wholeDown(o.requestedMicros) !== o.requestedMicros;
+  const noParts = () => badInput("You can only trade whole shares. Enter a number like 1, 2 or 3.", "quantity");
   if (o.side === "buy") {
+    if (isPart) throw noParts();
     const field = o.requestedCents !== null ? "dollarsCents" : "quantity";
     const cost = o.requestedCents ?? costCents(o.requestedMicros!, price);
     const cash = freeCash(account);
@@ -139,6 +144,8 @@ function checkAffordable(account: Account, o: Wanted, { price }: LivePrice): { c
     if (cost > cash) {
       throw new AppError(409, "not_enough_cash", `That costs ${formatMoney(cost)}. You have ${formatMoney(cash)} to spend.`, field);
     }
+    const oneShare = costCents(ONE_SHARE, price);
+    if (whole && cost < oneShare) throw badInput(`One share costs ${formatMoney(oneShare)}. Enter at least that much.`, field);
     return { cents: cost, micros: ZERO };
   }
 
@@ -154,6 +161,8 @@ function checkAffordable(account: Account, o: Wanted, { price }: LivePrice): { c
     if (o.requestedMicros > free) {
       throw new AppError(409, "not_enough_shares", `You have ${formatShares(free)} shares of ${o.symbol} to sell.`, "quantity");
     }
+    // Part of a share can be left over from a stock split. It can go only when everything goes.
+    if (isPart && o.requestedMicros < free) throw noParts();
     if (o.requestedMicros < free && proceedsCents(o.requestedMicros, price) < MIN_ORDER_CENTS) throw tooSmall("quantity");
     return { cents: 0, micros: o.requestedMicros };
   }
@@ -163,7 +172,7 @@ function checkAffordable(account: Account, o: Wanted, { price }: LivePrice): { c
     throw new AppError(409, "not_enough_shares", `Your ${o.symbol} is worth ${formatMoney(worth)}. You can sell up to that much.`, "dollarsCents");
   }
   if (dollars < MIN_ORDER_CENTS && dollars < worth) throw tooSmall("dollarsCents");
-  return { cents: 0, micros: minBig(free, sharesWorth(dollars, price)) };
+  return { cents: 0, micros: minBig(free, whole ? wholeUp(sharesWorth(dollars, price)) : sharesWorth(dollars, price)) };
 }
 
 // ---------- cancelling ----------

@@ -128,11 +128,11 @@ const everyone = [
     s.step("trade page"); await s.look("trade");
     await s.page.getByRole("button", { name: "Nike" }).click(); await s.page.getByRole("option").first().click(); await s.page.waitForURL(/trade\/.+/);
     s.step("order form"); await s.amount().waitFor(); await s.look("asset");
-    await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.page.waitForTimeout(200);
+    await s.page.getByRole("button", { name: "5 shares", exact: true }).click(); await s.page.waitForTimeout(200);
     const box = await s.page.getByRole("button", { name: /^Next/ }).boundingBox();
     if (!box || box.y + box.height > 650) s.fail(`the button to go on ends at ${Math.round((box?.y ?? 0) + (box?.height ?? 0))}, below the 650 a Chromebook shows under its tabs`);
-    await s.amount().fill(""); await s.review(); await s.expect("Enter an amount"); await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.review(); await s.look("review"); await s.confirm();
-    await s.expect(/Order placed|^Bought/); await s.expect(/You have \$9,900\.00 to spend/, "cash after ordering is wrong or never updates"); await s.look("placed");
+    await s.amount().fill(""); await s.review(); await s.expect("Enter an amount"); await s.amount().fill("1.5"); await s.expect("Enter a whole number of shares"); await s.page.getByText("Dollars", { exact: true }).click(); await s.amount().fill("1"); await s.expect("One share costs"); await s.look("one-share"); await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.expect("That buys"); await s.look("dollars"); await s.review(); await s.look("review"); await s.confirm();
+    await s.expect(/Order placed|^Bought/); await s.expect(/You have \$9,9\d\d\.\d\d to spend/, "cash after ordering is wrong or never updates"); await s.look("placed");
   }),
   // 3. On a phone, set to English. Switches to Spanish, and expects the account to remember it.
   student("03-phone-spanish", "Cami Tres", { ...phone, lang: "es" }, async (s) => {
@@ -168,7 +168,8 @@ const everyone = [
       if (!first?.startsWith(want)) s.fail(`first result isn't ${want}`);
     }
     await s.look("search"); await s.page.getByRole("combobox").fill("zzqqxxyy"); await s.page.waitForTimeout(1800); await s.look("search-nothing");
-    s.step("types 25,50"); await s.open("NKE"); await s.look("asset"); await s.review(); await s.expect("Escribe una cantidad."); await s.amount().fill("25,50"); await s.review(); await s.look("review"); await s.expect("$25.50", "25,50 wasn't read as $25.50"); await s.confirm(); await s.expect(/Orden enviada|^Compraste/); await s.look("placed");
+    s.step("types 25,50"); await s.open("BTC-USD"); await s.amount().fill("25,50"); await s.review(); await s.look("review"); await s.expect("$25.50", "25,50 wasn't read as $25.50"); await s.confirm(); await s.expect(/^Compraste/); await s.look("bought");
+    s.step("whole shares"); await s.open("NKE"); await s.look("asset"); await s.review(); await s.expect("Escribe una cantidad."); await s.amount().fill("2,5"); await s.expect("Escribe un número entero de acciones"); await s.page.getByText("Dólares", { exact: true }).click(); await s.amount().fill("100"); await s.expect("Con eso compras"); await s.look("dollars"); await s.review(); await s.confirm(); await s.expect(/Orden enviada|^Compraste/); await s.look("placed");
     s.step("home, layout, activity"); await s.page.goto(`${base}/home`); await s.look("home"); await s.page.getByRole("button", { name: "Cambiar el diseño" }).click(); await s.look("layout");
     await s.page.goto(`${base}/activity`); await s.look("activity"); const cancel = s.page.getByRole("button", { name: /^Cancelar la orden/ }).first(); if (await cancel.isVisible()) { await cancel.click(); await s.look("cancel"); await s.page.locator("dialog").getByRole("button", { name: "Cancelar la orden" }).click(); await s.expect("Cancelada"); await s.look("cancelled"); }
     s.step("sell"); await s.open("BTC-USD"); await s.amount().fill("100"); await s.review(); await s.confirm(); await s.expect(/^Compraste/); await s.page.getByRole("button", { name: "Hacer otra orden" }).click(); await s.page.locator("#ticket").getByText("Vender", { exact: true }).click(); await s.look("sell"); await s.page.getByRole("button", { name: "La mitad" }).click(); await s.review(); await s.confirm(); await s.expect(/^Vendiste/); await s.look("sold");
@@ -213,9 +214,9 @@ const everyone = [
   }),
   // 10. Wanders: Back, reload in the middle, then hands a shared Chromebook to someone else.
   student("10-shared-chromebook", "Iris Diez", chromebook, async (s) => {
-    s.step("join"); await s.join(); await s.open("SPY"); await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.review();
+    s.step("join"); await s.join(); await s.open("SPY"); await s.page.getByRole("button", { name: "1 share", exact: true }).click(); await s.review();
     s.step("Back from review"); await s.page.goBack(); await s.page.waitForTimeout(800); if (!/trade\/SPY/.test(s.page.url()) || !(await s.amount().isVisible())) s.fail("Back from the review left the order form"); await s.look("after-back");
-    s.step("order"); await s.open("SPY"); await s.page.getByRole("button", { name: "$100", exact: true }).click(); await s.review(); await s.confirm(); await s.expect(/Order placed|^Bought/); await s.look("placed");
+    s.step("order"); await s.open("SPY"); await s.page.getByRole("button", { name: "1 share", exact: true }).click(); await s.review(); await s.confirm(); await s.expect(/Order placed|^Bought/); await s.look("placed");
     s.step("home with a waiting order"); await s.page.goto(`${base}/home`); await s.look("home");
     s.step("sign out"); await s.page.getByRole("button", { name: /language and colors/ }).click(); await s.page.getByRole("button", { name: /sign out/i }).click(); await s.page.waitForURL((u) => !/home/.test(u.pathname));
     await s.page.goBack().catch(() => {}); await s.page.waitForTimeout(2500); const text = await s.page.locator("body").innerText(); if (/Iris|\$9,/.test(text)) s.fail("the next person can see Iris's account with the Back button"); await s.look("next-person");

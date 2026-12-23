@@ -65,6 +65,8 @@ export const ES_MESSAGES: Record<string, string> = {
   "Your class isn't trading {kind} right now.": "Tu clase no puede comprar {kind} ahora.",
   "single stocks": "acciones de una sola empresa",
   "mutual funds": "fondos mutuos",
+  "You can only trade whole shares. Enter a number like 1, 2 or 3.": "Solo puedes comprar y vender acciones enteras. Escribe un número como 1, 2 o 3.",
+  "One share costs {price}. Enter at least that much.": "Una acción cuesta {price}. Escribe al menos esa cantidad.",
   "That costs {cost}. You have {cash} to spend.": "Eso cuesta {cost}. Tienes {cash} para gastar.",
   "All your {symbol} shares are already in a waiting sell order.": "Todo lo que tienes de {symbol} ya está en una orden de venta en espera.",
   "You don't own any {symbol} to sell.": "No tienes {symbol} para vender.",

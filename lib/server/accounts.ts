@@ -1,9 +1,10 @@
 import type { AssetClass, Side } from "@/lib/types";
+import { wholeSharesOnly } from "@/lib/whole-shares";
 import type { Queryable, Row } from "./db";
 import { iso, marketDay } from "./dates";
 import { pendingFill, type DailySeries } from "./market/daily";
 import {
-  costCents, costPortion, dividendCents, maxBig, minBig, proceedsCents, sharesFor, sharesWorth, splitDelta,
+  costCents, costPortion, dividendCents, maxBig, minBig, proceedsCents, sharesFor, sharesWorth, splitDelta, wholeDown, wholeUp,
 } from "./money";
 import { pooled } from "./market/cache";
 import { runtime } from "./runtime";
@@ -153,18 +154,20 @@ export async function post(tx: Queryable, account: Account, entry: Entry): Promi
   }
 }
 
-export type Wanted = Pick<Pending, "id" | "symbol" | "side" | "requestedCents" | "requestedMicros" | "sellAll">;
+export type Wanted = Pick<Pending, "id" | "symbol" | "side" | "assetClass" | "requestedCents" | "requestedMicros" | "sellAll">;
 
 export interface Filled { micros: bigint; total: number; realized: number | null; note: string | null }
 
 /**
  * Fills an order at `price` as far as the account allows, records it, and returns what happened.
+ * Buys of stocks and funds are rounded down to whole shares, and the change stays in cash.
  * Returns null when there is nothing it can buy or sell.
  */
 export async function fill(tx: Queryable, account: Account, order: Wanted, price: number, at: number, day: string): Promise<Filled | null> {
   const held = account.positions.get(order.symbol) ?? { micros: ZERO, cost: 0 };
   let micros: bigint;
   let note: string | null = null;
+  const whole = wholeSharesOnly(order.assetClass);
   if (order.side === "buy") {
     const cash = Math.max(0, freeCash(account, order.id));
     if (order.requestedCents !== null) {
@@ -177,9 +180,10 @@ export async function fill(tx: Queryable, account: Account, order: Wanted, price
         note = "The price went up, so we bought as many shares as your cash could cover.";
       }
     }
+    if (whole) micros = wholeDown(micros);
   } else {
     const free = maxBig(ZERO, freeShares(account, order.symbol, order.id));
-    const wanted = order.sellAll ? free : order.requestedMicros ?? sharesWorth(order.requestedCents!, price);
+    const wanted = order.sellAll ? free : order.requestedMicros ?? minBig(free, whole ? wholeUp(sharesWorth(order.requestedCents!, price)) : sharesWorth(order.requestedCents!, price));
     micros = minBig(wanted, free);
     if (wanted > free) note = "You had fewer shares than planned, so we sold what you had.";
     if (micros > ZERO && proceedsCents(free - micros, price) === 0) micros = free; // don't leave dust behind

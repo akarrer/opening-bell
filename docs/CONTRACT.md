@@ -67,7 +67,7 @@ All are client-safe, accept `className`, and use CSS tokens only.
 `@/lib/format`: `money(cents)`, `moneyCompact(cents)`, `price(usd)`, `pct(fraction)` (signed), `share(fraction)` (unsigned %), `qty(n)`, `dateShort(iso)`, `dateTime(iso)`, `timeAgo(iso)`, `ASSET_LABEL: Record<AssetClass,string>`
 
 ## Trading rules
-- Market orders only, fractional, in dollars or shares. USD account; foreign listings convert at live FX (GBp = pence).
+- Market orders only. Stocks, ETFs and funds trade in whole shares: a dollar amount buys as many whole shares as it covers and the change stays in cash. Crypto can be split. USD account; foreign listings convert at live FX (GBp = pence).
 - Market open (crypto: always): fills now at the latest price. Market closed: order is `pending` and fills at the next
   session's open; mutual funds always pend and fill at the next NAV/close. Pending buys reserve cash, pending sells reserve shares.
 - No cron is needed: pending orders, dividends and splits settle lazily on access, idempotently, from daily price history.

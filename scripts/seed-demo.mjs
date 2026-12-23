@@ -97,7 +97,7 @@ async function trade(tx, account, [dayNumber, symbol, side, portion]) {
   await catchUp(tx, account, series, at); // splits and dividends up to this moment
   const cents = side === "buy" ? Math.floor((freeCash(account) * portion) / 100) * 100 : null;
   if (cents !== null ? cents < 100 : !account.positions.has(symbol)) return;
-  const order = { id: randomUUID(), symbol, side, requestedCents: cents, requestedMicros: null, sellAll: side === "sell" };
+  const order = { id: randomUUID(), symbol, side, assetClass: prices.assetClass, requestedCents: cents, requestedMicros: null, sellAll: side === "sell" };
   const price = isFund ? bar.close : bar.open;
   const filled = await fill(tx, account, order, price, at, bar.day);
   if (!filled) return;

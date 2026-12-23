@@ -14,6 +14,7 @@ import { useAnnounce } from "@/components/shared/shell";
 import { orderTitle, pendingWhen, shares, unit } from "@/components/shared/portfolio-parts";
 import { ASSET_PLURAL, isUsListing, shortName } from "@/components/shared/text";
 import { marketStatus, whenWords } from "@/lib/market-hours";
+import { wholeSharesOnly } from "@/lib/whole-shares";
 import { estimateOrder, floorShares, newClientId, sharesToSell, type AmountMode } from "./order-math";
 
 const REASON_MAX = 500;
@@ -44,7 +45,8 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   const stepped = useRef(false);
 
   const [side, setSide] = useState<Side>("buy");
-  const [mode, setMode] = useState<AmountMode>("dollars");
+  const whole = wholeSharesOnly(quote.assetClass);
+  const [chosenMode, setMode] = useState<AmountMode>(whole ? "shares" : "dollars");
   const [text, setText] = useState("");
   const [sellAll, setSellAll] = useState(false);
   const [reason, setReason] = useState("");
@@ -159,13 +161,18 @@ export function OrderTicket({ quote }: { quote: Quote }) {
 
   const activeSide: Side = !allowed ? "sell" : owns ? side : "buy";
   const buying = activeSide === "buy";
+  // Dollars are a handy way to say "as many as this buys". Whole shares are sold by the share.
+  const mode: AmountMode = whole && !buying ? "shares" : chosenMode;
+  /** The order is for an exact number of shares, so only its cost can still move. */
+  const byShare = whole || mode === "shares" || sellAll;
   const estimate = estimateOrder({ side: activeSide, mode, text, sellAll, quote, portfolio: account, available });
   const amountProblem = (() => {
     if (!estimate) {
-      if (text.trim()) return mode === "dollars" ? t("Enter dollars and cents, like 25.50.") : t("Enter a number of {units}, like 2 or 0.5.", { units });
+      if (text.trim()) return mode === "dollars" ? t("Enter dollars and cents, like 25.50.") : t(whole ? "Enter a whole number of {units}, like 2 or 5." : "Enter a number of {units}, like 2 or 0.5.", { units });
       return checked ? t("Enter an amount.") : undefined;
     }
-    if (estimate.problem === "cash") return t("That's {cost}, but you have {cash} to spend. Enter a smaller amount.", { cost: money(estimate.cents), cash: money(account.buyingPowerCents) });
+    if (estimate.problem === "cash") return t("That's {cost}, but you have {cash} to spend. Enter a smaller amount.", { cost: money(estimate.askedCents), cash: money(account.buyingPowerCents) });
+    if (estimate.problem === "one") return t("One share costs {price}. Enter at least that much.", { price: money(Math.ceil(quote.price * 100 - 1e-6)) });
     if (estimate.problem === "shares") return t("You can sell up to {shares}, worth about {value}.", { shares: `${qty(available)} ${units}`, value: money(Math.round(available * quote.price * 100)) });
     return estimate.problem === "small" && checked ? t("Orders must be at least $1.00.") : undefined;
   })();
@@ -174,14 +181,15 @@ export function OrderTicket({ quote }: { quote: Quote }) {
   const aboutShares = estimate ? sharesText(Number(estimate.shares.toPrecision(6))) : `0 ${units}`;
   const action = sellAll
     ? t("Sell all your {name}", { name })
-    : t(buying ? "Buy {amount} of {name}" : "Sell {amount} of {name}", { amount: mode === "dollars" ? money(estimate?.cents ?? 0) : aboutShares, name });
+    : t(buying ? "Buy {amount} of {name}" : "Sell {amount} of {name}", { amount: byShare ? aboutShares : money(estimate?.cents ?? 0), name });
   const heavy = buying && (quote.assetClass === "stock" || quote.assetClass === "crypto")
     && estimate !== null && estimate.problem === null && estimate.weightAfter > 0.5;
 
   const pickAmount = (value: string) => { setSellAll(false); setText(value); };
   const clearAmount = () => { setText(""); setSellAll(false); setChecked(false); };
+  const partOf = (part: number) => (whole ? Math.floor(available * part) : floorShares(available * part));
   const pickPart = (part: number) => {
-    const n = floorShares(available * part);
+    const n = partOf(part);
     pickAmount(mode === "dollars" ? (Math.floor(n * quote.price * 100) / 100).toFixed(2) : String(Number(n.toFixed(6))));
   };
 
@@ -205,7 +213,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
     setError(null);
     const request: OrderRequest = { symbol: quote.symbol, side: activeSide, clientId };
     if (sellAll) request.sellAll = true;
-    else if (mode === "dollars") request.dollarsCents = estimate.cents;
+    else if (!byShare) request.dollarsCents = estimate.cents;
     else request.quantity = estimate.shares;
     if (reason.trim()) request.reason = reason.trim();
     try {
@@ -232,14 +240,14 @@ export function OrderTicket({ quote }: { quote: Quote }) {
       <TicketFrame>
         <h2 ref={headingRef} tabIndex={-1} className={HEADING}>{t("Check your order")}</h2>
         <dl className="mt-4 divide-y divide-line border-y border-line">
-          <Row label={t(buying ? "You buy" : "You sell")} value={t(mode === "dollars" && !sellAll ? "About {amount} of {name}" : "{amount} of {name}", { amount: aboutShares, name })} />
+          <Row label={t(buying ? "You buy" : "You sell")} value={t(byShare ? "{amount} of {name}" : "About {amount} of {name}", { amount: aboutShares, name })} />
           <Row label={t("Price now")} value={price(quote.price)} />
           <Row label={t(buying ? "Cost" : "You get about")} value={money(estimate.cents)} strong />
           {!error?.unsure && <Row label={t("Cash to spend after")} value={money(estimate.cashAfterCents)} />}
         </dl>
         <p className="mt-4 text-ink">{whenItFills(quote, lang)}</p>
         <p className="mt-1 text-sm text-ink-2">
-          {mode === "dollars" && !sellAll ? t("The number of {units} may change a little if the price moves first.", { units }) : t("The total may change a little if the price moves first.")}
+          {byShare ? t("The total may change a little if the price moves first.") : t("The number of {units} may change a little if the price moves first.", { units })}
         </p>
         {reason.trim() && (
           <p className="mt-4 break-words rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-3 py-2 text-sm text-ink"><span className="text-ink-2">{t("Why:")} </span>{reason.trim()}</p>
@@ -278,10 +286,13 @@ export function OrderTicket({ quote }: { quote: Quote }) {
         ) : (
           <>
             <div className="grid gap-3 short:gap-2">
-              <Segmented<AmountMode>
-                size="sm" label={t("Enter the amount in")} value={mode} onChange={(m) => { setMode(m); clearAmount(); }}
-                options={[{ value: "dollars", label: t("Dollars") }, { value: "shares", label: t(quote.assetClass === "crypto" ? "Coins" : "Shares") }]}
-              />
+              {(buying || !whole) && (
+                <Segmented<AmountMode>
+                  size="sm" label={t("Enter the amount in")} value={mode} onChange={(m) => { setMode(m); clearAmount(); }}
+                  options={whole ? [{ value: "shares", label: t("Shares") }, { value: "dollars", label: t("Dollars") }]
+                    : [{ value: "dollars", label: t("Dollars") }, { value: "shares", label: t("Coins") }]}
+                />
+              )}
               <Input
                 label={mode === "dollars" ? t(buying ? "How much do you want to buy?" : "How much do you want to sell?")
                   : t(buying ? "How many {units} do you want to buy?" : "How many {units} do you want to sell?", { units })}
@@ -292,13 +303,13 @@ export function OrderTicket({ quote }: { quote: Quote }) {
               />
               <div className="flex flex-wrap gap-2" role="group" aria-label={t("Quick amounts")}>
                 {buying ? (
-                  (mode === "dollars" ? QUICK_DOLLARS : QUICK_SHARES).map((n) => (
+                  (mode === "dollars" ? QUICK_DOLLARS.filter((n) => !whole || n >= quote.price) : QUICK_SHARES).map((n) => (
                     <QuickButton key={n} onClick={() => pickAmount(String(n))}>{mode === "dollars" ? `$${n.toLocaleString("en-US")}` : sharesText(n)}</QuickButton>
                   ))
                 ) : (
                   <>
-                    <QuickButton onClick={() => pickPart(0.25)}>{t("A quarter")}</QuickButton>
-                    <QuickButton onClick={() => pickPart(0.5)}>{t("Half")}</QuickButton>
+                    {partOf(0.25) > 0 && <QuickButton onClick={() => pickPart(0.25)}>{t("A quarter")}</QuickButton>}
+                    {partOf(0.5) > 0 && <QuickButton onClick={() => pickPart(0.5)}>{t("Half")}</QuickButton>}
                     <QuickButton onClick={() => { setText(""); setSellAll(true); }}>{t("All of it")}</QuickButton>
                   </>
                 )}
@@ -307,7 +318,8 @@ export function OrderTicket({ quote }: { quote: Quote }) {
 
             <p className="rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-3 py-2 text-ink" aria-live="polite">
               {estimate && (!estimate.problem || estimate.problem === "small")
-                ? tx(buying ? "About {amount}. {cash} left." : "About {amount}. You'll have {cash} to spend.", { amount: mode === "dollars" ? aboutShares : money(estimate.cents), cash: <b className="font-num font-semibold">{money(estimate.cashAfterCents)}</b> })
+                ? whole && mode === "dollars" ? tx("That buys {shares} for about {cost}. {cash} left.", { shares: aboutShares, cost: money(estimate.cents), cash: <b className="font-num font-semibold">{money(estimate.cashAfterCents)}</b> })
+                : tx(buying ? "About {amount}. {cash} left." : "About {amount}. You'll have {cash} to spend.", { amount: mode === "dollars" ? aboutShares : money(estimate.cents), cash: <b className="font-num font-semibold">{money(estimate.cashAfterCents)}</b> })
                 : buying ? tx("You have {amount} to spend.", { amount: <b className="font-num font-semibold">{money(account.buyingPowerCents)}</b> })
                 : tx("You can sell {shares}, worth {value}.", { shares: sharesText(available), value: <b className="font-num font-semibold">{money(Math.round(available * quote.price * 100))}</b> })}
             </p>

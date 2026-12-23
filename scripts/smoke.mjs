@@ -38,8 +38,9 @@ ok("double click makes one order", twice[0].json?.id && twice[0].json.id === twi
 p = (await a("GET", "/student/portfolio")).json; ok("bitcoin fills now, costs $1,000 or a few cents less (share rounding)", p.cashCents >= 900_000 && p.cashCents <= 900_010 && p.holdings.length === 1, p.cashCents);
 const flood = await Promise.all(Array.from({ length: 6 }, () => a("POST", "/student/orders", { symbol: "ETH-USD", side: "buy", dollarsCents: 400_000, clientId: randomUUID() })));
 p = (await a("GET", "/student/portfolio")).json; ok("6 parallel $4,000 buys with $9,000: only 2 go through", flood.filter((x) => x.status < 300).length === 2 && p.cashCents >= 100_000 && p.cashCents <= 100_020, p.cashCents);
-for (const s of ["AAPL", "VFIAX", "SPY"]) { r = await b("POST", "/student/orders", { symbol: s, side: "buy", dollarsCents: 50_000, clientId: randomUUID() }); ok(`buy ${s}`, r.status < 300, `${r.json?.status}: ${r.json?.statusNote ?? r.json?.error?.message}`); }
+for (const s of ["AAPL", "VFIAX", "SPY"]) { r = await b("POST", "/student/orders", { symbol: s, side: "buy", quantity: 1, clientId: randomUUID() }); ok(`buy ${s}`, r.status < 300, `${r.json?.status}: ${r.json?.statusNote ?? r.json?.error?.message}`); }
 r = await b("POST", "/student/orders", { symbol: "BTC-USD", side: "sell", sellAll: true, clientId: randomUUID() }); ok("can't sell what you don't own", r.status >= 400, r.json?.error?.message);
+r = await b("POST", "/student/orders", { symbol: "AAPL", side: "buy", quantity: 1.5, clientId: randomUUID() }); ok("part of a share refused", r.status === 400, r.json?.error?.message);
 r = await b("POST", "/student/orders", { symbol: "AAPL", side: "buy", dollarsCents: -500, clientId: randomUUID() }); ok("negative amount refused", r.status === 400 || r.status === 422, r.status);
 const oid = twice[0].json.id; ok("B can't cancel A's order", (await b("DELETE", `/student/orders/${oid}`)).status === 404);
 r = await a("POST", "/student/orders", { symbol: "BTC-USD", side: "sell", sellAll: true, clientId: randomUUID() }); ok("sell all bitcoin", r.json?.status === "filled", `realized ${r.json?.realizedCents}c`);

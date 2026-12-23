@@ -52,4 +52,8 @@ export const formatMoney = (cents: number) =>
   (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 export const formatShares = (micros: bigint) =>
   fromMicros(micros).toLocaleString("en-US", { maximumFractionDigits: 6 });
-export const wholeShares = (n: number) => BigInt(n) * MICROS;
+export const ONE_SHARE = MICROS;
+/** Drops any part of a share. */
+export const wholeDown = (micros: bigint) => micros - (micros % MICROS);
+/** Rounds any part of a share up to a full one. */
+export const wholeUp = (micros: bigint) => ceilDiv(micros, MICROS) * MICROS;
