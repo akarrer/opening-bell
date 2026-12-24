@@ -8,7 +8,7 @@ import type { DailySeries } from "./market/daily";
 import type { Price } from "./market/service";
 import { runtime } from "./runtime";
 import { diversification, maxDrawdown, mean, returnBuckets, summarize, volatility } from "./stats";
-import { BENCHMARK, benchmarkGrowth, calendar, closesOn, endedOn, gainOf, pricesForAccounts, replay, valueAccount, type Valued } from "./valuation";
+import { BENCHMARK, benchmarkGrowth, calendar, closesOn, endedOn, gainOf, lastDay, pricesForAccounts, replay, valueAccount, type Valued } from "./valuation";
 
 const FLAGS: FlagId[] = ["big_loss", "not_started", "inactive", "concentrated", "high_turnover", "mostly_cash"];
 
@@ -27,7 +27,7 @@ export async function measure(everyone: Account[], wanted?: DateRange): Promise<
   const { market, now } = await runtime();
   // The accounts share one class, or are all in classes still going. A class that has ended stops the clock on its last day.
   const ended = endedOn(everyone[0], now());
-  const today = ended ?? marketDay(now());
+  const today = ended ?? lastDay(everyone, now());
   const to = wanted && wanted.to < today ? wanted.to : today;
   const past = ended !== null || to < today;
   // Looking back: only students who had joined by then, with what they held then.

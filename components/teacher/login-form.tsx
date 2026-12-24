@@ -68,10 +68,10 @@ export function LoginForm() {
           <Link href="/join" className="text-sm text-ink-2 underline">I&apos;m a student</Link>
         </header>
         <main className="rounded-card bg-surface p-5 shadow-card [border:var(--card-border)] sm:p-8">
-          <h1 className="mb-6 font-display text-3xl font-semibold text-ink">{creating ? "Create your teacher account" : "Teacher sign in"}</h1>
+          <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">{creating ? "Create your teacher account" : "Teacher sign in"}</h1>
           {ended && <div className="mb-5"><Alert tone="info">You were signed out. Sign in again to keep going.</Alert></div>}
           <Segmented<Mode>
-            label="Sign in or create an account" value={mode} onChange={(m) => { setMode(m); setErrors({}); }}
+            className="w-full" label="Sign in or create an account" value={mode} onChange={(m) => { setMode(m); setErrors({}); }}
             options={[{ value: "signin", label: "Sign in" }, { value: "create", label: "Create account" }]}
           />
           <form ref={form} noValidate className="mt-6 grid gap-5" onSubmit={(e) => { e.preventDefault(); void submit(); }}>

@@ -586,7 +586,7 @@ export const ES = {
   // ---------- math: words follow Grade 8 math class in Spanish ----------
   "Math": "Matemáticas",
   "Math|menu": "Mate",
-  "Use real prices and your own account to explore functions and data. Nothing here changes your account.": "Usa precios reales y tu propia cuenta para explorar funciones y datos. Nada de lo que hagas aquí cambia tu cuenta.",
+  "Explore functions and data with real prices. Nothing here changes your account.": "Explora funciones y datos con precios reales. Nada de lo que hagas aquí cambia tu cuenta.",
   "Unit": "Unidad",
   "Unit 5: Functions": "Unidad 5: Funciones",
   "Unit 6: Data": "Unidad 6: Datos",

@@ -30,7 +30,7 @@ export function MathView() {
   const go = (search: string) => router.replace(`${pathname}${search}`, { scroll: false });
   return (
     <>
-      <PageHeader title={t("Math")} description={t("Use real prices and your own account to explore functions and data. Nothing here changes your account.")} />
+      <PageHeader title={t("Math")} description={t("Explore functions and data with real prices. Nothing here changes your account.")} />
       <div className="grid grid-cols-1 gap-gap">
         <div className="flex flex-wrap gap-x-6 gap-y-gap">
         <Segmented label={t("Unit")} value={unit} onChange={(u) => go(u === "6" ? "?unit=6" : "")} className="w-full max-w-md lg:w-96"

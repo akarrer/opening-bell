@@ -1,3 +1,5 @@
+import { CLASS_TZ } from "@/lib/format";
+
 /** Calendar helpers. A "day" is a plain YYYY-MM-DD string, so days compare with < and >. */
 export const MARKET_TZ = "America/New_York";
 export const MINUTE = 60_000;
@@ -22,6 +24,9 @@ export function dayIn(timeZone: string, ms: number): string {
 
 /** The class calendar runs on US Eastern time, like the main US exchanges. */
 export const marketDay = (ms: number) => dayIn(MARKET_TZ, ms);
+
+/** The day it is where the classes are, which late in the evening is a day behind New York. */
+export const classDay = (ms: number) => dayIn(CLASS_TZ, ms);
 
 const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
 export const addDays = (day: string, n: number) => new Date(dayMs(day) + n * DAY).toISOString().slice(0, 10);

@@ -123,7 +123,7 @@ export function JoinForm() {
       <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">{t(mode === "new" ? "Join your class" : "Welcome back")}</h1>
       {ended && <div className="mb-5"><Alert tone="info">{t("You were signed out. Sign in again to keep going.")}</Alert></div>}
       <Segmented<Mode>
-        label={t("Have you been here before?")} value={mode} onChange={(m) => { setMode(m); setErrors({}); }}
+        className="w-full" label={t("Have you been here before?")} value={mode} onChange={(m) => { setMode(m); setErrors({}); }}
         options={[{ value: "new", label: t("I'm new") }, { value: "returning", label: t("I've been here before") }]}
       />
       <form ref={form} noValidate className="mt-6 grid gap-5" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
@@ -135,8 +135,9 @@ export function JoinForm() {
             suffix={checking ? <Spinner /> : current?.state === "found" ? <Check className="text-gain" aria-hidden /> : undefined}
             error={shown(errors.code ?? (current && current.state !== "found" ? current.message : undefined))}
           />
-          <p role="status" className="mt-1.5 min-h-6 text-ink">
-            {current?.state === "found" && tx("This is {section}.", { section: <b className="font-semibold">{current.sectionName}</b> })}
+          <p role="status" className={errors.code || (current && current.state !== "found") ? "sr-only" : "mt-1.5 min-h-6 text-ink"}>
+            {current?.state === "found" ? tx("This is {section}.", { section: <b className="font-semibold">{current.sectionName}</b> })
+              : <span className="text-sm text-ink-2">{t("Your teacher will give it to you.")}</span>}
           </p>
           {closed && (
             <Alert tone="warning" title={t("This class isn't taking new students right now")}>

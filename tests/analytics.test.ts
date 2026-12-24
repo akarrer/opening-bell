@@ -3,6 +3,7 @@ import type { Analytics } from "@/lib/types";
 import { overallAnalytics, sectionAnalytics } from "@/lib/server/analytics";
 import { updateSection } from "@/lib/server/sections";
 import { studentDetail } from "@/lib/server/students";
+import { studentHistory } from "@/lib/server/valuation";
 import { bars, close, flat, makeWorld, open, type World } from "./helpers/world";
 
 /**
@@ -181,4 +182,15 @@ describe("looking back", () => {
     const now = await sectionAnalytics(t, section);
     expect(now).toMatchObject({ studentCount: 2, tradeCount: 2, topHoldings: [] });
   });
+});
+
+it("doesn't put tomorrow on a chart late in the evening in Denver, until someone trades then", async () => {
+  const w = await makeWorld([{ symbol: "BTC-USD", type: "CRYPTOCURRENCY", timeZone: "UTC", bars: [{ start: Date.parse("2026-01-01T00:00:00Z"), end: Date.parse("2027-01-01T00:00:00Z"), open: 100, close: 100 }] }]);
+  const { teacherId: t, sectionId, studentId } = await w.classroom();
+  await w.order(studentId, { symbol: "SPY", dollarsCents: 100_000 });
+  w.setTime(Date.parse("2026-02-04T05:30:00Z")); // 10:30 PM Tuesday in Denver, already Wednesday in New York
+  const days = async () => [(await sectionAnalytics(t, sectionId)).range.today, (await studentHistory(studentId)).at(-1)!.date];
+  expect(await days()).toEqual(["2026-02-03", "2026-02-03"]);
+  await w.order(studentId, { symbol: "BTC-USD", dollarsCents: 10_000 });
+  expect(await days()).toEqual(["2026-02-04", "2026-02-04"]);
 });

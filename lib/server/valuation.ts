@@ -2,7 +2,7 @@ import { closeOf } from "@/lib/market-hours";
 import type { ClassMath, ClassPoint, Holding, HistoryPoint, LeaderboardRow, Portfolio } from "@/lib/types";
 import { classPoint, MIN_GROUP } from "@/lib/math-lab";
 import { asOf, currentAccounts, freeCash, isTrade, symbolsOf, type Account, type Entry } from "./accounts";
-import { addDays, daysBetween, iso, isWeekend, marketDay } from "./dates";
+import { addDays, classDay, daysBetween, iso, isWeekend, marketDay } from "./dates";
 import { AppError, notFound, pricesDown } from "./errors";
 import { pooled, SharedCache } from "./market/cache";
 import { indexAtOrBefore, type DailySeries } from "./market/daily";
@@ -34,6 +34,12 @@ export async function pricesForAccounts(accounts: Account[], now: number, extra:
 
 /** The day an account's results stopped, or null while its class is still going. */
 export const endedOn = (account: Account | undefined, now: number) => (account?.endsOn && account.endsOn < marketDay(now) ? account.endsOn : null);
+
+/** The last day to put on a chart. After 10 PM in Denver New York is already on tomorrow, which only counts once someone has joined or traded on it. */
+export function lastDay(accounts: Account[], now: number): string {
+  const today = classDay(now), next = marketDay(now);
+  return next > today && accounts.some((a) => marketDay(a.createdAt) === next || a.entries.some((e) => e.day === next)) ? next : today;
+}
 
 /** The same assets at their closing price on `day`. */
 export function closesOn(day: string, latest: Map<string, Price>, series: Map<string, DailySeries>): Map<string, Price> {
@@ -203,7 +209,7 @@ export function calendar(spy: DailySeries, from: string, today: string, weekends
 export async function historyOf(whole: Account, prices?: Map<string, Price>): Promise<HistoryPoint[]> {
   const { market, now } = await runtime();
   const ended = endedOn(whole, now());
-  const today = ended ?? marketDay(now());
+  const today = ended ?? lastDay([whole], now());
   const account = ended ? asOf(whole, ended) : whole;
   const joined = marketDay(account.createdAt);
   const symbols = new Set([...symbolsOf([account]), BENCHMARK]);
