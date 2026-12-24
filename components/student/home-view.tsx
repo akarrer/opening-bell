@@ -56,6 +56,7 @@ function FirstTrade() {
       <MissedOrders />
       <section aria-labelledby="start" className="on-board grid gap-8 rounded-card p-card [border:var(--card-border)] sm:p-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center lg:gap-12">
         <div className="min-w-0">
+        <p className="mb-4 max-w-prose text-pretty text-ink-2"><b className="font-semibold text-brass">{t("Your nickname is {alias}", { alias })}.</b> {t("That's what classmates see instead of your name.")}</p>
         <h1 id="start" className="max-w-2xl font-display text-[1.625rem] font-bold leading-tight text-ink sm:text-4xl">
           {tx("You have {amount} in pretend money to invest", { amount: <span className="font-num">$10,000</span> })}
         </h1>
@@ -82,12 +83,9 @@ function FirstTrade() {
         <div className="mt-gap"><Card title={t("You're watching")}><QuoteList quotes={watchlist.data} /></Card></div>
       )}
       <WaysToInvest allowed={section.allowedAssets} onLook={lookUp} className="mt-8" />
-      <div className="mt-8 grid gap-gap">
+      <div className="mt-8">
         <Card title={t("In the market")}>
           <ResourceView resource={movers} what={t("today's market")}>{(data) => <MoversList movers={data} allowed={section.allowedAssets} limit={8} wide />}</ResourceView>
-        </Card>
-        <Card title={t("Your nickname is {alias}", { alias })}>
-          <p className="text-ink-2">{t("That's what classmates see instead of your name.")} {t("Your dashboard opens after your first trade. You'll be able to move things around and hide what you don't need.")}</p>
         </Card>
       </div>
     </>

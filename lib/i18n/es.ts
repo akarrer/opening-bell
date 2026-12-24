@@ -223,8 +223,6 @@ export const ES = {
   "Come back here to see how it's doing.": "Vuelve aquí para ver cómo va.",
   "Your nickname is {alias}": "Tu apodo es {alias}",
   "That's what classmates see instead of your name.": "Eso es lo que ven tus compañeros en lugar de tu nombre.",
-  "Your dashboard opens after your first trade. You'll be able to move things around and hide what you don't need.":
-    "Tu tablero se abre después de tu primera compra. Podrás mover las secciones y ocultar lo que no necesites.",
   "Edit layout": "Cambiar el diseño",
   "Prices may be out of date. These are from {when}. We'll keep checking for new ones.": "Los precios pueden estar atrasados. Estos son del {when}. Seguiremos buscando precios nuevos.",
   "Everything is hidden": "Todo está oculto",
