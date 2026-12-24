@@ -6,17 +6,17 @@ import { cx } from "./cx";
 
 export interface Column<R> {
   key: string; header: string; align?: "left" | "right"; render(r: R): ReactNode;
-  sortValue?(r: R): number | string; hideBelow?: "xs" | "sm" | "md" | "lg";
+  sortValue?(r: R): number | string; hideBelow?: "xs" | "phone" | "sm" | "md" | "lg";
 }
 export interface TableProps<R> {
   columns: Column<R>[]; rows: R[]; rowKey(r: R): string; onRowClick?(r: R): void;
   initialSort?: { key: string; dir: "asc" | "desc" }; caption: string; empty?: ReactNode; className?: string;
 }
 // Columns go by the room the table has, not the size of the window: the same table sits in wide and narrow places.
-const HIDE = { xs: "@max-[22rem]:hidden", sm: "@max-table-sm:hidden", md: "@max-table-md:hidden", lg: "@max-table-lg:hidden" } as const;
+const HIDE = { xs: "@max-[22rem]:hidden", phone: "@max-[28rem]:hidden", sm: "@max-table-sm:hidden", md: "@max-table-md:hidden", lg: "@max-table-lg:hidden" } as const;
 // Whichever column is last at each size ends at the card's margin, even when the ones after it are hidden.
-const END = { xs: "@max-[22rem]:pr-card", sm: "@max-table-sm:pr-card", md: "@max-table-md:pr-card", lg: "@max-table-lg:pr-card" } as const;
-const WIDTHS = ["xs", "sm", "md", "lg"] as const;
+const END = { xs: "@max-[22rem]:pr-card", phone: "@max-[28rem]:pr-card", sm: "@max-table-sm:pr-card", md: "@max-table-md:pr-card", lg: "@max-table-lg:pr-card" } as const;
+const WIDTHS = ["xs", "phone", "sm", "md", "lg"] as const;
 function endsRow<R>(columns: Column<R>[], i: number): string | undefined {
   const after = columns.slice(i + 1).map((c) => WIDTHS.indexOf(c.hideBelow as "sm"));
   return after.length ? END[WIDTHS[Math.min(...after)]] : "pr-card";

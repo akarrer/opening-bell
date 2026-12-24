@@ -104,6 +104,9 @@ export function tradedToday(now: number): boolean {
   return [d, d - 1].some((day) => { const s = sessionOn(y, m, day); return s !== null && s.opens <= now && classDay(s.opens) === classDay(now); });
 }
 
+/** Whether two moments fall on the same Mountain Time day. */
+export const isToday = (ms: number, now: number): boolean => classDay(ms) === classDay(now);
+
 /** "today", "tomorrow" or "Monday", as the person reading it would say. */
 export function dayWord(ms: number, now: number, lang: Lang): string {
   const days = classDay(ms) - classDay(now);

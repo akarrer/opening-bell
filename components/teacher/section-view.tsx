@@ -120,9 +120,9 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
   const router = useRouter();
   const { label, hidden } = useStudentLabel();
   const holdings: Column<TopHolding>[] = [
-    { key: "name", header: "Investment", sortValue: plainName, render: (h) => <span className="flex min-w-0 items-center gap-3"><TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" className="max-[22rem]:hidden" /><span className="min-w-0"><span className="block font-medium text-ink">{plainName(h)}</span><span className="text-sm text-ink-2"><AssetBadge assetClass={h.assetClass} /><span className="@min-[22rem]:hidden"> · {money(h.valueCents)}</span></span></span></span> },
+    { key: "name", header: "Investment", sortValue: plainName, render: (h) => <span className="flex min-w-0 items-center gap-3"><TickerMark symbol={h.symbol} assetClass={h.assetClass} size="sm" className="max-[22rem]:hidden" /><span className="min-w-0"><span className="block font-medium text-ink">{plainName(h)}</span><span className="flex items-center gap-1 text-sm text-ink-2"><AssetBadge assetClass={h.assetClass} /><span className="@min-[28rem]:hidden">· {money(h.valueCents)}</span></span></span></span> },
     { key: "holders", header: "Students", align: "right", sortValue: (h) => h.holders, render: (h) => h.holders },
-    { key: "value", header: "Total value", align: "right", hideBelow: "xs", sortValue: (h) => h.valueCents, render: (h) => money(h.valueCents) },
+    { key: "value", header: "Total value", align: "right", hideBelow: "phone", sortValue: (h) => h.valueCents, render: (h) => money(h.valueCents) },
   ];
   const traders: Column<StudentRow>[] = [
     { key: "name", header: hidden ? "Nickname" : "Student", sortValue: label, render: (s) => <><span className="block font-medium text-ink">{label(s)}</span>{s.topHolding && <span className="block text-sm text-ink-2 @table-sm:hidden">{s.topHolding.symbol.replace(/-USD$/, "")}, {share(s.topHolding.weight)}</span>}</> },

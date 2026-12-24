@@ -1,7 +1,7 @@
 "use client";
 
 import { clockTime } from "@/lib/format";
-import { atTime, closesEarly, marketStatus, usualClose, whenWords } from "@/lib/market-hours";
+import { atTime, closesEarly, isToday, marketStatus, usualClose, whenWords } from "@/lib/market-hours";
 import { useLang } from "@/lib/hooks/lang";
 import { useNow } from "@/lib/hooks/use-now";
 
@@ -11,7 +11,7 @@ function useNext(now: number | null): string {
   if (now === null) return "";
   const s = marketStatus(now), early = closesEarly(s);
   if (s.open) return `${t(early ? "Closes early {when}" : "Closes {when}", { when: whenWords(s.closes, now, lang) })}.`;
-  return `${t("Opens {when}", { when: whenWords(s.opens, now, lang) })}.${early ? ` ${t("It closes early that day, {when}.", { when: atTime(s.closes, lang) })}` : ""}`;
+  return `${t("Opens {when}", { when: whenWords(s.opens, now, lang) })}.${early ? ` ${t(isToday(s.opens, now) ? "It closes early, {when}." : "It closes early that day, {when}.", { when: atTime(s.closes, lang) })}` : ""}`;
 }
 
 /** Whether the market is open and what's next, for the dark part of the start page. */
