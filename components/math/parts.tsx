@@ -13,8 +13,8 @@ export function Ask({ board, questions, answer }: { board?: boolean; questions: 
   return (
     <div className="mt-6 border-t border-line pt-4">
       <h3 className="font-semibold text-ink">{t(board ? "Ask the class" : "Think about it")}</h3>
-      {/* Numbered, so a class can say "question 2". Side by side where there is room. */}
-      <ol className="mt-2 grid list-decimal grid-cols-[repeat(auto-fit,minmax(min(17rem,100%),1fr))] gap-x-12 gap-y-2 pl-5 text-ink-2 marker:font-semibold marker:text-ink">{questions.map((q) => <li key={q} className="max-w-prose pl-1 text-pretty">{t(q)}</li>)}</ol>
+      {/* Numbered, so a class can say "question 2". Side by side where there is room, and four go two by two so none sits alone. */}
+      <ol className={`mt-2 grid list-decimal ${questions.length === 4 ? "grid-cols-[repeat(auto-fit,minmax(min(24rem,100%),1fr))]" : "grid-cols-[repeat(auto-fit,minmax(min(17rem,100%),1fr))]"} gap-x-12 gap-y-2 pl-5 text-ink-2 marker:font-semibold marker:text-ink`}>{questions.map((q) => <li key={q} className="max-w-prose pl-1 text-pretty">{t(q)}</li>)}</ol>
       {answer && (
         <div className="mt-4">
           <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>{t(open ? "Hide the explanation" : "Check your thinking")}</Button>

@@ -5,31 +5,31 @@ import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
 import { KindIcon } from "@/components/ui";
 
-/** Four plans to research, each with its catch, so none of them reads as the right answer. */
+/** Four plans to research, each with what could go wrong, so none of them reads as the right answer. */
 type Part = { kind: AssetClass; /** How $10,000 might be split, in percent. */ shares: number[]; words: Phrase };
-const WAYS: { name: Phrase; plan: Phrase; catch: Phrase; mix: Part[]; look: { term: string; needs: AssetClass }[] }[] = [
+const WAYS: { name: Phrase; plan: Phrase; risk: Phrase; mix: Part[]; look: { term: string; needs: AssetClass }[] }[] = [
   {
     name: "Own what you know", plan: "Pick a few companies you use and understand.",
     mix: [{ kind: "stock", shares: [25, 25, 25, 25], words: "4 companies" }],
-    catch: "If one company has a bad year, you feel it.",
+    risk: "one company has a bad year.",
     look: [{ term: "Nike", needs: "stock" }, { term: "Netflix", needs: "stock" }],
   },
   {
     name: "Own a bit of everything", plan: "Buy one basket that holds hundreds of companies.",
     mix: [{ kind: "etf", shares: [100], words: "1 basket" }],
-    catch: "You move with the whole market, so you won't beat it by much.",
+    risk: "the whole market drops.",
     look: [{ term: "S&P 500 ETF", needs: "etf" }, { term: "World stock", needs: "etf" }],
   },
   {
     name: "Back one big idea", plan: "Choose one part of the economy you think will grow.",
     mix: [{ kind: "etf", shares: [60], words: "1 basket" }, { kind: "stock", shares: [20, 20], words: "2 companies like it" }],
-    catch: "If the idea is wrong, everything you own can drop together.",
+    risk: "your idea is wrong. Then everything can drop together.",
     look: [{ term: "Technology ETF", needs: "etf" }, { term: "Clean energy", needs: "etf" }],
   },
   {
     name: "Mostly steady, a little bold", plan: "Put most of it in a basket and a small part in something risky.",
     mix: [{ kind: "etf", shares: [90], words: "Most in 1 basket" }, { kind: "crypto", shares: [10], words: "A little in something risky" }],
-    catch: "The bold part can lose most of its value.",
+    risk: "the bold part loses most of its value.",
     look: [{ term: "S&P 500 ETF", needs: "etf" }, { term: "Bitcoin", needs: "crypto" }],
   },
 ];
@@ -62,7 +62,7 @@ export function WaysToInvest({ allowed, onLook, className }: { allowed: AssetCla
   return (
     <section aria-labelledby="ways" className={`@container ${className ?? ""}`}>
       <h2 id="ways" className="font-display text-lg leading-tight font-semibold text-ink">{t("Ways people invest")}</h2>
-      <p className="mt-1 text-ink-2">{t("Each one has a catch. Look into a few before you choose.")}</p>
+      <p className="mt-1 text-ink-2">{t("None of these is the right answer. Look into a few before you choose.")}</p>
       <ul className="mt-4 grid gap-gap @min-[36rem]:grid-cols-2">
         {WAYS.map((w) => {
           const look = onLook ? w.look.filter((l) => allowed.includes(l.needs)) : [];
@@ -71,7 +71,7 @@ export function WaysToInvest({ allowed, onLook, className }: { allowed: AssetCla
               <h3 className="font-semibold text-ink">{t(w.name)}</h3>
               <p className="mt-1 text-ink-2">{t(w.plan)}</p>
               <Mix parts={w.mix} allowed={allowed} />
-              <p className={` text-ink-2 ${look.length ? "mb-4" : ""}`}><b className="font-semibold text-ink">{t("The catch:")}</b> {t(w.catch)}</p>
+              <p className={`text-ink-2 ${look.length ? "mb-4" : ""}`}><b className="font-semibold text-ink">{t("It could go wrong if")}</b> {t(w.risk)}</p>
               {look.length > 0 && (
                 <div className="mt-auto flex flex-wrap gap-2">
                   {look.map((l) => (

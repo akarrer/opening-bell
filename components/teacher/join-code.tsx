@@ -84,8 +84,8 @@ export function JoinPanel({ section, onProject }: { section: Section; onProject?
       {!section.joinOpen && <div className="mb-4"><Alert tone="warning">Joining is turned off. New students can&apos;t use this code until you turn it on in Settings.</Alert></div>}
       <p className="text-ink-2">Join code</p>
       <p className="select-all break-all font-num text-6xl font-bold tracking-wider text-ink sm:text-7xl">{section.joinCode}</p>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button icon={<Presentation size={18} aria-hidden />} onClick={onProject ?? (() => setProjecting(true))}>Project this</Button>
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <Button className="max-sm:col-span-2" icon={<Presentation size={18} aria-hidden />} onClick={onProject ?? (() => setProjecting(true))}>Project this</Button>
         <Button variant="secondary" icon={<Copy size={18} aria-hidden />} onClick={() => copy(section.joinCode, "Join code")}>Copy code</Button>
         <Button variant="secondary" icon={<Link2 size={18} aria-hidden />} onClick={() => copy(joinLink(section.joinCode), "Join link")}>Copy link</Button>
       </div>
