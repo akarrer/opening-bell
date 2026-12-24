@@ -86,8 +86,8 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
         <TickerMark symbol={quote.symbol} assetClass={quote.assetClass} size="lg" />
         <div className={`min-w-0 flex-1 ${long ? "max-sm:order-last max-sm:basis-full" : "max-[18rem]:order-last max-[18rem]:basis-full"}`}>
           <h1 className="font-display text-2xl font-semibold leading-tight text-ink">{plainName(quote)}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2"><AssetBadge assetClass={quote.assetClass} className="font-medium text-ink" />{/* The tile beside this already shows the symbol, so a phone leaves it out. */}
-            <span aria-hidden="true" className="max-sm:hidden">·</span><span className="max-sm:sr-only">{quote.symbol}{exchange && ` · ${exchange}`}</span></p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2"><AssetBadge assetClass={quote.assetClass} className="font-medium text-ink" />{/* The tile beside this already shows the symbol, so only a screen reader needs it here. */}
+            <span className="sr-only">{quote.symbol}</span>{exchange && <><span aria-hidden="true" className="max-sm:hidden">·</span><span className="max-sm:sr-only">{exchange}</span></>}</p>
         </div>
         <WatchButton detail={detail} />
       </div>

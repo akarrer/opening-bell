@@ -100,7 +100,7 @@ export function AssetSearch({ allowed, query, onQuery, showFilter = false }: {
       {showFilter && allowed.length > 1 && (
         <div className="mt-3 overflow-x-auto">
           <Segmented<Filter>
-            size="sm" label={t("Type of investment")} value={filter} onChange={(v) => { setFilter(v); setActive(-1); }}
+            size="sm" className="max-sm:w-full" label={t("Type of investment")} value={filter} onChange={(v) => { setFilter(v); setActive(-1); }}
             options={[{ value: "all", label: t("All") }, ...allowed.map((a) => ({ value: a, label: t(FILTER_LABEL[a]), icon: <KindIcon assetClass={a} className="size-3.5 max-sm:hidden" /> }))]}
           />
         </div>

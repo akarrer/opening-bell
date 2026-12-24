@@ -2,9 +2,10 @@ import { CLASS_TZ, clockTime } from "./format";
 import type { Lang } from "./i18n";
 
 // When the U.S. stock market opens and closes, as real moments. Shown in Mountain Time, where the classes are.
-// For display only. The server decides when an order fills, using the live feed.
+// For display only, on the server too. The server decides when an order fills, using the live feed.
 const NY = "America/New_York";
 const DAY = 86_400_000;
+const FULL_DAY = 6.5 * 3_600_000;
 
 const wallClock = (timeZone: string) => {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -70,6 +71,12 @@ export function sessionOn(y: number, m: number, d: number): Session | null {
   return { opens: newYork(y, m, d, 9, 30), closes: newYork(y, m, d, shortDays(year).has(id) ? 13 : 16, 0) };
 }
 
+/** When the session that began at `start` closed. Some days end early, so it isn't always the same number of hours later. */
+export function closeOf(start: number): number {
+  const { y, m, d } = inNewYork(start);
+  return sessionOn(y, m, d)?.closes ?? start + FULL_DAY;
+}
+
 export interface MarketStatus { open: boolean; opens: number; closes: number }
 /** The session going on now, or the next one if the market is closed. */
 export function marketStatus(now: number): MarketStatus {
@@ -81,7 +88,6 @@ export function marketStatus(now: number): MarketStatus {
   throw new Error("No market session in the next 12 days");
 }
 
-const FULL_DAY = 6.5 * 3_600_000;
 /** Some days before a holiday end three hours early. */
 export const closesEarly = (s: Session): boolean => s.closes - s.opens < FULL_DAY;
 /** When this day would close if it were a normal one. */

@@ -1,7 +1,8 @@
+import { closeOf } from "@/lib/market-hours";
 import type { ClassMath, ClassPoint, Holding, HistoryPoint, LeaderboardRow, Portfolio } from "@/lib/types";
 import { classPoint, MIN_GROUP } from "@/lib/math-lab";
 import { asOf, currentAccounts, freeCash, isTrade, symbolsOf, type Account, type Entry } from "./accounts";
-import { addDays, daysBetween, HOUR, iso, isWeekend, marketDay } from "./dates";
+import { addDays, daysBetween, iso, isWeekend, marketDay } from "./dates";
 import { AppError, notFound, pricesDown } from "./errors";
 import { pooled, SharedCache } from "./market/cache";
 import { indexAtOrBefore, type DailySeries } from "./market/daily";
@@ -43,7 +44,7 @@ export function closesOn(day: string, latest: Map<string, Price>, series: Map<st
     const { t, close } = bars[i];
     const split = splits.find((s) => s.day === bars[i].day);
     const prevClose = i ? (bars[i - 1].close * (split?.denominator ?? 1)) / (split?.numerator ?? 1) : close;
-    return [[symbol, { ...p, price: close, prevClose, since: t, asOf: t + 6.5 * HOUR, marketOpen: false, stale: false }] as const];
+    return [[symbol, { ...p, price: close, prevClose, since: t, asOf: closeOf(t), marketOpen: false, stale: false }] as const];
   }));
 }
 

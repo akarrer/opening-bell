@@ -186,6 +186,12 @@ describe("mutual funds", () => {
     expect(q).toMatchObject({ price: 50, marketOpen: false });
     expect(Date.parse(q.asOf)).toBe(close("2026-02-02"));
   });
+  it("dates the price at that day's own close when the session after it is a short one", async () => {
+    w.setTime(open("2026-02-03") + 3_600_000);
+    w.feed.assets.get("SPY")!.idleSession = { start: open("2026-02-03"), end: open("2026-02-03") + 3.5 * 3_600_000 };
+    const [q] = await w.market.quotes(["FUND"]);
+    expect(Date.parse(q.asOf)).toBe(close("2026-02-02"));
+  });
   it("gets today's closing price when ordered before the close", async () => {
     const { studentId } = await w.classroom();
     w.setTime(open("2026-02-03") + 3_600_000);

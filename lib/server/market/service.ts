@@ -1,4 +1,5 @@
 import { familiar, isFamiliar } from "./familiar";
+import { closeOf } from "@/lib/market-hours";
 import type { AssetClass, AssetDetail, Movers, Quote, Range, SearchResult, Side } from "@/lib/types";
 import type { Db } from "../db";
 import { DAY, dayIn, iso, marketDay, MARKET_TZ, MINUTE } from "../dates";
@@ -166,10 +167,11 @@ export class MarketService {
       const crypto = asset.assetClass === "crypto";
       const session = crypto ? null : await this.session(asset.timeZone, asset.symbol);
       const marketOpen = crypto || (asset.assetClass !== "fund" && this.isOpen(session));
-      // A price from an earlier session (a fund during the day) closed one session-length after that session began.
+      // A price from an earlier session closed when that day did. The next session can be shorter, so its length says nothing about a U.S. day.
       const closedAt = !session ? latest.at
         : latest.sessionStart >= session.start ? session.end
-        : latest.sessionStart > 0 ? latest.sessionStart + (session.end - session.start) : latest.at;
+        : latest.sessionStart <= 0 ? latest.at
+        : asset.timeZone === MARKET_TZ ? closeOf(latest.sessionStart) : latest.sessionStart + (session.end - session.start);
       prices.set(asset.symbol, {
         asset, marketOpen, price: latest.price * rate, prevClose: latest.prevClose * rate,
         asOf: marketOpen ? latest.at : Math.min(latest.at, closedAt),

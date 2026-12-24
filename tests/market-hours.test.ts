@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clockTime, dateShort, dateTime } from "@/lib/format";
-import { atTime, closesEarly, marketStatus, sessionOn, tradedToday, usualClose, whenWords } from "@/lib/market-hours";
+import { atTime, closeOf, closesEarly, marketStatus, sessionOn, tradedToday, usualClose, whenWords } from "@/lib/market-hours";
 
 const at = (iso: string) => marketStatus(Date.parse(iso));
 const opens = (iso: string) => new Date(at(iso).opens).toISOString();
@@ -54,6 +54,12 @@ describe("market hours", () => {
       expect(sessionOn(y, m, d), day).toBeNull();
     }
     expect(sessionOn(2027, 12, 31)).not.toBeNull(); // New Year's 2028 is a Saturday
+  });
+  it("knows when a past day closed, even next to a short one", () => {
+    const closed = (iso: string) => new Date(closeOf(Date.parse(iso))).toISOString();
+    expect(closed("2026-12-23T14:30:00Z")).toBe("2026-12-23T21:00:00.000Z"); // the day before a short day
+    expect(closed("2026-12-24T14:30:00Z")).toBe("2026-12-24T18:00:00.000Z");
+    expect(closed("2026-07-08T13:30:00Z")).toBe("2026-07-08T20:00:00.000Z"); // summer time
   });
   it("closes early on Christmas Eve and after Thanksgiving", () => {
     expect(new Date(sessionOn(2026, 12, 24)!.closes).toISOString()).toBe("2026-12-24T18:00:00.000Z");

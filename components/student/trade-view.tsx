@@ -47,7 +47,7 @@ export function TradeView() {
 
   return (
     <>
-      <PageHeader title={t("Trade")} description={<MarketLine crypto={allowed.includes("crypto")} />} />
+      <PageHeader beside title={t("Trade")} description={<MarketLine crypto={allowed.includes("crypto")} />} />
       <div ref={searchBox} className="max-w-3xl"><AssetSearch allowed={allowed} query={query} onQuery={setQuery} showFilter /></div>
       <section aria-labelledby="what-is" className="@container mt-8">
         <h2 id="what-is" className="font-display text-lg leading-tight font-semibold text-ink">{t("What can I trade?")}</h2>
