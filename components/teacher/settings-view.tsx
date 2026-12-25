@@ -14,19 +14,8 @@ import { PageHeader } from "@/components/shared/shell";
 
 const COLUMNS: Column<AuditEntry>[] = [
   { key: "at", header: "When", sortValue: (a) => Date.parse(a.at), render: (a) => <span className="whitespace-nowrap">{dateTime(a.at)}</span> },
-  { key: "action", header: "What happened", sortValue: (a) => a.action, render: (a) => <><span className="block font-medium text-ink">{words(a.action)}</span><span className="block text-sm text-ink-2 @table-sm:hidden">{a.detail}</span></> },
-  { key: "detail", header: "Details", hideBelow: "sm", render: (a) => <span className="text-ink-2">{a.detail}</span> },
+  { key: "detail", header: "What happened", sortValue: (a) => a.detail, render: (a) => <span className="text-ink">{a.detail}</span> },
 ];
-const ACTIONS: Record<string, string> = {
-  "student.view": "Opened a student record", "student.rename": "Changed a student's name", "student.pin_reset": "Reset a PIN", "student.move": "Moved a student",
-  "student.delete": "Deleted a student", "student.export": "Downloaded a student record", "section.delete": "Deleted a section", "export.identified": "Downloaded names",
-};
-function words(action: string): string {
-  if (ACTIONS[action]) return ACTIONS[action];
-  const text = action.replace(/[._-]+/g, " ").trim();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 export function SettingsView() {
   const { preferences, setPreferences } = useTheme();
   const audit = useResource("audit", api.audit);

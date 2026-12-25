@@ -78,9 +78,10 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
               key={w.id}
               onDragOver={(e) => { if (dragging) { e.preventDefault(); dragOver(w.id); } }}
               onDrop={(e) => e.preventDefault()}
-              className={`rounded-card bg-surface p-card shadow-card ${w.size === "full" ? "lg:col-span-2" : ""} ${dragging === w.id ? "outline-2 outline-accent" : ""} [border:var(--card-border)]`}
+              className={`max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-y-3 rounded-card bg-surface p-card shadow-card ${w.size === "full" ? "lg:col-span-2" : ""} ${dragging === w.id ? "outline-2 outline-accent" : ""} [border:var(--card-border)]`}
             >
-              <div className="flex items-start gap-3">
+              {/* On a phone the words get the whole width, with the arrows and the switch on one line below. */}
+              <div className="flex items-start gap-3 max-sm:contents">
                 <span
                   draggable aria-hidden title={t("Drag to move")}
                   onDragStart={(e) => { setDragging(w.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", w.id); }}
@@ -89,7 +90,7 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
                 >
                   <GripVertical size={20} />
                 </span>
-                <div className={`min-w-0 flex-1 ${w.visible ? "" : "opacity-60"}`}>
+                <div className={`min-w-0 flex-1 max-sm:w-full max-sm:flex-none ${w.visible ? "" : "opacity-60"}`}>
                   <h2 className="font-semibold text-ink">{title}</h2>
                   <p className="text-sm text-ink-2">{t(WIDGET_INFO[w.id].about)}</p>
                 </div>
@@ -98,8 +99,8 @@ export function LayoutEditor({ usable, onDone }: { usable: (w: DashboardWidget) 
                   <MoveButton label={t("Move {title} later", { title })} disabled={i === shown.length - 1} onClick={() => move(w.id, 1)}><ArrowDown size={18} aria-hidden /></MoveButton>
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-3">
-                <div className="w-36"><Switch label={t(w.visible ? "Showing" : "Hidden")} checked={w.visible} onChange={(visible) => update(w.id, { visible })} /></div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-3 max-sm:contents">
+                <div className="w-36 max-sm:ml-auto"><Switch label={t(w.visible ? "Showing" : "Hidden")} checked={w.visible} onChange={(visible) => update(w.id, { visible })} /></div>
                 <div className="max-lg:hidden">
                   <Segmented<DashboardWidget["size"]>
                     size="sm" label={t("Width of {title}", { title })} value={w.size} onChange={(size) => update(w.id, { size })}
