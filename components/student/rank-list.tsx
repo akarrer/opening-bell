@@ -16,7 +16,7 @@ export function RankList({ rows, bars = false }: { rows: LeaderboardRow[]; bars?
           className={`flex min-h-row items-center gap-3 py-2 ${r.isMe ? "-mx-2 rounded-control bg-accent-soft px-2 font-semibold" : ""}`}
         >
           <span className="w-[2ch] shrink-0 text-right font-num text-ink-2"><span className="sr-only">{t("Place")} </span>{r.rank}</span>
-          <span className={`min-w-0 flex-1 text-ink ${bars ? "@min-[34rem]:flex-none @min-[34rem]:w-60" : ""}`}>{r.alias}{r.isMe && <Badge tone="accent" className="ml-2">{t("You")}</Badge>}</span>
+          <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-ink ${bars ? "@min-[34rem]:flex-none @min-[34rem]:w-60" : ""}`}>{r.alias}{r.isMe && <Badge tone="accent" className="max-[22.4rem]:-ml-2.5">{t("You")}</Badge>}</span>
           {/* Holds its place when everyone is at zero, so the results stay in their column. */}
           {bars && (
             <span aria-hidden="true" className="relative hidden h-3 min-w-0 flex-1 @min-[34rem]:block">

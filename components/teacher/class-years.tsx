@@ -12,6 +12,7 @@ import { MIN_GROUP } from "@/lib/math-lab";
 import type { ClassResult } from "@/lib/types";
 import { Reading } from "@/components/shared/reading";
 import { ResourceView } from "@/components/shared/feedback";
+import { usePrinting } from "@/lib/hooks/use-printing";
 
 const AT_FIRST = 9;
 const month = (day: string) => monthYear(`${day}T18:00:00Z`, "en");
@@ -41,6 +42,7 @@ function Loaded({ id }: { id: string }) {
 function Years({ classes }: { classes: ClassResult[] }) {
   const router = useRouter();
   const [all, setAll] = useState(false);
+  const printing = usePrinting();
   const open = (id: string) => router.push(`/teacher/sections/${id}`);
   const newest = classes.filter((c) => c.returns && c.tradedCount >= MIN_GROUP).reverse();
   const fair = newest.filter((c) => c.benchmarkReturn !== null), won = fair.filter((c) => ahead(c) > 0).length;
@@ -61,7 +63,7 @@ function Years({ classes }: { classes: ClassResult[] }) {
             The middle student beat the S&amp;P 500 in {won} of {fair.length} sections. Some years are better for everyone, so compare each section with the S&amp;P 500 over its own days, not just with other sections.
           </Reading>
           <RangeRows
-            rows={(all ? newest : newest.slice(0, AT_FIRST)).map((c) => ({ key: c.id, label: c.name, sub: dates(c), stats: c.returns, mark: c.benchmarkReturn }))}
+            rows={(all || printing ? newest : newest.slice(0, AT_FIRST)).map((c) => ({ key: c.id, label: c.name, sub: dates(c), stats: c.returns, mark: c.benchmarkReturn }))}
             valueFormat={pct} onSelect={open} markLabel="S&P 500, same days"
           />
           {newest.length > AT_FIRST && <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 min-h-10 text-accent underline">{all ? "Show fewer" : `Show all ${newest.length}`}</button>}

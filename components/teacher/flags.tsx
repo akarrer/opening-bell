@@ -7,6 +7,7 @@ import type { FlagId, StudentRow } from "@/lib/types";
 import { useStudentLabel } from "@/lib/hooks/teacher";
 import { Reading } from "@/components/shared/reading";
 import { plural } from "@/components/shared/text";
+import { usePrinting } from "@/lib/hooks/use-printing";
 
 export const FLAG: Record<FlagId, { label: string; meaning: string; tone: "warning" | "neutral" }> = {
   big_loss: { label: "Down a lot", meaning: "These students have lost more than 15% since they started.", tone: "warning" },
@@ -50,11 +51,12 @@ export function CheckIns({ students, showSection, ended = false }: { students: S
   const { label } = useStudentLabel();
   const [flag, setFlag] = useState<FlagId | null>(null);
   const [all, setAll] = useState(false);
+  const printing = usePrinting();
   // The order of FLAG is the order of the list, and the smallest accounts lead, whatever dates are showing.
   const urgency = (s: StudentRow) => Math.min(...s.flags.map((f) => FLAG_IDS.indexOf(f)));
   const flagged = students.filter((s) => s.flags.length > 0).sort((a, b) => urgency(a) - urgency(b) || a.totalCents - b.totalCents);
   const matching = flag ? flagged.filter((s) => s.flags.includes(flag)) : flagged;
-  const list = all ? matching : matching.slice(0, SHOWN);
+  const list = all || printing ? matching : matching.slice(0, SHOWN);
 
   return (
     <Card title={ended ? "Who stood out" : "Who may need a check-in"}>
@@ -64,10 +66,10 @@ export function CheckIns({ students, showSection, ended = false }: { students: S
           <FlagFilter students={flagged} value={flag} onChange={(f) => { setFlag(f); setAll(false); }} />
           <ul className="mt-4 divide-y divide-line">
             {list.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-4 py-2.5">
+              <li key={s.id} className="flex items-center justify-between gap-4 py-2">
                 <span className="min-w-0 flex-1">
-                  <Link href={`/teacher/students/${s.id}`} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent">{label(s)}</Link>
-                  {showSection && <span className="mt-0.5 block text-sm text-ink-2">{s.sectionName}</span>}
+                  <Link href={`/teacher/students/${s.id}`} className="inline-flex min-h-8 items-center font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent">{label(s)}</Link>
+                  {showSection && <span className="block text-sm text-ink-2">{s.sectionName}</span>}
                 </span>
                 <FlagBadges flags={s.flags} className="shrink-0 flex-col items-end" />
               </li>

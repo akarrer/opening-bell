@@ -14,7 +14,7 @@ export function Tabs({ tabs, value, onChange, className }: { tabs: { id: string;
     list.current?.querySelectorAll<HTMLButtonElement>("[role=tab]")[next]?.focus();
   };
   return (
-    <div className={cx("overflow-x-auto border-b border-line", className)}>
+    <div className={cx("overflow-x-auto border-b border-line print:hidden", className)}>
       <div ref={list} role="tablist" className="flex gap-6 pt-1 max-sm:justify-between max-sm:gap-1.5 max-sm:text-sm" onKeyDown={onKeyDown}>
         {tabs.map((t) => {
           const on = t.id === value;

@@ -6,7 +6,8 @@ export const isSymbol = (text: string) => SYMBOL.test(text);
 /** A big company is listed all over the world, so one search can bring back seven Nikes. Keeps the U.S. one.
  *  A company with no U.S. listing stays, and so does any listing whose exact symbol was typed. */
 export function hideForeignCopies<T extends { symbol: string; name: string }>(rows: T[], query: string, also: { symbol: string; name: string }[] = []): T[] {
-  const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // "The Walt Disney Company" and "The Walt Disney Co" are one company.
+  const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\b(the|inc|incorporated|corp|corporation|company|co|ltd|limited|plc)\b/g, " ").replace(/\s+/g, " ").trim();
   const foreign = (symbol: string) => symbol.includes("."); // Yahoo writes U.S. share classes with a dash: BRK-B.
   const home = new Set([...also, ...rows].filter((r) => !foreign(r.symbol)).map((r) => plain(r.name)));
   const typed = query.trim().toUpperCase();

@@ -193,7 +193,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
     }
     if (estimate.problem === "cash") return t("That's {cost}, but you have {cash} to spend. Enter a smaller amount.", { cost: money(estimate.askedCents), cash: money(account.buyingPowerCents) });
     if (estimate.problem === "one") return t("One share costs {price}. Enter at least that much.", { price: money(Math.ceil(quote.price * 100 - 1e-6)) });
-    if (estimate.problem === "shares") return t("You can sell up to {shares}, worth about {value}.", { shares: `${qty(available)} ${units}`, value: money(Math.round(available * quote.price * 100)) });
+    if (estimate.problem === "shares") return t("You can sell up to {shares}, worth about {value}.", { shares: whole ? sharesText(available) : `${qty(available)} ${units}`, value: money(Math.round(available * quote.price * 100)) });
     return estimate.problem === "small" && checked ? t("Orders must be at least $1.00.") : undefined;
   })();
   const reasonMissing = section.requireReason && !reason.trim();
@@ -204,6 +204,13 @@ export function OrderTicket({ quote }: { quote: Quote }) {
     : t(buying ? "Buy {amount} of {name}" : "Sell {amount} of {name}", { amount: byShare ? aboutShares : money(estimate?.cents ?? 0), name });
   const heavy = buying && (quote.assetClass === "stock" || quote.assetClass === "crypto")
     && estimate !== null && estimate.problem === null && estimate.weightAfter > 0.5;
+
+  /** Whole shares only, so with less cash than one share costs there is nothing to fill in. */
+  const oneShareCents = Math.round(quote.price * 100);
+  const tooDear = whole && buying && oneShareCents > account.buyingPowerCents;
+  /** Only amounts this account can pay for. */
+  const quick = (mode === "dollars" ? QUICK_DOLLARS.filter((n) => n * 100 <= account.buyingPowerCents && (!whole || n >= quote.price)) : QUICK_SHARES.filter((n) => n * quote.price * 100 <= account.buyingPowerCents))
+    .map((n) => ({ n, label: mode === "dollars" ? `$${n.toLocaleString("en-US")}` : sharesText(n) }));
 
   const pickAmount = (value: string) => { setSellAll(false); setText(value); };
   const clearAmount = () => { setText(""); setSellAll(false); setChecked(false); };
@@ -305,6 +312,10 @@ export function OrderTicket({ quote }: { quote: Quote }) {
         )}
         {!buying && available <= 0 ? (
           <Alert tone="info">{t("All your shares are already in a waiting sell order.")} <Link href="/activity" className="underline">{t("See it in Activity")}</Link></Alert>
+        ) : tooDear ? (
+          <Alert tone="info" title={t("One share costs more than you have")}>
+            {t("It's {price} a share, and you have {cash} to spend. You can only buy whole shares.", { price: money(oneShareCents), cash: money(account.buyingPowerCents) })} <Link href="/trade" className="underline">{t("Find something else")}</Link>
+          </Alert>
         ) : (
           <>
             <div className="grid gap-3 short:gap-2">
@@ -323,11 +334,9 @@ export function OrderTicket({ quote }: { quote: Quote }) {
                 value={sellAll ? (mode === "dollars" ? (available * quote.price).toFixed(2) : qty(available)) : text}
                 onChange={(e) => pickAmount(e.target.value)}
               />
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t("Quick amounts")}>
+              {(!buying || quick.length > 0) && <div className="flex flex-wrap gap-2" role="group" aria-label={t("Quick amounts")}>
                 {buying ? (
-                  (mode === "dollars" ? QUICK_DOLLARS.filter((n) => !whole || n >= quote.price) : QUICK_SHARES).map((n) => (
-                    <QuickButton key={n} onClick={() => pickAmount(String(n))}>{mode === "dollars" ? `$${n.toLocaleString("en-US")}` : sharesText(n)}</QuickButton>
-                  ))
+                  quick.map(({ n, label }) => <QuickButton key={n} onClick={() => pickAmount(String(n))}>{label}</QuickButton>)
                 ) : (
                   <>
                     {partOf(0.25) > 0 && <QuickButton onClick={() => pickPart(0.25)}>{t("A quarter")}</QuickButton>}
@@ -335,7 +344,7 @@ export function OrderTicket({ quote }: { quote: Quote }) {
                     <QuickButton onClick={() => { setText(""); setSellAll(true); }}>{t("All of it")}</QuickButton>
                   </>
                 )}
-              </div>
+              </div>}
             </div>
 
             <p className="rounded-control bg-sunken ring-1 ring-(--well-edge) ring-inset px-3 py-2 text-ink" aria-live="polite">
@@ -392,7 +401,8 @@ function TicketFrame({ heading, children }: { heading?: string; children: ReactN
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="shrink-0 text-ink-2">{label}</dt>
+      {/* An amount of money can't wrap, so next to one the label does. */}
+      <dt className={`text-ink-2 ${/\s/.test(value) ? "shrink-0" : ""}`}>{label}</dt>
       <dd className={`text-right font-num text-ink ${strong ? "text-lg font-semibold" : ""}`}>{value}</dd>
     </div>
   );

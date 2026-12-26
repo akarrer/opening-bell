@@ -21,7 +21,7 @@ const SIZE: Record<Size, string> = {
 };
 const look = (variant: Variant, size: Size, className?: string) =>
   cx(
-    "inline-flex shrink-0 items-center justify-center rounded-control border font-semibold no-underline select-none",
+    "inline-flex shrink-0 items-center justify-center rounded-control border font-semibold no-underline select-none print:hidden",
     "transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55",
     VARIANT[variant], SIZE[size], className,
   );

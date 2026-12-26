@@ -1,7 +1,11 @@
 "use client";
 import { Fragment, useCallback, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useLang } from "@/lib/hooks/lang";
 import { cx } from "../ui/cx";
+
+/** About the size of a chart on a printed page. */
+const PAPER = { width: 680, height: 280 };
 
 /** Width of the element, or 0 before it is measured. The caller reserves the height, so nothing shifts. */
 export function useWidth() {
@@ -10,7 +14,12 @@ export function useWidth() {
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => setSize({ width: Math.floor(entry.contentRect.width), height: Math.floor(entry.contentRect.height) }));
     ro.observe(el);
-    return () => ro.disconnect();
+    // Draw at paper size before printing, so the words on a chart stay readable. The size on screen comes back after.
+    const print = () => flushSync(() => setSize(PAPER));
+    const back = () => setSize({ width: Math.floor(el.clientWidth), height: Math.floor(el.clientHeight) });
+    window.addEventListener("beforeprint", print);
+    window.addEventListener("afterprint", back);
+    return () => { ro.disconnect(); window.removeEventListener("beforeprint", print); window.removeEventListener("afterprint", back); };
   }, []);
   return [ref, width, height] as const;
 }
@@ -56,7 +65,7 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
             ))}
           </ul>
       )}
-      <div id={id} className={cx("col-start-1 row-start-2 min-w-0", fill && "self-stretch", legend && "@min-[480px]:col-span-2")} style={{ minHeight: height }}>
+      <div id={id} className={cx("chart-box col-start-1 row-start-2 min-w-0", fill && "self-stretch", legend && "@min-[480px]:col-span-2")} style={{ minHeight: height }}>
         {asTable ? (
           <div className="overflow-auto" style={{ maxHeight: Math.max(height, 240) }} tabIndex={0} role="region" aria-label={t("{label}, table", { label })}>
             <table className="w-full text-sm">
@@ -100,14 +109,14 @@ export function ChartFrame({ label, height, legend, table, empty, emptyText: giv
 export interface TipRow { color?: string; kind?: LegendItem["kind"]; label: string; value: string }
 /** Beside the point on a wide chart. On a narrow one it stays inside the chart, on the far side from the point (`dodge` also
  *  moves it to the far half, up or down). Line charts use `Reading` there instead. */
-export function Tip({ x, y, width, title, rows, dodge }: { x: number; y: number; width: number; title: string; rows: TipRow[]; dodge?: number }) {
+export function Tip({ x, y, width, title, rows, dodge, from = 0 }: { /** Where the plot starts, so a pop-up at the left edge stays off the numbers beside it. */ from?: number; x: number; y: number; width: number; title: string; rows: TipRow[]; dodge?: number }) {
   const left = x > width / 2;
   const narrow = width < NARROW;
-  const side = narrow ? (left ? { left: 0 } : { right: 0 }) : left ? { right: Math.max(0, width - x + 12) } : { left: Math.max(0, x + 12) };
+  const side = narrow ? (left ? { left: from } : { right: 0 }) : left ? { right: Math.max(0, width - x + 12) } : { left: Math.max(0, x + 12) };
   const keyed = rows.some((r) => r.color);
   return (
     <div aria-hidden="true" className="pointer-events-none absolute z-10 w-max rounded-control border border-edge bg-raised px-3 py-2 text-sm text-ink shadow-raised"
-      style={{ ...(narrow && dodge !== undefined ? (y < dodge ? { bottom: 34 } : { top: 0 }) : { top: Math.max(0, y) }), maxWidth: narrow ? width : Math.min(340, (left ? x : width - x) - 12), ...side }}>
+      style={{ ...(narrow && dodge !== undefined ? (y < dodge ? { bottom: 52 } : { top: 0 }) : { top: Math.max(0, y) }), maxWidth: narrow ? width - from : Math.min(340, (left ? x : width - x) - 12), ...side }}>
       <p className="text-ink-2">{title}</p>
       <div className={cx("grid items-baseline gap-x-2", keyed ? "grid-cols-[auto_auto_1fr]" : "grid-cols-[auto_1fr]")}>
         {rows.map((r) => (

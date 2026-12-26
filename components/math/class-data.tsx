@@ -49,7 +49,7 @@ export function ClassData({ board, points, more, me }: Props) {
     <>
       <Card title={t("Scatter plot: does this predict that?")} description={board ? "Lessons 1 to 8" : t("Each point is one student in your class. There are no names or nicknames.")}>
         <PairPicker labels={[t("Across (x)"), t("Up (y)")]} pair={pair} options={Object.entries(measures).map(([value, m]) => ({ value, label: t(m.label) }))} />
-        {!board && <p className="mb-5 max-w-prose text-ink-2">{t("The spread-out score goes from 0 to 100. It's higher when the money is split among more investments, or in funds.")}</p>}
+        {!board && [pair.a, pair.b].includes("spread") && <p className="mb-5 max-w-prose text-ink-2">{t("The spread-out score goes from 0 to 100. It's higher when the money is split among more investments, or in funds.")}</p>}
         <Fit key={`${pair.a}:${pair.b}`} x={say(x)} y={say(y)} mine={me == null ? undefined : String(me)}
           points={points.map((p, i) => ({ id: String(i), label: t(i === me ? "Point {letter} (you)" : "Point {letter}", { letter: letter(i) }), x: x.of(p), y: y.of(p) }))} />
         <Ask board={board} questions={[

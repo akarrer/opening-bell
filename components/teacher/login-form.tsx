@@ -65,7 +65,7 @@ export function LoginForm() {
       <div className="mx-auto w-full max-w-md">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link href="/" aria-label="Opening Bell start page"><Logo /></Link>
-          <Link href="/join" className="text-sm text-ink-2 underline">I&apos;m a student</Link>
+          <Link href="/join" className="inline-flex min-h-11 items-center text-ink-2 underline">I&apos;m a student</Link>
         </header>
         <main className="rounded-card bg-surface p-5 shadow-card [border:var(--card-border)] sm:p-8">
           <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">{creating ? "Create your teacher account" : "Teacher sign in"}</h1>

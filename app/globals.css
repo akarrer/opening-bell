@@ -255,4 +255,29 @@ tr:has(.row-open:focus-visible) { outline: 3px solid var(--accent); outline-offs
   .chart-mark { outline: 1px solid CanvasText; }
   .on-mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
-@media print { body { background: none; } }
+
+/* On paper: dark words on white in every theme, no menus or buttons, and charts shrink or grow to fit the page. */
+@media print {
+  :root, [data-theme], [data-theme][data-accent], .on-board {
+    --canvas: #fff; --surface: #fff; --raised: #fff; --sunken: #e8ebf0; --board: #fff; --board-ink: #14181f; --page-bg: none;
+    --ink: #14181f; --ink-2: #434b57; --ink-3: #59616d; --line: #cfd4db; --line-strong: #7b8390; --edge: #9aa1ac;
+    --accent: #0b63c5; --accent-soft: #fff; --gain: #04714f; --loss: #b3201a; --warn: #7a5200; --brass: #b77900;
+    --gain-soft: #fff; --loss-soft: #fff; --warn-soft: #fff; --card-border: 1px solid #b9bfc8;
+    --chart-1: #257de0; --chart-2: #f47230; --chart-3: #00b894; --chart-4: #f2a600; --chart-5: #ee7fac; --chart-6: #008a17; --chart-7: #6a4ce2; --chart-8: #ec4647;
+    --kind-stock: #036acc; --kind-etf: #b74901; --kind-fund: #017a61; --kind-crypto: #6d58da;
+    --kind-stock-soft: #fff; --kind-etf-soft: #fff; --kind-fund-soft: #fff; --kind-crypto-soft: #fff;
+    --chart-grid: var(--line); --pad-card: .9rem; --gap: .9rem;
+  }
+  html { font-size: 87.5%; }
+  main { padding: 0 !important; }
+  main button:not(.cursor-help, table button, .chart-box button, li button), main input[type="search"], main input[type="range"], [role="tooltip"] { display: none; }
+  main section, main .on-board { box-shadow: none; }
+  /* Cards in a grid or a flex box can't grow when a page break splits them, so on paper they simply follow each other. */
+  main .gap-gap, main section.rounded-card:not(.on-board) { display: block; }
+  main .gap-gap > * + * { margin-top: var(--gap); }
+  main .overflow-auto { max-height: none !important; overflow: visible; }
+  main .chart-box, main .chart-box div:has(> svg), main .chart-box div:has([role="slider"]) { position: static; height: auto !important; min-height: 0 !important; }
+  main .chart-box svg.block { width: 100%; height: auto; }
+  tr, li, .on-board, .chart-box, section:has(.chart-box):not(:has(section)) { break-inside: avoid; }
+  h1, h2, h3, main section > header { break-after: avoid; }
+}

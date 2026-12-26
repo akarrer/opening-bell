@@ -44,9 +44,9 @@ export function AllocationBar({ items, valueFormat, className }: { items: { key:
       </div>
       <ul className="mt-3">
         {parts.map((p) => (
-          <li key={p.key} onPointerEnter={() => setHot(p.key)} className={cx("flex items-center gap-2.5 border-b border-line py-1.5 transition-opacity last:border-b-0", hot && hot !== p.key && "opacity-60")}>
+          <li key={p.key} onPointerEnter={() => setHot(p.key)} className={cx("flex items-center gap-2.5 max-[18rem]:flex-wrap border-b border-line py-1.5 transition-opacity last:border-b-0", hot && hot !== p.key && "opacity-60")}>
             {isKind(p.type) ? <KindIcon assetClass={p.type} className="size-3.5" /> : <span aria-hidden="true" className="chart-mark mx-px size-3 shrink-0 rounded-[2px]" style={{ background: p.color }} />}
-            <span className="min-w-0 flex-1 truncate">{p.label}</span>
+            <span className="min-w-0 flex-1 truncate max-[18rem]:basis-[70%]">{p.label}</span>
             <span className="font-num text-ink-2">{valueFormat(p.value)}</span>
             <span className="w-14 text-right font-num font-semibold">{share(p.value / total)}</span>
           </li>
@@ -67,7 +67,7 @@ export function BarList({ items, valueFormat, onSelect, className }: { items: { 
           <>
             <span className="flex w-full items-baseline gap-2">
               {i.kind && <KindIcon assetClass={i.kind} className="size-3.5 self-center" />}
-              <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{i.label}</span>{i.sub && <span className="ml-2 text-sm text-ink-2">{i.sub}</span>}</span>
+              <span className="min-w-0 flex-1 truncate max-[22.4rem]:whitespace-normal"><span className="font-semibold">{i.label}</span>{i.sub && <span className="ml-2 text-sm text-ink-2">{i.sub}</span>}</span>
               <span className="font-num font-semibold">{valueFormat(i.value)}</span>
             </span>
             <span className="relative mt-1.5 block h-2 w-full" aria-hidden="true">
@@ -129,7 +129,7 @@ export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buc
         {width > 0 && (
           <PlotArea label={ariaLabel} height={HEIGHT} count={n} active={current} setActive={setActive} text={(i) => `${buckets[i].label}: ${plural(buckets[i].count, unit)}`}
             pick={(px) => Math.min(n - 1, Math.max(0, Math.floor((px - left) / band)))}>
-            <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
+            <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="block" aria-hidden="true">
               {yTicks.map((t) => <g key={t}><line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t ? "var(--chart-grid)" : "var(--line-strong)"} /><text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{t}</text></g>)}
               {buckets.map((b, i) => {
                 const cx0 = left + band * (i + 0.5);
@@ -152,7 +152,7 @@ export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buc
                 <text key={b.label} x={left + band * (i + 0.5)} y={y(b.count) - 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="var(--ink)" stroke="var(--chart-surface)" strokeWidth="4" paintOrder="stroke" className="font-num">{b.count}</text>
               ))}
             </svg>
-            {current !== null && <Tip x={left + band * (current + 0.5)} y={top} width={width} title={buckets[current].label} rows={[{ label: plural(buckets[current].count, unit).replace(/^\d+ /, ""), value: String(buckets[current].count) }]} />}
+            {current !== null && <Tip from={left} x={left + band * (current + 0.5)} y={top} width={width} title={buckets[current].label} rows={[{ label: plural(buckets[current].count, unit).replace(/^\d+ /, ""), value: String(buckets[current].count) }]} />}
           </PlotArea>
         )}
       </div>
@@ -189,7 +189,7 @@ export function StackedColumns({ data, series, ariaLabel, className }: { data: {
         {width > 0 && (
           <PlotArea label={ariaLabel} height={HEIGHT} count={n} active={current} setActive={setActive} text={(i) => `${asDate(data[i].x)}: ${series.map((s) => `${s.label} ${fmt(value(i, s.key))}`).join(", ")}`}
             pick={(px) => Math.min(n - 1, Math.max(0, Math.floor((px - left) / band)))}>
-            <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
+            <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="block" aria-hidden="true">
               {yTicks.map((t) => <g key={t}><line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t ? "var(--chart-grid)" : "var(--line-strong)"} /><text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{fmt(t)}</text></g>)}
               {data.map((d, i) => {
                 const shown = series.map((s, k) => ({ k, v: value(i, s.key) })).filter((s) => s.v > 0);
@@ -207,7 +207,7 @@ export function StackedColumns({ data, series, ariaLabel, className }: { data: {
               })}
               {xTicks.map((i) => <text key={i} {...AXIS_TEXT} x={roomy ? mid(i) : i === 0 ? left : i === n - 1 ? right : mid(i)} y={HEIGHT - 6} textAnchor={roomy ? "middle" : anchorFor(i, n)}>{xLabels[i]}</text>)}
             </svg>
-            {current !== null && <Tip x={mid(current)} y={top} width={width} title={asDate(data[current].x)} rows={series.map((s, i) => ({ label: s.label, value: fmt(value(current, s.key)), color: slot(i), kind: "box" as const }))} />}
+            {current !== null && <Tip from={left} x={mid(current)} y={top} width={width} title={asDate(data[current].x)} rows={series.map((s, i) => ({ label: s.label, value: fmt(value(current, s.key)), color: slot(i), kind: "box" as const }))} />}
           </PlotArea>
         )}
       </div>

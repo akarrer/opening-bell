@@ -47,7 +47,7 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
   const sharing = on ? (spots.get(spot(on))?.count ?? 1) - 1 : 0;
   return (
     <ChartFrame label={ariaLabel} height={HEIGHT} empty={n === 0} className={className}
-      legend={lines.length || me ? [...lines.map((l) => ({ label: l.label, color: l.color, kind: l.dash ? "dash" as const : "line" as const })), ...(me ? [{ label: t("You"), color: "var(--chart-3)" }] : [])] : undefined}
+      legend={lines.length > 1 || me || (lines.length && lines[0].label !== yLabel) ? [...lines.map((l) => ({ label: l.label, color: l.color, kind: l.dash ? "dash" as const : "line" as const })), ...(me ? [{ label: t("You"), color: "var(--chart-3)" }] : [])] : undefined}
       table={{ columns: [onSelect ? "Name" : t("Point"), xLabel, yLabel], rows: dots.map((p) => [onSelect ? <button key="b" type="button" onClick={() => onSelect(p.id)} className="min-h-9 text-left font-medium text-accent underline underline-offset-4">{p.label}</button> : p.label, xFormat(p.x), yFormat(p.y)]) }}>
       <div ref={ref} style={{ height: HEIGHT }}>
         {width > 0 && (
@@ -58,7 +58,7 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
               dots.forEach((p, i) => { const d = (x(p.x) - px) ** 2 + (at(p) - py) ** 2; if (d < reach) { reach = d; best = i; } });
               return best;
             }}>
-            <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
+            <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="block" aria-hidden="true">
               {yTicks.map((v, i) => <g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke={v === 0 ? "var(--line-strong)" : "var(--chart-grid)"} strokeWidth={v === 0 ? 1.5 : 1} /><text {...AXIS_TEXT} x={left - 8} y={y(v) + 4} textAnchor="end">{yLabels[i]}</text></g>)}
               {over && <text {...AXIS_TEXT} x={left - 8} y={top - 18} textAnchor="end">{edges!.above}</text>}
               {under && <text {...AXIS_TEXT} x={left - 8} y={bottom + 24} textAnchor="end">{edges!.below}</text>}
@@ -81,7 +81,7 @@ export function ScatterPlot({ points, xLabel, yLabel, xFormat, yFormat, onSelect
               {me && <circle cx={x(me.x)} cy={at(me)} r={spots.get(spot(me))!.count > 1 ? 12 : 8} fill={spots.get(spot(me))!.count > 1 ? "none" : "var(--chart-3)"} stroke="var(--chart-3)" strokeWidth="3" />}
               {on && <circle cx={x(on.x)} cy={at(on)} r="7.5" fill="var(--accent)" stroke="var(--ink)" strokeWidth="2" />}
             </svg>
-            {on && <Tip dodge={HEIGHT / 2 - 20} x={x(on.x)} y={Math.min(at(on) - 20, HEIGHT - 110)} width={width} title={sharing ? t("{point} and {count} more here", { point: on.label, count: sharing }) : on.label} rows={[{ label: xLabel, value: xFormat(on.x) }, { label: yLabel, value: yFormat(on.y) }, ...(says !== null ? [{ label: lines[0].label, value: yFormat(says) }] : [])]} />}
+            {on && <Tip from={left} dodge={HEIGHT / 2 - 20} x={x(on.x)} y={Math.min(at(on) - 20, HEIGHT - 110)} width={width} title={sharing ? t("{point} and {count} more here", { point: on.label, count: sharing }) : on.label} rows={[{ label: xLabel, value: xFormat(on.x) }, { label: yLabel, value: yFormat(on.y) }, ...(says !== null ? [{ label: lines[0].label, value: yFormat(says) }] : [])]} />}
           </PlotArea>
         )}
       </div>

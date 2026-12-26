@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { AssetBadge, Badge, Button, Card, Delta, Dialog, EmptyState, LinkButton, Table, Tabs, TickerMark, type Column } from "@/components/ui";
 import { BarList } from "@/components/charts";
@@ -22,6 +22,7 @@ import { JoinPanel, ProjectView } from "./join-code";
 import { MathLab } from "./math-lab";
 import { SectionSettings } from "./section-settings";
 import { StudentsPanel } from "./students-panel";
+import { usePrinting } from "@/lib/hooks/use-printing";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -51,6 +52,9 @@ function SectionPage({ section }: { section: Section }) {
   const params = useSearchParams();
   const wanted = params.get("tab");
   const tab = TABS.some((t) => t.id === wanted) ? wanted! : "overview";
+  // Teachers keep several sections open at once, so each browser tab says which one it is.
+  const tabTitle = `${section.name}${tab === "overview" ? "" : `, ${TABS.find((t) => t.id === tab)!.label}`} | Opening Bell`;
+  useEffect(() => { document.title = tabTitle; }, [tabTitle]);
   const [inviting, setInviting] = useState(false);
   // Kept here, not in the panel: the "No students yet" panel goes away when the first student joins, and the projector must not.
   const [projecting, setProjecting] = useState(false);
@@ -132,6 +136,7 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
     { key: "return", header: "Return", align: "right", sortValue: (s) => s.gainPct, render: (s) => <Delta value={s.gainPct} /> },
   ];
   const [allHeld, setAllHeld] = useState(false);
+  const printing = usePrinting();
   const held = [...data.topHoldings].sort((a, b) => b.holders - a.holders);
   const sectors = data.sectors.filter((s) => s.valueCents > 0);
   return (
@@ -139,7 +144,7 @@ function TradesAndHoldings({ data }: { data: Analytics }) {
       <TradesOverTime data={data} />
       <div className="grid gap-gap xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title="What the class owns" padded={false}>
-          <Table columns={holdings} rows={allHeld ? held : held.slice(0, HELD_AT_FIRST)} rowKey={(h) => h.symbol} caption="Most-held investments" initialSort={{ key: "holders", dir: "desc" }} empty="No one owns anything yet." />
+          <Table columns={holdings} rows={allHeld || printing ? held : held.slice(0, HELD_AT_FIRST)} rowKey={(h) => h.symbol} caption="Most-held investments" initialSort={{ key: "holders", dir: "desc" }} empty="No one owns anything yet." />
           {held.length > HELD_AT_FIRST && <button type="button" onClick={() => setAllHeld((v) => !v)} className="mx-card my-2 min-h-10 text-accent underline">{allHeld ? "Show fewer" : `Show all ${held.length}`}</button>}
         </Card>
         <Card title="Parts of the economy">

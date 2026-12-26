@@ -10,7 +10,8 @@ const PLATE = { sm: "h-7 w-12", md: "h-9 w-15", lg: "h-13 w-22" } as const;
 const TEXT = { sm: ["text-sm", "text-xs", "text-[.625rem]"], md: ["text-base", "text-sm", "text-[.7rem]"], lg: ["text-2xl", "text-xl", "text-base"] } as const;
 
 export function TickerMark({ symbol, assetClass, size = "md", className }: { symbol: string; assetClass: AssetClass; size?: keyof typeof PLATE; className?: string }) {
-  const short = assetClass === "crypto" ? symbol.replace(/[-/]?USD$/, "") || symbol : symbol;
+  // "BTCC-B.TO" is BTCC-B in Toronto. The exchange is written beside it, so the ending would only crowd the tile.
+  const short = assetClass === "crypto" ? symbol.replace(/[-/]?USD$/, "") || symbol : symbol.replace(/\.[A-Z]{1,4}$/, "");
   const text = TEXT[size][short.length <= 4 ? 0 : short.length <= 5 ? 1 : 2];
   return (
     <span title={symbol} data-kind={assetClass} style={{ background: `var(--kind-${assetClass}-soft)`, color: `var(--kind-${assetClass})`, boxShadow: "inset 0 0 0 1px var(--plate-edge)" }}

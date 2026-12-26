@@ -96,7 +96,7 @@ export class MarketService {
       const [row] = await this.db.query("SELECT * FROM assets WHERE symbol = $1", [symbol]);
       if (row) return fromRow(row);
       const chart = await this.chart(symbol, "1d", "1d", QUOTE_TTL);
-      const assetClass = assetClassOf(chart.type);
+      const assetClass = assetClassOf(chart.type, chart.name);
       if (!assetClass) throw untradable(chart.type);
       if (!isPlausiblePrice(chart.price) || !chart.currency) throw unknownSymbol();
       const asset: Asset = {
@@ -399,7 +399,7 @@ export class MarketService {
       throw rows;
     }
     const listed: SearchResult[] = hideForeignCopies(rows, query, known).flatMap((r) => {
-      const assetClass = assetClassOf(r.type);
+      const assetClass = assetClassOf(r.type, r.name);
       if (!assetClass || !isSymbol(r.symbol) || known.some((k) => k.symbol === r.symbol)) return [];
       const lookalike = assetClass === "crypto" && !isFamiliar(r.symbol);
       return [{ symbol: r.symbol, name: r.name, assetClass, exchange: r.exchange, sector: r.sector, ...(lookalike ? { note: "A coin, not a company" } : {}) }];
@@ -452,7 +452,7 @@ export class MarketService {
       const rows = await this.moverLists.get(list, 5 * MINUTE, () => this.provider.movers(list))
         .catch(() => this.moverLists.peek(list) ?? []);
       return rows.flatMap((r) => {
-        const assetClass = assetClassOf(r.type);
+        const assetClass = assetClassOf(r.type, r.name);
         if (!assetClass || r.currency !== "USD" || !isSymbol(r.symbol) || !isPlausiblePrice(r.price) || !isPlausiblePrice(r.prevClose)) return [];
         return [{
           symbol: r.symbol, name: r.name, assetClass, exchange: r.exchange, price: r.price, changeUsd: r.price - r.prevClose,

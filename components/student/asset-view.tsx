@@ -64,7 +64,7 @@ export function AssetView({ symbol }: { symbol: string }) {
                 <KeyFacts detail={detail} />
               </div>
             </div>
-            <div className="min-w-0 lg:sticky lg:top-20 lg:-mt-12"><OrderTicket quote={detail.quote} /></div>
+            <div className="min-w-0 lg:sticky lg:top-20 lg:-mt-12 print:hidden"><OrderTicket quote={detail.quote} /></div>
           </div>
         )}
       </ResourceView>
@@ -77,14 +77,14 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
   const { quote } = detail;
   const exchange = exchangeName(quote);
   const day = dateShort(quote.asOf, lang);
-  // A long fund name gets its own row on a phone, instead of a tall, narrow column beside the button. So does any name when the text is very large.
+  // A long fund name gets its own row on a phone, instead of a tall, narrow column beside the button. So does any name on the smallest phones or when the text is very large.
   const long = plainName(quote).length > 22;
   const stale = quote.marketOpen && quote.assetClass !== "fund" && updatedAt - Date.parse(quote.asOf) > STALE_MS;
   return (
     <header>
-      <div className={`flex items-start gap-x-4 gap-y-3 ${long ? "max-sm:flex-wrap max-sm:justify-between" : "max-[18rem]:flex-wrap max-[18rem]:justify-between"}`}>
+      <div className={`flex items-start gap-x-4 gap-y-3 ${long ? "max-sm:flex-wrap max-sm:justify-between" : "max-[22.4rem]:flex-wrap max-[22.4rem]:justify-between"}`}>
         <TickerMark symbol={quote.symbol} assetClass={quote.assetClass} size="lg" />
-        <div className={`min-w-0 flex-1 ${long ? "max-sm:order-last max-sm:basis-full" : "max-[18rem]:order-last max-[18rem]:basis-full"}`}>
+        <div className={`min-w-0 flex-1 ${long ? "max-sm:order-last max-sm:basis-full" : "max-[22.4rem]:order-last max-[22.4rem]:basis-full"}`}>
           <h1 className="font-display text-2xl font-semibold leading-tight text-ink">{plainName(quote)}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2"><AssetBadge assetClass={quote.assetClass} className="font-medium text-ink" />{/* The tile beside this already shows the symbol, so only a screen reader needs it here. */}
             <span className="sr-only">{quote.symbol}</span>{exchange && <><span aria-hidden="true" className="max-sm:hidden">·</span><span className="max-sm:sr-only">{exchange}</span></>}</p>
@@ -102,7 +102,7 @@ function Headline({ detail, updatedAt }: { detail: AssetDetail; updatedAt: numbe
       {stale && (
         <div className="mt-3"><Alert tone="warning">{t("This price is older than usual. Your order fills at the newest price we can get.")}</Alert></div>
       )}
-      <a href="#ticket" className="mt-4 flex min-h-11 items-center justify-center rounded-control border border-edge bg-surface px-4 font-semibold text-ink lg:hidden">{t("Go to the order form")}</a>
+      <a href="#ticket" className="mt-4 flex min-h-11 items-center justify-center rounded-control border border-edge bg-surface px-4 font-semibold text-ink lg:hidden print:hidden">{t("Go to the order form")}</a>
     </header>
   );
 }
@@ -215,7 +215,7 @@ function KeyFacts({ detail }: { detail: AssetDetail }) {
       {facts.length > 0 && (
         <dl className="grid gap-x-10 sm:grid-cols-2">
           {facts.map((f) => (
-            <div key={f.term} className="flex items-baseline justify-between gap-4 border-t border-line py-2.5">
+            <div key={f.term} className="flex items-baseline justify-between gap-x-4 max-[18rem]:flex-wrap border-t border-line py-2.5">
               <dt className="shrink-0 text-ink-2"><Define term={f.term}>{f.meaning}</Define></dt>
               <dd className="text-right font-num text-ink">{f.value}</dd>
             </div>
@@ -234,8 +234,8 @@ function YearRange({ low, high, now }: { low: number; high: number; now: number 
       <div className="mb-2 text-ink-2">
         <Define term={t("Lowest and highest this year")}>{t("The lowest and highest price over the past 12 months. The dot shows where the price is now.")}</Define>
       </div>
-      <div className="relative h-2 rounded-full bg-sunken" aria-hidden>
-        <span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent" style={{ left: `${spot * 100}%` }} />
+      <div className="chart-mark relative h-2 rounded-full bg-sunken" aria-hidden>
+        <span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 chart-mark rounded-full border-2 border-surface bg-accent" style={{ left: `${spot * 100}%` }} />
       </div>
       <div className="mt-2 flex justify-between font-num text-sm text-ink">
         <span><span className="font-sans text-ink-2">{t("Lowest")} </span>{price(low)}</span>

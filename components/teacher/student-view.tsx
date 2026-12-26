@@ -16,6 +16,7 @@ import { AllocationSummary, HistoryChart, HoldingsTable, OrderList, useDayLabel 
 import { PageHeader } from "@/components/shared/shell";
 import { FlagBadges } from "./flags";
 import { ManageStudentDialog } from "./manage-student";
+import { usePrinting } from "@/lib/hooks/use-printing";
 
 const ORDERS_AT_FIRST = 20;
 
@@ -38,6 +39,7 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
   const { download, busyUrl } = useDownload();
   const [managing, setManaging] = useState(false);
   const [allOrders, setAllOrders] = useState(false);
+  const printing = usePrinting();
   const sectionHref = `/teacher/sections/${student.sectionId}?tab=students`;
   const exportUrl = api.exportStudentUrl(student.id);
   const reasons = orders.filter((o) => o.reason).length;
@@ -84,7 +86,7 @@ function StudentPage({ data, onChanged }: { data: StudentDetail; onChanged: () =
         <Card title="Trades" description={reasons ? `The student wrote a reason for ${reasons === 1 ? "1 trade" : `${reasons} trades`}.` : undefined}>
           {orders.length === 0 ? <p className="text-ink-2">No orders yet.</p> : (
             <>
-              <OrderList orders={allOrders ? orders : orders.slice(0, ORDERS_AT_FIRST)} />
+              <OrderList orders={allOrders || printing ? orders : orders.slice(0, ORDERS_AT_FIRST)} />
               {orders.length > ORDERS_AT_FIRST && !allOrders && <button type="button" className="mt-4 min-h-10 text-accent underline" onClick={() => setAllOrders(true)}>Show all {orders.length} orders</button>}
             </>
           )}

@@ -77,7 +77,7 @@ export default async function Home() {
           </div>
         </section>
         <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:py-20">
-          <section aria-labelledby="day">
+          <section aria-labelledby="day" className="min-w-0">
             <h2 id="day" className="font-display text-2xl font-semibold tracking-tight">{t("A day in the market")}</h2>
             <p className="mt-1.5 text-ink-2">{t("Monday to Friday, except holidays. All times are Mountain Time.")}</p>
             <dl className="mt-6 divide-y divide-line border-t border-line">
@@ -89,12 +89,12 @@ export default async function Home() {
               ))}
             </dl>
           </section>
-          <section aria-labelledby="kinds">
+          <section aria-labelledby="kinds" className="min-w-0">
             <h2 id="kinds" className="font-display text-2xl font-semibold tracking-tight">{t("What you can trade")}</h2>
             <p className="mt-1.5 text-ink-2">{t("Your teacher picks which kinds your class can use.")}</p>
             <ul className="mt-6 divide-y divide-line border-t border-line">
               {KINDS.map((k) => (
-                <li key={k.symbol} className="grid grid-cols-[3.75rem_1fr] gap-x-6 py-4 sm:grid-cols-[6.5rem_1fr]">
+                <li key={k.symbol} className="grid grid-cols-[3.75rem_minmax(0,1fr)] gap-x-6 py-4 max-[18rem]:grid-cols-1 max-[18rem]:gap-y-2 sm:grid-cols-[6.5rem_1fr]">
                   <TickerMark symbol={k.symbol} assetClass={k.assetClass} className="mt-0.5" />
                   <div><AssetBadge assetClass={k.assetClass} className="!flex !text-lg font-semibold !text-ink" /><p className="text-ink-2">{t(k.body)}</p></div>
                 </li>

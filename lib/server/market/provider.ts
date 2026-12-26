@@ -58,4 +58,5 @@ export class UnknownSymbolError extends Error {
 }
 
 const CLASSES: Record<string, AssetClass> = { EQUITY: "stock", ETF: "etf", MUTUALFUND: "fund", CRYPTOCURRENCY: "crypto" };
-export const assetClassOf = (type: string): AssetClass | null => CLASSES[type] ?? null;
+/** The feed calls some foreign ETFs a stock, even with "ETF" in the name. */
+export const assetClassOf = (type: string, name = ""): AssetClass | null => (type === "EQUITY" && /\bETF\b/.test(name) ? "etf" : CLASSES[type] ?? null);

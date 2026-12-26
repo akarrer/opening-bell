@@ -97,7 +97,7 @@ export function LineChart({ series, yFormat, xFormat: given, height: least = 280
           <PlotArea label={ariaLabel} height={height} count={n} active={current} setActive={setActive}
             text={(i) => `${xFormat(xs[i])}: ${rowsAt(i).map((r) => `${r.label} ${r.value}`).join(", ")}`}
             pick={(px) => Math.min(n - 1, Math.max(0, Math.round(((px - left) / (right - left)) * (n - 1))))}>
-            <svg width={width} height={height} className="block" aria-hidden="true">
+            <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block" aria-hidden="true">
               {yTicks.map((tick, i) => (
                 <g key={tick}>
                   <line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke="var(--chart-grid)" />

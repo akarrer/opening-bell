@@ -3,7 +3,7 @@ import { hideForeignCopies } from "@/lib/server/market/symbols";
 import { csvCell } from "@/lib/server/exports";
 import { isEasyPin, personName } from "@/lib/server/inputs";
 import { pendingFill, splitCurrency, toDailySeries } from "@/lib/server/market/daily";
-import type { RawChart } from "@/lib/server/market/provider";
+import { assetClassOf, type RawChart } from "@/lib/server/market/provider";
 import { parseSymbol } from "@/lib/server/market/symbols";
 import { YahooProvider } from "@/lib/server/market/yahoo";
 import { costCents, costPortion, proceedsCents, sharesFor, sharesWorth, splitDelta, toMicros } from "@/lib/server/money";
@@ -184,6 +184,14 @@ describe("copies of one company on foreign exchanges", () => {
   });
   it("keeps a foreign listing when its symbol is typed", () => {
     expect(hideForeignCopies(nike, "nke.de").map((r) => r.symbol)).toContain("NKE.DE");
+  });
+  it("knows a company by its name without Inc., Co. or The", () => {
+    const rows = [{ symbol: "DIS", name: "The Walt Disney Company" }, { symbol: "WDP.MU", name: "The Walt Disney Co" }, { symbol: "4661.T", name: "Oriental Land Co., Ltd." }];
+    expect(hideForeignCopies(rows, "disney").map((r) => r.symbol)).toEqual(["DIS", "4661.T"]);
+  });
+  it("calls a fund an ETF when the feed says stock but the name says ETF", () => {
+    expect(assetClassOf("EQUITY", "Purpose Bitcoin ETF")).toBe("etf");
+    expect(assetClassOf("EQUITY", "Nike, Inc.")).toBe("stock");
   });
   it("keeps U.S. share classes apart", () => {
     const rows = [{ symbol: "BRK-A", name: "Berkshire Hathaway" }, { symbol: "BRK-B", name: "Berkshire Hathaway" }];

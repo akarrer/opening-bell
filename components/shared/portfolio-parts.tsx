@@ -78,7 +78,7 @@ export function OrderList({ orders, onCancel, linkAssets = false }: {
           <li key={o.id} className="flex gap-3 py-4 first:pt-0 last:pb-0">
             <TickerMark symbol={o.symbol} assetClass={o.assetClass} size="md" />
             <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex items-baseline justify-between gap-4 max-[18rem]:flex-wrap">
                 <p className="min-w-0 font-medium text-ink">
                   {linkAssets ? <Link className="hover:underline" href={assetHref(o.symbol)}>{orderTitle(o, lang)}</Link> : orderTitle(o, lang)}
                 </p>
