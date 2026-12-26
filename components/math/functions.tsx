@@ -12,6 +12,7 @@ import { useLang } from "@/lib/hooks/lang";
 import { useResource } from "@/lib/hooks/use-resource";
 import { at, letter, pieces, steps, tidy } from "@/lib/math-lab";
 import type { AssetDetail } from "@/lib/types";
+import { wholeSharesOnly } from "@/lib/whole-shares";
 import { Ask, Choice, Equation } from "./parts";
 
 export interface Choosable { symbol: string; name: string }
@@ -38,7 +39,7 @@ export function Functions({ held, owned, board }: { held: Choosable[]; owned?: M
           return (
             <>
               <PriceFunction detail={detail} name={shown} board={board} />
-              <AccountFunction key={detail.quote.symbol} now={detail.quote.price} name={shown} owned={owned?.get(detail.quote.symbol)} board={board} />
+              <AccountFunction key={detail.quote.symbol} now={detail.quote.price} parts={!wholeSharesOnly(detail.quote.assetClass)} name={shown} owned={owned?.get(detail.quote.symbol)} board={board} />
             </>
           );
         }}
@@ -98,16 +99,21 @@ function PriceFunction({ detail, name, board }: { detail: AssetDetail; name: str
 }
 
 type Spend = "mine" | "2500" | "5000" | "10000";
+const AMOUNTS = [{ value: "2500", label: "$2,500" }, { value: "5000", label: "$5,000" }, { value: "10000", label: "$10,000" }] as const;
 const whole = (dollars: number) => moneyCompact(dollars * 100);
 
-function AccountFunction({ now, name, owned, board }: { now: number; name: string; owned?: Owned; board?: boolean }) {
+/** `parts`: it can be bought in parts of a share, as crypto can. */
+function AccountFunction({ now, parts, name, owned, board }: { now: number; parts: boolean; name: string; owned?: Owned; board?: boolean }) {
   const { t } = useLang();
   const [picked, setSpend] = useState<Spend>(owned ? "mine" : "5000");
-  const spend = picked === "mine" && !owned ? "5000" : picked;
+  const options = [...(owned ? [{ value: "mine" as const, label: t("Mine") }] : []), ...AMOUNTS.filter((a) => parts || Number(a.value) >= now)];
+  if (!options.length) return null; // one share costs more than a whole account
+  const spend = options.some((o) => o.value === picked) ? picked : options[0].value;
   const mine = spend === "mine" ? owned : undefined;
   // Rounded first, so the equation gives the same answers as the table.
-  const shares = Number((mine ? mine.shares : Number(spend) / now).toPrecision(3));
-  const rest = mine ? Math.round(mine.restCents / 100) : spend === "10000" ? 0 : Math.round(10_000 - shares * now);
+  const bought = Number(spend) / now;
+  const shares = !mine && !parts ? Math.floor(bought + 1e-9) : mine && Number.isInteger(mine.shares) ? mine.shares : Number((mine ? mine.shares : bought).toPrecision(3));
+  const rest = mine ? Math.round(mine.restCents / 100) : parts && spend === "10000" ? 0 : Math.round(10_000 - shares * now);
   const line = { slope: shares, intercept: rest };
   const inputs = ticks(0, now * 1.25, 5);
   const last = inputs[inputs.length - 1];
@@ -116,14 +122,15 @@ function AccountFunction({ now, name, owned, board }: { now: number; name: strin
   const per = price(shares);
   const meaning = rest === 0 ? t("You own {shares} shares and nothing else. The line goes through zero, so the account is proportional to the price.", { shares: tidy(shares) })
     : mine ? t("The slope is {shares} because you own about that many shares. Each time the price goes up $1, your account goes up {amount}. The y-intercept is {rest}: your cash and everything else you own. This works only while the rest stays the same.", { shares: tidy(shares), amount: per, rest: whole(rest) })
-    : t("You own {shares} shares and keep {cash} in cash. Each time the price goes up $1, the account goes up {amount}. If the price fell to $0, you would still have the cash.", { shares: tidy(shares), cash: whole(rest), amount: per });
+    : spend === "10000" ? t("The slope is {shares}, the number of shares you own. You can only buy whole shares, so {cash} is left in cash. Without that cash, the account would be proportional to the price.", { shares: tidy(shares), cash: whole(rest) })
+    : t("The slope is {shares}, the number of shares you own. Each time the price goes up $1, the account goes up {amount}. The y-intercept is {cash}, the cash you keep. If the price fell to $0, you would still have it.", { shares: tidy(shares), cash: whole(rest), amount: per });
   const label = t(owned ? "Which account" : "Spend on {name}", { name });
   return (
     <Card title={t("An account is a linear function of the price")} description={board ? "Lessons 3, 4, 7 and 8" : undefined}>
       <Choice label={label}>
-        <Segmented label={label} size="sm" className={owned && "max-sm:grid max-sm:w-full max-sm:grid-cols-2"} value={spend} onChange={setSpend} options={[...(owned ? [{ value: "mine" as const, label: t("Mine") }] : []), { value: "2500", label: "$2,500" }, { value: "5000", label: "$5,000" }, { value: "10000", label: "$10,000" }]} />
+        <Segmented label={label} size="sm" className={owned && "max-sm:grid max-sm:w-full max-sm:grid-cols-2"} value={spend} onChange={setSpend} options={options} />
       </Choice>
-      {owned && <p className="mb-4 max-w-prose text-ink-2">{t(mine ? "This is your real account in the app, rounded." : "This is a new $10,000 account that spends {amount} on {name}.", { amount: whole(Number(spend)), name })}</p>}
+      <p className="mb-4 max-w-prose text-ink-2">{t(mine ? "This is your real account in the app, rounded." : !parts ? "This new $10,000 account spends up to {amount} on whole shares of {name}." : "This is a new $10,000 account that spends {amount} on {name}.", { amount: whole(Number(spend)), name })}</p>
       <Equation line={line} x={t("the price of one share of {name}", { name })} y={t("the value of the whole account")} />
       {board && <Reading>{meaning}</Reading>}
       <ScatterPlot
@@ -133,7 +140,7 @@ function AccountFunction({ now, name, owned, board }: { now: number; name: strin
       <Ask key={spend} board={board} answer={board ? undefined : meaning} questions={[
         "What does the slope mean here? What does the y-intercept mean?",
         "Which choice makes the account change the most when the price changes? How can you tell from the graph?",
-        "Which choice is a proportional relationship? Why aren't the others?",
+        "Which choice is closest to a proportional relationship? What would its y-intercept have to be?",
       ]} />
     </Card>
   );
