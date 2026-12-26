@@ -652,7 +652,7 @@ export const ES = {
   "Left end": "Extremo izquierdo",
   "Right end": "Extremo derecho",
   "Use your line to predict": "Usa tu recta para predecir",
-  "Type a number for “{label}”.": "Escribe un número para “{label}”.",
+  "Type a value for x ({label}).": "Escribe un valor para x ({label}).",
   "Your line predicts {number}.": "Tu recta predice {number}.",
   "That's outside the data, so trust it less.": "Eso está fuera de los datos, así que confía menos en la predicción.",
   "Type a number, like 4.": "Escribe un número, como 4.",

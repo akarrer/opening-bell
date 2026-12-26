@@ -67,8 +67,8 @@ export function equation({ slope, intercept }: Line): string {
   const m = tidy(slope), b = tidy(Math.abs(intercept));
   const mx = m === "0" ? "" : m === "1" ? "x" : m === `${MINUS}1` ? `${MINUS}x` : `${m}x`;
   if (b === "0") return `y = ${mx || "0"}`;
-  if (!mx) return `y = ${intercept < 0 ? MINUS : ""}${b}`;
-  return `y = ${mx} ${intercept < 0 ? MINUS : "+"} ${b}`;
+  // A flat line keeps its 0x, so students can see the slope is 0 and x is still there.
+  return `y = ${mx || "0x"} ${intercept < 0 ? MINUS : "+"} ${b}`;
 }
 /** With fewer students, people could guess whose point is whose. */
 export const MIN_GROUP = 5;

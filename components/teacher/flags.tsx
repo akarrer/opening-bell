@@ -34,9 +34,9 @@ export function FlagFilter({ students, value, onChange }: { students: StudentRow
         return (
           <button
             key={f} type="button" aria-pressed={on} onClick={() => onChange(on ? null : f)}
-            className={`min-h-10 rounded-full border px-3.5 text-sm ${on ? "border-accent bg-accent-soft font-semibold text-ink" : "border-edge bg-surface text-ink hover:bg-sunken"}`}
+            className={`flex min-h-10 items-center gap-2 rounded-full border pl-3.5 pr-2 text-sm ${on ? "border-accent bg-accent-soft font-semibold text-ink" : "border-edge bg-surface text-ink hover:bg-sunken"}`}
           >
-            {FLAG[f].label} <span className="font-num text-ink-2">{count}</span>
+            {FLAG[f].label} <span className={`min-w-6 rounded-full px-1.5 py-0.5 text-center font-num text-xs font-semibold text-ink ${on ? "bg-surface" : "bg-sunken"}`}>{count}</span>
           </button>
         );
       })}

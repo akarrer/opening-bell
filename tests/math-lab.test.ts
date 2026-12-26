@@ -46,8 +46,8 @@ describe("functions of a day", () => {
 describe("writing it down", () => {
   it.each([
     [{ slope: 2, intercept: 3 }, "y = 2x + 3"], [{ slope: -0.512, intercept: -4 }, `y = ${M}0.512x ${M} 4`], [{ slope: 1, intercept: 0 }, "y = x"],
-    [{ slope: 0, intercept: -7 }, `y = ${M}7`], [{ slope: 0, intercept: 0 }, "y = 0"], [{ slope: -1, intercept: 2 }, `y = ${M}x + 2`],
-    [{ slope: 13.25, intercept: 7500 }, "y = 13.3x + 7,500"], [{ slope: -0.0001, intercept: 2 }, "y = 2"],
+    [{ slope: 0, intercept: -7 }, `y = 0x ${M} 7`], [{ slope: 0, intercept: 0 }, "y = 0"], [{ slope: -1, intercept: 2 }, `y = ${M}x + 2`],
+    [{ slope: 13.25, intercept: 7500 }, "y = 13.3x + 7,500"], [{ slope: -0.0001, intercept: 2 }, "y = 0x + 2"],
   ])("%o is %s", (line, text) => expect(equation(line)).toBe(text));
   it("letters go past Z", () => expect([0, 25, 26, 27, 52].map(letter)).toEqual(["A", "Z", "AA", "AB", "BA"]));
   it("never writes a minus zero", () => expect(tidy(-0.00001)).toBe("0"));

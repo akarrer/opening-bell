@@ -21,10 +21,11 @@ const KINDS: { symbol: string; assetClass: AssetClass; body: Phrase }[] = [
   { symbol: "BTC", assetClass: "crypto", body: "Digital coins. Prices can jump a lot." },
 ];
 
+// These add up: $10,000 bought $2,880.00, $4,080.00 and $1,938.37 of them, and the $1,101.63 left is cash.
 const EXAMPLE: { symbol: string; name: string; assetClass: AssetClass; value: number; change: number }[] = [
-  { symbol: "NKE", name: "Nike", assetClass: "stock", value: 3120.4, change: 0.0412 },
-  { symbol: "SPY", name: "S&P 500 ETF", assetClass: "etf", value: 4286.15, change: 0.0187 },
-  { symbol: "BTC", name: "Bitcoin", assetClass: "crypto", value: 1904.62, change: -0.0126 },
+  { symbol: "NKE", name: "Nike", assetClass: "stock", value: 3120.4, change: 0.0835 },
+  { symbol: "SPY", name: "S&P 500 ETF", assetClass: "etf", value: 4286.15, change: 0.0505 },
+  { symbol: "BTC", name: "Bitcoin", assetClass: "crypto", value: 1904.62, change: -0.0174 },
 ];
 
 /** What an account looks like. The numbers are made up, and it says so. */
