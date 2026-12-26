@@ -12,10 +12,23 @@ import { useResource } from "@/lib/hooks/use-resource";
 import { ResourceView } from "@/components/shared/feedback";
 import { PageHeader } from "@/components/shared/shell";
 
-const COLUMNS: Column<AuditEntry>[] = [
+type LogRow = AuditEntry & { times: number };
+
+/** The same thing done more than once in the same minute takes one row that says how many times. */
+function groupLog(rows: AuditEntry[]): LogRow[] {
+  const groups = new Map<string, LogRow>();
+  for (const row of rows) {
+    const key = `${row.at.slice(0, 16)}|${row.detail}`, group = groups.get(key);
+    if (group) group.times++; else groups.set(key, { ...row, times: 1 });
+  }
+  return [...groups.values()];
+}
+
+const COLUMNS: Column<LogRow>[] = [
   { key: "at", header: "When", sortValue: (a) => Date.parse(a.at), render: (a) => <span className="whitespace-nowrap">{dateTime(a.at)}</span> },
-  { key: "detail", header: "What happened", sortValue: (a) => a.detail, render: (a) => <span className="text-ink">{a.detail}</span> },
+  { key: "detail", header: "What happened", sortValue: (a) => a.detail, render: (a) => <><span className="text-ink">{a.detail}</span>{a.times > 1 && <span className="text-ink-2">, {a.times} times</span>}</> },
 ];
+
 export function SettingsView() {
   const { preferences, setPreferences } = useTheme();
   const audit = useResource("audit", api.audit);
@@ -34,7 +47,7 @@ export function SettingsView() {
           <ResourceView resource={audit} what="your activity log" skeleton={<div className="p-card text-ink-2">Loading</div>}>
             {(rows) => (
               <div className="max-h-128 overflow-y-auto" tabIndex={0} role="region" aria-label="Activity log">
-                <Table columns={COLUMNS} rows={rows} rowKey={(a) => a.id} caption="Activity log" initialSort={{ key: "at", dir: "desc" }} empty="Nothing has been logged yet." />
+                <Table columns={COLUMNS} rows={groupLog(rows)} rowKey={(a) => a.id} caption="Activity log" initialSort={{ key: "at", dir: "desc" }} empty="Nothing has been logged yet." />
               </div>
             )}
           </ResourceView>
