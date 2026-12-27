@@ -7,7 +7,7 @@ import { CircleSlash, Hourglass, ReceiptText, SlidersHorizontal, Star, Wallet } 
 import { Alert, Button, Card, Delta, EmptyState, Facts, LinkButton, Skeleton, Stat } from "@/components/ui";
 import { useTheme } from "@/components/theme";
 import { api } from "@/lib/api";
-import { STARTING_CASH_CENTS, type DashboardWidget, type LeaderboardRow, type Portfolio, type WidgetId } from "@/lib/types";
+import { STARTING_CASH_CENTS, type DashboardWidget, type LeaderboardRow, type Portfolio, type Quote, type WidgetId } from "@/lib/types";
 import { dateTime, money } from "@/lib/format";
 import { useStudentSession } from "@/lib/hooks/session";
 import { useLang } from "@/lib/hooks/lang";
@@ -46,6 +46,7 @@ function FirstTrade() {
   const searchBox = useRef<HTMLDivElement>(null);
   const movers = useResource("movers", api.movers, { refreshMs: 60_000 });
   const watchlist = useResource("watchlist", api.watchlist, { refreshMs: 60_000 });
+  const years = useWatchedYears(watchlist.data);
   const lookUp = (term: string) => {
     setQuery(term);
     searchBox.current?.querySelector("input")?.focus();
@@ -80,7 +81,7 @@ function FirstTrade() {
       </section>
       {/* Research comes before the first trade, so what they saved has to be here too. */}
       {!!watchlist.data?.length && (
-        <div className="mt-gap"><Card title={t("You're watching")}><QuoteList quotes={watchlist.data} /></Card></div>
+        <div className="mt-gap"><Card title={t("You're watching")}><QuoteList quotes={watchlist.data} years={years.data ?? []} wide={watchlist.data.length > 1} /></Card></div>
       )}
       <WaysToInvest allowed={section.allowedAssets} onLook={lookUp} className="mt-8" />
       <div className="mt-8">
@@ -241,14 +242,18 @@ function HoldingsWidget({ portfolio }: { portfolio: Portfolio }) {
   );
 }
 
+const useWatchedYears = (quotes?: Quote[]) =>
+  useResource(quotes?.length ? `watched-years:${quotes.map((q) => q.symbol).join()}` : null, api.watchedYears, { refreshMs: 10 * 60_000 });
+
 function WatchlistWidget() {
   const { t } = useLang();
   const watchlist = useResource("watchlist", api.watchlist, { refreshMs: 60_000 });
+  const years = useWatchedYears(watchlist.data);
   return (
     <Card title={t(WIDGET_INFO.watchlist.title)}>
       <ResourceView resource={watchlist} what={t("your watchlist")}>
         {(quotes) => quotes.length
-          ? <QuoteList quotes={quotes} />
+          ? <QuoteList quotes={quotes} years={years.data ?? []} />
           : <EmptyState icon={<Star className="size-6" />} title={t("You aren't watching anything")} body={t("Open a company or fund and press Watch to follow its price here.")} action={<LinkButton href="/trade" variant="secondary">{t("Find something to watch")}</LinkButton>} />}
       </ResourceView>
     </Card>

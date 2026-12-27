@@ -1,6 +1,7 @@
 import { familiar, isFamiliar } from "./familiar";
 import { closeOf } from "@/lib/market-hours";
-import type { AssetClass, AssetDetail, Movers, Quote, Range, SearchResult, Side } from "@/lib/types";
+import type { AssetClass, AssetDetail, Movers, PastYear, Quote, Range, SearchResult, Side } from "@/lib/types";
+import { newSince } from "@/lib/format";
 import type { Db } from "../db";
 import { DAY, dayIn, iso, marketDay, MARKET_TZ, MINUTE } from "../dates";
 import { AppError, pricesDown } from "../errors";
@@ -434,6 +435,22 @@ export class MarketService {
       dayLow: usd(chart.dayLow), dayHigh: usd(chart.dayHigh), yearLow: usd(chart.yearLow), yearHigh: usd(chart.yearHigh),
       volume: chart.volume, sector: asset.sector, industry: asset.industry,
     };
+  }
+
+  /** How each one did over the past year, from the same prices as its own page. Ones without a chart are left out. */
+  async pastYear(symbols: string[]): Promise<PastYear[]> {
+    const found = new Map<string, PastYear>();
+    await pooled([...new Set(symbols)], 6, async (symbol) => {
+      const detail = await this.detail(symbol, "1Y").catch(() => null);
+      if (!detail || detail.quote.gone || detail.points.length < 2) return;
+      const { points } = detail, last = points.length - 1;
+      const keep = Math.min(points.length, 53); // about one a week, which is all a small line can show
+      found.set(symbol, {
+        symbol, changePct: points[last].price / points[0].price - 1, since: newSince("1Y", points),
+        points: Array.from({ length: keep }, (_, i) => points[Math.round((i * last) / (keep - 1))].price),
+      });
+    });
+    return symbols.flatMap((s) => found.get(s) ?? []);
   }
 
   /** The last prices there were, counted back from the final day it traded. */

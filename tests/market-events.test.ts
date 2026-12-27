@@ -72,6 +72,25 @@ describe("foreign listings", () => {
   });
 });
 
+describe("the past year", () => {
+  const daily = (count: number) => Array.from({ length: count }, (_, i) => {
+    const start = open("2026-02-02") - (count - 1 - i) * 86_400_000;
+    return { start, end: start + 23_400_000, open: 100 + i, close: 100 + i };
+  });
+  it("compares the first price with the newest, and says when a company is too new", async () => {
+    w.feed.add({ symbol: "OLD", bars: daily(360) });
+    w.feed.add({ symbol: "NEW", bars: daily(40) });
+    const [old, fresh, ...rest] = await w.market.pastYear(["OLD", "NOPE", "NEW"]);
+    expect(rest).toEqual([]);
+    expect(old).toMatchObject({ symbol: "OLD", since: null });
+    expect(old.points).toHaveLength(53);
+    expect(old.changePct).toBeCloseTo(old.points[52] / old.points[0] - 1);
+    expect(old.changePct).toBeCloseTo(3.59);
+    expect(fresh).toMatchObject({ symbol: "NEW", since: "2025-12-25T14:30:00.000Z" });
+    expect(fresh.points).toHaveLength(40);
+  });
+});
+
 describe("history", () => {
   it("has one point for someone who joined today", async () => {
     const { studentId } = await w.classroom();

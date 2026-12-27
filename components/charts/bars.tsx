@@ -6,7 +6,7 @@ import { dateShort, share } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import { cx } from "../ui/cx";
 import { ChartFrame, PlotArea, Tip, useWidth } from "./frame";
-import { anchorFor, AXIS_TEXT, axisPicks, column, linear, numberWidth, plural, slot, textWidth, ticks } from "./scale";
+import { anchorFor, AXIS_TEXT, axisPicks, column, linear, numberWidth, plural, slot, ticks } from "./scale";
 
 // Asset classes keep one color and one place everywhere. Cash is neutral and sits before crypto,
 // which keeps look-alike hues apart for color-blind students.
@@ -85,14 +85,9 @@ export function BarList({ items, valueFormat, onSelect, className }: { items: { 
 
 const HEIGHT = 240;
 
-/** Splits "-10% to -5%" over two lines when one is too wide. */
-function labelLines(label: string, width: number): string[] | null {
-  if (textWidth(label) <= width) return [label];
-  const m = label.match(/^(.+?)\s*(to|–|—)\s*(.+)$/);
-  const open = label.match(/^(Below|\S+) (.+)$/); // "Below -50%", "70% or more"
-  const lines = m ? [m[1], `${m[2]} ${m[3]}`] : open ? [open[1], open[2]] : [label];
-  return lines.length <= 2 && lines.every((l) => textWidth(l) <= width) ? lines : null;
-}
+/** Moves a label just far enough from the marker line to leave it readable. */
+const clearOf = (line: number | null, x: number, gap: number) => (line === null || Math.abs(line - x) >= gap ? x : line + (x >= line ? gap : -gap));
+const edgeName = (v: number) => `${v < 0 ? "\u2212" : ""}${Number((Math.abs(v) * 100).toFixed(2))}%`;
 
 export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buckets: Bucket[]; unit: string; marker?: { value: number; label: string }; ariaLabel: string; className?: string }) {
   const [ref, width] = useWidth();
@@ -101,15 +96,16 @@ export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buc
   const total = buckets.reduce((t, b) => t + b.count, 0);
   const current = active === null || active >= n ? null : active;
   const yTicks = ticks(0, Math.max(1, ...buckets.map((b) => b.count)), 4, true);
-  const left = numberWidth(String(yTicks[yTicks.length - 1])) + 8, right = Math.max(left + 1, width);
+  const end = buckets[n - 1]?.to ?? null; // the last number is centered on the right edge, so it needs room past it
+  const left = numberWidth(String(yTicks[yTicks.length - 1])) + 8, right = Math.max(left + 1, width - (end === null ? 0 : numberWidth(edgeName(end)) / 2));
   const band = (right - left) / Math.max(1, n);
-  const barWidth = Math.min(96, band - 2);
-  const name = (b: Bucket) => b.label.replace(/-(?=\d)/g, "\u2212"); // The same minus sign as every other number.
-  const lines = buckets.map((b) => labelLines(name(b), band - 6));
-  // If some labels don't fit even on two lines, show every second, third... one in full.
-  const every = lines.every(Boolean) ? 1 : Math.max(1, Math.ceil(Math.max(...buckets.map((b) => textWidth(b.label) + 12)) / band));
+  const barWidth = Math.max(1, band - 2);
+  // The numbers sit where one bar ends and the next begins, like a number line. When they don't all fit, the ones kept count out from zero.
+  const edges = buckets.flatMap((b, i) => [...(i === 0 && b.from !== null ? [{ at: 0, value: b.from }] : []), ...(b.to !== null ? [{ at: i + 1, value: b.to }] : [])]);
+  const every = Math.max(1, Math.ceil(Math.max(0, ...edges.map((e) => numberWidth(edgeName(e.value)) + 10)) / band));
+  const zero = edges.find((e) => e.value === 0)?.at ?? edges[0]?.at ?? 0;
   const top = marker ? 40 : 18, // room for the marker's name above the tallest bar's number
-    bottom = HEIGHT - 36;
+    bottom = HEIGHT - 26;
   const y = linear(0, yTicks[yTicks.length - 1], bottom, top);
 
   let markerX: number | null = null;
@@ -133,11 +129,15 @@ export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buc
               {yTicks.map((t) => <g key={t}><line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t ? "var(--chart-grid)" : "var(--line-strong)"} /><text {...AXIS_TEXT} x={left - 8} y={y(t) + 4} textAnchor="end">{t}</text></g>)}
               {buckets.map((b, i) => {
                 const cx0 = left + band * (i + 0.5);
-                const text = every === 1 ? lines[i] : i === n - 1 && b.to === null ? lines[i] : i % every === 0 && (buckets[n - 1].to !== null || n - 1 - i >= every) && (i === 0 || cx0 + textWidth(name(b)) / 2 <= right) ? [name(b)] : null;
+                return b.count > 0 && <path key={b.label} d={column(cx0 - barWidth / 2, y(b.count), barWidth, bottom - y(b.count))} fill="var(--accent)" opacity={current === null || current === i ? 1 : 0.5} />;
+              })}
+              {edges.map((e) => {
+                if ((e.at - zero) % every !== 0) return null;
+                const x = left + band * e.at;
                 return (
-                  <g key={b.label}>
-                    {b.count > 0 && <path d={column(cx0 - barWidth / 2, y(b.count), barWidth, bottom - y(b.count))} fill="var(--accent)" opacity={current === null || current === i ? 1 : 0.5} />}
-                    {text?.map((line, k) => <text key={k} {...AXIS_TEXT} x={every > 1 && i === 0 ? left : cx0} y={bottom + 16 + k * 14} textAnchor={every > 1 && i === 0 ? "start" : "middle"}>{line}</text>)}
+                  <g key={e.at}>
+                    <line x1={x} x2={x} y1={bottom} y2={bottom + 5} stroke="var(--line-strong)" />
+                    <text {...AXIS_TEXT} x={x} y={bottom + 19} textAnchor="middle">{edgeName(e.value)}</text>
                   </g>
                 );
               })}
@@ -147,9 +147,9 @@ export function Histogram({ buckets, unit, marker, ariaLabel, className }: { buc
                   <text x={Math.min(right, Math.max(left, markerX))} y={12} fontSize="12" fontWeight="600" fill="var(--ink-2)" textAnchor={markerX > (left + right) / 2 ? "end" : "start"}>{marker.label}</text>
                 </g>
               )}
-              {/* Counts go on top, so the dashed line never runs through a number. */}
+              {/* Counts go on top, and step aside for the dashed line, so it never runs through a number. */}
               {n <= 12 && buckets.map((b, i) => b.count > 0 && (
-                <text key={b.label} x={left + band * (i + 0.5)} y={y(b.count) - 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="var(--ink)" stroke="var(--chart-surface)" strokeWidth="4" paintOrder="stroke" className="font-num">{b.count}</text>
+                <text key={b.label} x={clearOf(markerX, left + band * (i + 0.5), numberWidth(String(b.count)) / 2 + 5)} y={y(b.count) - 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="var(--ink)" stroke="var(--chart-surface)" strokeWidth="4" paintOrder="stroke" className="font-num">{b.count}</text>
               ))}
             </svg>
             {current !== null && <Tip from={left} x={left + band * (current + 0.5)} y={top} width={width} title={buckets[current].label} rows={[{ label: plural(buckets[current].count, unit).replace(/^\d+ /, ""), value: String(buckets[current].count) }]} />}

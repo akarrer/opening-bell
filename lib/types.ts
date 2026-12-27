@@ -59,6 +59,8 @@ export interface Quote {
 }
 export type Range = "1D" | "1W" | "1M" | "3M" | "1Y" | "5Y";
 export interface PricePoint { t: string; price: number }
+/** How one investment did over the past year. `since` is set when it hasn't traded for a whole year. */
+export interface PastYear { symbol: string; changePct: number; since: string | null; points: number[] }
 export interface AssetDetail {
   quote: Quote; range: Range; points: PricePoint[];
   dayLow: number | null; dayHigh: number | null; yearLow: number | null; yearHigh: number | null;

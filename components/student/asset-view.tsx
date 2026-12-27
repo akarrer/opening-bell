@@ -7,7 +7,7 @@ import { Alert, AssetBadge, Button, Delta, LinkButton, Segmented, TickerMark, us
 import { LineChart } from "@/components/charts";
 import { api } from "@/lib/api";
 import type { AssetDetail, Range } from "@/lib/types";
-import { clockTime, dateShort, dateTime, money, monthYear, price, share, wentWords } from "@/lib/format";
+import { clockTime, dateShort, dateTime, money, monthYear, price, share, wentWords, newSince } from "@/lib/format";
 import { useLang } from "@/lib/hooks/lang";
 import type { Phrase } from "@/lib/i18n";
 import { toApiError } from "@/lib/hooks/session";
@@ -148,12 +148,13 @@ function PriceChart({ detail, range, onRange, switching }: {
   // A coin's day ends at midnight UTC, which is the afternoon before in Denver. Use the day it ended, and today for the newest price.
   const dayOf = (iso: string) => (quote.assetClass !== "crypto" || !iso.includes("T00:00:00") ? iso : iso === points[points.length - 1].t ? quote.asOf : iso.slice(0, 10));
   const inDay = (iso: string) => dateShort(dayOf(iso), lang), inYears = (iso: string) => monthYear(iso, lang);
+  const since = newSince(detail.range, points);
   const change = !quote.gone && points.length > 1 && points[0].price > 0 ? points[points.length - 1].price / points[0].price - 1 : null;
   return (
     <section aria-labelledby="price-chart" className="mt-6 rounded-card bg-surface p-card shadow-card [border:var(--card-border)]" aria-busy={switching}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 id="price-chart" className="text-pretty text-ink-2">
-          {change === null ? t("Price over time") : tx("The price {went} {period}.", { went: <span className="font-medium text-ink">{wentWords(change, lang)}</span>, period })}
+          {change === null ? t("Price over time") : tx("The price {went} {period}.", { went: <span className="font-medium text-ink">{wentWords(change, lang)}</span>, period: since ? t("since it started trading on {date}", { date: dateShort(since, lang) }) : period })}
         </h2>
         <Segmented<Range> size="sm" className="max-sm:grid max-sm:w-full max-sm:grid-cols-3" label={t("How far back to look")} value={range} onChange={onRange} options={RANGES.map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))} />
       </div>

@@ -1,5 +1,5 @@
 import { say, type Lang, type Phrase } from "./i18n";
-import type { AssetClass } from "./types";
+import type { AssetClass, Range } from "./types";
 
 // One way to write numbers in every language, as students see them at school, so columns line up and
 // server and browser agree. Only words and dates change with the language.
@@ -44,6 +44,14 @@ export const price = (value: number) =>
 /** Signed: 0.05 -> "+5.00%" */
 export const pct = (fraction: number) => signed(fraction, (v) => percent.format(v), true);
 /** "went up 5.00%", for sentences, so nobody has to read a minus sign. */
+const RANGE_DAYS: Partial<Record<Range, number>> = { "1M": 30, "3M": 91, "1Y": 365, "5Y": 1826 };
+/** The first day of prices, when a company is too new to fill the whole range. "Over the past year" would be wrong for it. */
+export function newSince(range: Range, points: { t: string }[]): string | null {
+  const days = RANGE_DAYS[range];
+  if (!days || points.length < 2) return null;
+  const covered = (Date.parse(points[points.length - 1].t) - Date.parse(points[0].t)) / 86_400_000;
+  return covered < days * 0.85 ? points[0].t : null;
+}
 export const wentWords = (fraction: number, lang: Lang) =>
   Math.abs(fraction) < 0.00005 ? say(lang, "didn't change")
     : say(lang, fraction > 0 ? "went up {change}" : "went down {change}", { change: percent.format(Math.abs(fraction)) });

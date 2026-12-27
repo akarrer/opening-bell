@@ -134,7 +134,7 @@ describe("who can see what", () => {
     expect((await new Browser().call("GET", "/market/search?q=a")).status).toBe(401);
   });
   it("never sends a classmate's name, id or reason to a student", async () => {
-    const paths = ["/me", "/student/portfolio", "/student/history", "/student/orders", "/student/leaderboard", "/student/math", "/student/watchlist", "/market/movers", "/market/quotes?symbols=ACME", "/market/search?q=acme", "/market/asset/ACME?range=1M"];
+    const paths = ["/me", "/student/portfolio", "/student/history", "/student/orders", "/student/leaderboard", "/student/math", "/student/watchlist", "/student/watched-years", "/market/movers", "/market/quotes?symbols=ACME", "/market/search?q=acme", "/market/asset/ACME?range=1M"];
     for (const path of paths) {
       const text = JSON.stringify(await mari.ok("GET", path));
       for (const secret of ["Zebulon", "Quackenbush", "Ferdinand", zebSession.id]) expect(text, path).not.toContain(secret);
@@ -161,6 +161,7 @@ describe("using the app", () => {
     await mari.ok("PUT", "/student/watchlist/acme");
     await mari.ok("PUT", "/student/watchlist/ACME");
     expect(await mari.ok("GET", "/student/watchlist")).toMatchObject([{ symbol: "ACME", price: 100 }]);
+    expect(await mari.ok("GET", "/student/watched-years")).toEqual([]); // one day of prices isn't a line yet
     await mari.ok("DELETE", "/student/watchlist/ACME");
     expect(await mari.ok("GET", "/student/watchlist")).toEqual([]);
   });

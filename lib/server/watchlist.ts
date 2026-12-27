@@ -1,4 +1,4 @@
-import type { Quote } from "@/lib/types";
+import type { PastYear, Quote } from "@/lib/types";
 import { iso } from "./dates";
 import { AppError } from "./errors";
 import { runtime } from "./runtime";
@@ -6,9 +6,20 @@ import { runtime } from "./runtime";
 const MAX_WATCHED = 50;
 
 export async function watchlist(studentId: string): Promise<Quote[]> {
-  const { db, market } = await runtime();
+  const { market } = await runtime();
+  return market.quotes(await watched(studentId));
+}
+
+/** Kept apart from the prices, so a slow chart never holds them up. */
+export async function watchedYears(studentId: string): Promise<PastYear[]> {
+  const { market } = await runtime();
+  return market.pastYear(await watched(studentId));
+}
+
+async function watched(studentId: string): Promise<string[]> {
+  const { db } = await runtime();
   const rows = await db.query<{ symbol: string }>("SELECT symbol FROM watchlist WHERE student_id = $1 ORDER BY added_at, symbol", [studentId]);
-  return market.quotes(rows.map((r) => r.symbol));
+  return rows.map((r) => r.symbol);
 }
 
 export async function watch(studentId: string, symbol: string): Promise<void> {

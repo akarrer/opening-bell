@@ -52,6 +52,7 @@ export const api = {
   leaderboard: () => get<T.LeaderboardRow[]>("/student/leaderboard"),
   classMath: () => get<T.ClassMath>("/student/math"),
   watchlist: () => get<T.Quote[]>("/student/watchlist"),
+  watchedYears: () => get<T.PastYear[]>("/student/watched-years"),
   watch: (symbol: string) => call<void>("PUT", `/student/watchlist/${e(symbol)}`),
   unwatch: (symbol: string) => call<void>("DELETE", `/student/watchlist/${e(symbol)}`),
   // teacher
